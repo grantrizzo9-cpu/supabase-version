@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { keywordResearch } from '../../../services/gemini';
+import { Loader2, Search, TrendingUp } from 'lucide-react';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export default function KeywordResearch() {
+  const [topic, setTopic] = useState('');
+  const [results, setResults] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = async () => {
+    if (!topic) return;
+    setLoading(true);
+    try {
+      const data = await keywordResearch(topic);
+      setResults(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row gap-4">
+        <div className="flex-1 relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Enter a niche or topic..."
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+          />
+        </div>
+        <button
+          onClick={handleSearch}
+          disabled={loading}
+          className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+          Analyze Keywords
+        </button>
+      </div>
+
+      {results.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-zinc-100">
+                <th className="py-4 px-4 text-sm font-bold text-zinc-400 uppercase tracking-wider">Keyword</th>
+                <th className="py-4 px-4 text-sm font-bold text-zinc-400 uppercase tracking-wider">Intent</th>
+                <th className="py-4 px-4 text-sm font-bold text-zinc-400 uppercase tracking-wider">Competition</th>
+                <th className="py-4 px-4 text-sm font-bold text-zinc-400 uppercase tracking-wider">Volume</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {results.map((item, i) => (
+                <tr key={i} className="hover:bg-zinc-50 transition-colors">
+                  <td className="py-4 px-4 font-medium text-zinc-900">{item.keyword}</td>
+                  <td className="py-4 px-4">
+                    <span className="px-2 py-1 rounded-md bg-zinc-50 text-xs text-zinc-500 border border-zinc-100">
+                      {item.searchIntent}
+                    </span>
+                  </td>
+                  <td className="py-4 px-4">
+                    <span className={cn(
+                      "px-2 py-1 rounded-md text-xs font-bold border",
+                      item.competition === 'Low' ? "bg-red-500/10 text-red-600 border-red-500/20" :
+                      item.competition === 'Medium' ? "bg-yellow-500/10 text-yellow-600 border-yellow-500/20" :
+                      "bg-blue-500/10 text-blue-600 border-blue-500/20"
+                    )}>
+                      {item.competition}
+                    </span>
+                  </td>
+                  <td className="py-4 px-4 text-zinc-500">{item.searchVolume}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

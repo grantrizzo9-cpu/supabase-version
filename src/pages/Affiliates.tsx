@@ -1,0 +1,188 @@
+import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { 
+  ArrowRight, 
+  CheckCircle2, 
+  Zap, 
+  TrendingUp, 
+  ShieldCheck,
+  DollarSign,
+  Users,
+  Target
+} from 'lucide-react';
+import Footer from '../components/Footer';
+
+export default function Affiliates() {
+  return (
+    <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <Link to="/" className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+            Rizzo AI
+          </Link>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
+            <Link to="/" className="hover:text-zinc-900 transition-colors">Home</Link>
+            <Link to="/blog" className="hover:text-zinc-900 transition-colors">Blog</Link>
+            <Link to="/pricing" className="hover:text-zinc-900 transition-colors">Pricing</Link>
+            <Link to="/auth" className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Go to Dashboard</Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="relative pt-40 pb-24 px-6 overflow-hidden">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full pointer-events-none">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-red-500/5 blur-[120px] rounded-full opacity-50" />
+        </div>
+        
+        <div className="max-w-5xl mx-auto text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 leading-[1.1]">
+              Partner with <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Rizzos Ai</span>
+            </h1>
+            <p className="text-xl text-zinc-600 mb-12 max-w-2xl mx-auto leading-relaxed">
+              Join our affiliate program for free and earn industry-leading commissions by promoting a product your audience will love.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/auth" className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
+                Sign Up for Free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Commission Section */}
+      <section className="py-24 px-6 border-t border-zinc-100 bg-zinc-50">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <h2 className="text-4xl font-bold mb-6">Generous Recurring Commissions</h2>
+              <p className="text-zinc-600 text-lg mb-8 leading-relaxed">
+                We believe in true partnerships. That's why we offer one of the most competitive commission structures in the industry. Your success is our success.
+              </p>
+              <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="p-3 rounded-2xl bg-red-500/10 text-red-600">
+                    <TrendingUp className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-bold">70% Recurring Commission</h3>
+                </div>
+                <p className="text-zinc-600 leading-relaxed">
+                  You earn 70% of every monthly payment from every customer you refer, for the entire lifetime of their subscription. No caps, no limits.
+                </p>
+              </div>
+            </div>
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-red-500/20 to-blue-500/20 blur-3xl rounded-full opacity-30" />
+              <div className="relative grid grid-cols-2 gap-4">
+                <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm mt-8">
+                  <DollarSign className="w-8 h-8 text-red-600 mb-4" />
+                  <div className="text-3xl font-bold mb-1">70%</div>
+                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Recurring</div>
+                </div>
+                <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+                  <Users className="w-8 h-8 text-blue-600 mb-4" />
+                  <div className="text-3xl font-bold mb-1">Lifetime</div>
+                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Tracking</div>
+                </div>
+                <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm mt-8">
+                  <Target className="w-8 h-8 text-purple-600 mb-4" />
+                  <div className="text-3xl font-bold mb-1">High</div>
+                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Conversion</div>
+                </div>
+                <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+                  <ShieldCheck className="w-8 h-8 text-emerald-600 mb-4" />
+                  <div className="text-3xl font-bold mb-1">Secure</div>
+                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Payments</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Product Value Section */}
+      <section className="py-24 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold tracking-tight mb-4">A Product That Sells Itself</h2>
+            <p className="text-zinc-500 text-lg">It's easy to promote a product that provides incredible value. You're offering:</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center mb-6 text-red-600">
+                <Zap className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Blazing-Fast Hosting</h3>
+              <p className="text-zinc-600 leading-relaxed">Enterprise-grade NVMe servers that give websites a real performance and SEO advantage.</p>
+            </div>
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center mb-6 text-red-600">
+                <TrendingUp className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Powerful AI Tools</h3>
+              <p className="text-zinc-600 leading-relaxed">An integrated content studio that helps users create blogs, ads, and even entire websites in minutes.</p>
+            </div>
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center mb-6 text-red-600">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Simplicity and Automation</h3>
+              <p className="text-zinc-600 leading-relaxed">A platform that handles the technical headaches, so your audience can focus on growing their business.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Steps Section */}
+      <section className="py-24 px-6 bg-zinc-900 text-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold tracking-tight mb-4">Your Path to Earning is Simple</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-8">1</div>
+              <h3 className="text-xl font-bold mb-4">Sign Up for Free</h3>
+              <p className="text-zinc-400">Create your free affiliate account in seconds. No purchase or credit card required.</p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-8">2</div>
+              <h3 className="text-xl font-bold mb-4">Share Your Unique Link</h3>
+              <p className="text-zinc-400">Grab your personal affiliate link from your dashboard and share it with your audience.</p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-8">3</div>
+              <h3 className="text-xl font-bold mb-4">Earn Recurring Revenue</h3>
+              <p className="text-zinc-400">Earn a 70% commission every month for every customer who signs up for a hosting plan through your link.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-24 px-6">
+        <div className="max-w-5xl mx-auto bg-gradient-to-br from-red-600 to-blue-600 rounded-[40px] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl">
+          <div className="absolute top-0 left-0 w-full h-full bg-white/10 blur-[100px] rounded-full" />
+          <div className="relative z-10">
+            <h2 className="text-4xl md:text-5xl font-bold text-white mb-8">Ready to Start Earning?</h2>
+            <p className="text-white/80 text-xl mb-12 max-w-2xl mx-auto">
+              Join one of the most generous affiliate programs in the industry. It's free, simple, and rewarding.
+            </p>
+            <Link to="/auth" className="inline-flex items-center gap-2 px-10 py-5 bg-white text-zinc-900 font-bold rounded-2xl hover:bg-zinc-100 transition-all shadow-lg">
+              Become an Affiliate Today <ArrowRight className="w-5 h-5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}

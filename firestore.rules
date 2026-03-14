@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+         request.auth.token.email == "rentapog@gmail.com");
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    // Username lookup
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+    }
+
+    // Affiliate profiles
+    match /affiliateProfiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    match /affiliateProfiles/{userId}/referrals/{referredUserId} {
+      allow read: if isOwner(userId) || isAdmin();
+    }
+
+    // Content projects
+    match /contentProjects/{projectId} {
+      allow read: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
+      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
+    }
+
+    match /contentProjects/{projectId}/generatedContents/{contentId} {
+      allow read: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid || isAdmin();
+      allow create: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid || isAdmin();
+    }
+
+    // Websites
+    match /users/{userId}/websites/{websiteId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // Domain mappings
+    match /domains/{domainName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Leads
+    match /leads/{leadId} {
+      allow read: if isAdmin();
+      allow create: if true; // Allow anyone to submit a lead form
+    }
+  }
+}

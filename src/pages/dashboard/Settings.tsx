@@ -1,0 +1,134 @@
+import { useState, useEffect } from 'react';
+import { auth, db } from '../../firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2 } from 'lucide-react';
+
+export default function Settings() {
+  const [userData, setUserData] = useState<any>(null);
+  const [affiliateData, setAffiliateData] = useState<any>(null);
+  const [paypalEmail, setPaypalEmail] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!auth.currentUser) return;
+      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+      const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+      setUserData(userDoc.data());
+      setAffiliateData(affDoc.data());
+      setPaypalEmail(affDoc.data()?.paypalEmail || '');
+      setLoading(false);
+    };
+    fetchData();
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth.currentUser) return;
+    setSaving(true);
+    setSuccess(false);
+    try {
+      await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
+        paypalEmail: paypalEmail
+      });
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
+
+  return (
+    <div className="max-w-4xl space-y-10">
+      <section>
+        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Account Settings</h1>
+        <p className="text-zinc-500">Manage your profile, security, and payout information.</p>
+      </section>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+        {/* Sidebar Nav */}
+        <div className="space-y-2">
+          <button className="w-full flex items-center gap-3 px-4 py-3 bg-red-500/10 text-red-600 rounded-xl font-medium">
+            <User className="w-5 h-5" /> Profile & Payouts
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 rounded-xl font-medium transition-all">
+            <Shield className="w-5 h-5" /> Security
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 rounded-xl font-medium transition-all">
+            <CreditCard className="w-5 h-5" /> Subscription
+          </button>
+        </div>
+
+        {/* Main Settings Form */}
+        <div className="md:col-span-2 space-y-8">
+          <form onSubmit={handleSave} className="space-y-8">
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Payout Information</h3>
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">PayPal Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+                  <input
+                    type="email"
+                    placeholder="your-paypal@email.com"
+                    value={paypalEmail}
+                    onChange={(e) => setPaypalEmail(e.target.value)}
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    required
+                  />
+                </div>
+                <p className="text-xs text-zinc-400">Commissions are paid manually to this address on the 1st of every month.</p>
+              </div>
+            </div>
+
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Profile Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Username</label>
+                  <input
+                    type="text"
+                    value={userData?.username}
+                    disabled
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Email</label>
+                  <input
+                    type="text"
+                    value={userData?.email}
+                    disabled
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              {success && (
+                <div className="flex items-center gap-2 text-green-600 text-sm font-bold animate-in fade-in slide-in-from-left-2">
+                  <CheckCircle2 className="w-5 h-5" /> Settings Saved!
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className="ml-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 disabled:opacity-50"
+              >
+                <Save className="w-5 h-5" />
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,269 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword 
+} from 'firebase/auth';
+import { auth, db } from '../firebase';
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { motion } from 'motion/react';
+import { Mail, Lock, User, ArrowRight, Github } from 'lucide-react';
+
+export default function Auth() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const generateUsernameFromEmail = (emailStr: string) => {
+    if (!emailStr) return '';
+    const parts = emailStr.toLowerCase().split('@');
+    const firstPart = parts[0];
+    const domain = parts[1];
+    
+    if (firstPart === 'admin' && domain) {
+      return domain.split('.')[0];
+    }
+    return firstPart;
+  };
+
+  useEffect(() => {
+    if (!isLogin && email && !username) {
+      setUsername(generateUsernameFromEmail(email));
+    }
+  }, [email, isLogin]);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      if (isLogin) {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        // Signup logic
+        if (!username) throw new Error('Username is required');
+        
+        // Check if username exists
+        const usernameDoc = await getDoc(doc(db, 'usernames', username.toLowerCase()));
+        if (usernameDoc.exists()) throw new Error('Username already taken');
+
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Referral logic
+        let referrer = searchParams.get('ref') || null;
+
+        // If no referrer, call silent referral API
+        if (!referrer) {
+          const silentResponse = await fetch('/api/affiliate/assign-silent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uid: user.uid })
+          });
+          const silentData = await silentResponse.json();
+          referrer = silentData.referrer || 'hostproai'; // Default to admin
+        }
+
+        // Create user document
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          email: user.email,
+          username: username.toLowerCase(),
+          plan: 'Free',
+          isPaid: false,
+          referrer: referrer,
+          createdAt: serverTimestamp(),
+          isAdmin: false
+        });
+
+        // Reserve username
+        await setDoc(doc(db, 'usernames', username.toLowerCase()), {
+          uid: user.uid
+        });
+
+        // Initialize affiliate profile
+        await setDoc(doc(db, 'affiliateProfiles', user.uid), {
+          uid: user.uid,
+          paypalEmail: '',
+          commissionRate: 70,
+          totalEarningsAud: 0,
+          activeReferralsCount: 0,
+          totalReferralsCount: 0,
+          plan: 'Free',
+          createdAt: serverTimestamp()
+        });
+      }
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      // Check if user document exists
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      if (!userDoc.exists()) {
+        const generatedUsername = generateUsernameFromEmail(user.email || '');
+        
+        let referrer = searchParams.get('ref') || 'hostproai';
+
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          email: user.email,
+          username: generatedUsername.toLowerCase(),
+          plan: 'Free',
+          isPaid: false,
+          referrer: referrer,
+          createdAt: serverTimestamp(),
+          isAdmin: false
+        });
+
+        await setDoc(doc(db, 'usernames', generatedUsername.toLowerCase()), {
+          uid: user.uid
+        });
+
+        await setDoc(doc(db, 'affiliateProfiles', user.uid), {
+          uid: user.uid,
+          paypalEmail: '',
+          commissionRate: 70,
+          totalEarningsAud: 0,
+          activeReferralsCount: 0,
+          totalReferralsCount: 0,
+          plan: 'Free',
+          createdAt: serverTimestamp()
+        });
+      }
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white flex items-center justify-center p-6">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-red-500/5 blur-[100px] rounded-full" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-500/5 blur-[100px] rounded-full" />
+      </div>
+
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="w-full max-w-md bg-white border border-zinc-100 p-8 rounded-3xl relative z-10 shadow-xl"
+      >
+        <div className="text-center mb-10">
+          <Link to="/" className="text-3xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-2 inline-block">
+            Rizzo AI
+          </Link>
+          <h2 className="text-xl font-medium text-zinc-500">
+            {isLogin ? 'Welcome back' : 'Create your account'}
+          </h2>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-red-600 text-sm rounded-xl">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleAuth} className="space-y-4">
+          {!isLogin && (
+            <div className="relative">
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors"
+                required
+              />
+            </div>
+          )}
+          <div className="relative">
+            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors"
+              required
+            />
+          </div>
+          <div className="relative">
+            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+          >
+            {loading ? 'Processing...' : isLogin ? 'Sign In' : 'Create Account'}
+            {!loading && <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+          </button>
+        </form>
+
+        <div className="mt-8 relative">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-zinc-100"></div>
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-zinc-400">Or continue with</span>
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <button
+            onClick={handleGoogleSignIn}
+            className="w-full py-3.5 bg-white border border-zinc-100 text-zinc-900 font-medium rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-3"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+              <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+              <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+              <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+            </svg>
+            Google
+          </button>
+        </div>
+
+        <p className="mt-8 text-center text-sm text-zinc-500">
+          {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
+          <button
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-red-600 font-bold hover:underline"
+          >
+            {isLogin ? 'Sign Up' : 'Sign In'}
+          </button>
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+

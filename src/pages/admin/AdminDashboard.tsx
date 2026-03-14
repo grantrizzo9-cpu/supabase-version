@@ -1,0 +1,364 @@
+import { useState, useEffect } from 'react';
+import { db } from '../../firebase';
+import { collection, query, getDocs, doc, updateDoc, orderBy } from 'firebase/firestore';
+import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download } from 'lucide-react';
+import { format } from 'date-fns';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export default function AdminDashboard() {
+  const [users, setUsers] = useState<any[]>([]);
+  const [leads, setLeads] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast'>('users');
+  const [broadcastSubject, setBroadcastSubject] = useState('');
+  const [broadcastHtml, setBroadcastHtml] = useState('');
+  const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const usersQuery = query(collection(db, 'users'));
+        const leadsQuery = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
+        
+        const [usersSnapshot, leadsSnapshot] = await Promise.all([
+          getDocs(usersQuery),
+          getDocs(leadsQuery)
+        ]);
+
+        setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLeads(leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      } catch (err) {
+        console.error('Error fetching admin data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const exportLeads = () => {
+    const headers = ['Name', 'Email', 'Source', 'Date'];
+    const csvContent = [
+      headers.join(','),
+      ...leads.map(lead => [
+        `"${lead.name || ''}"`,
+        `"${lead.email || ''}"`,
+        `"${lead.source || ''}"`,
+        `"${lead.createdAt ? format(lead.createdAt.toDate(), 'yyyy-MM-dd HH:mm:ss') : ''}"`
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `rizzo_ai_leads_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBroadcastStatus('sending');
+    try {
+      const response = await fetch('/api/admin/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: broadcastSubject,
+          html: broadcastHtml,
+          secret: 'internal_secret' // In a real app, this would be handled by auth session
+        })
+      });
+      if (response.ok) {
+        setBroadcastStatus('success');
+        setBroadcastSubject('');
+        setBroadcastHtml('');
+        setTimeout(() => setBroadcastStatus('idle'), 3000);
+      } else {
+        setBroadcastStatus('error');
+      }
+    } catch (err) {
+      setBroadcastStatus('error');
+    }
+  };
+
+  const toggleAdmin = async (userId: string, currentStatus: boolean) => {
+    await updateDoc(doc(db, 'users', userId), { isAdmin: !currentStatus });
+    setUsers(users.map(u => u.id === userId ? { ...u, isAdmin: !currentStatus } : u));
+  };
+
+  const filteredUsers = users.filter(u => 
+    u.username?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const filteredLeads = leads.filter(l => 
+    l.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    l.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
+
+  return (
+    <div className="space-y-10">
+      <section className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Admin Control Center</h1>
+          <p className="text-zinc-500">Manage users, leads, and platform-wide settings.</p>
+        </div>
+        <div className="px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-full text-red-600 text-xs font-bold uppercase tracking-widest">
+          Admin Access Active
+        </div>
+      </section>
+
+      {/* Admin Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Total Users</div>
+          <div className="text-3xl font-bold text-zinc-900">{users.length}</div>
+        </div>
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Email Leads</div>
+          <div className="text-3xl font-bold text-red-600">{leads.length}</div>
+        </div>
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Paid Subscribers</div>
+          <div className="text-3xl font-bold text-blue-600">{users.filter(u => u.isPaid).length}</div>
+        </div>
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Active Affiliates</div>
+          <div className="text-3xl font-bold text-purple-600">{users.length}</div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-4 border-b border-zinc-100">
+        <button 
+          onClick={() => setActiveTab('users')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'users' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          Users ({users.length})
+        </button>
+        <button 
+          onClick={() => setActiveTab('leads')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'leads' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          Email Leads ({leads.length})
+        </button>
+        <button 
+          onClick={() => setActiveTab('broadcast')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'broadcast' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          Send Broadcast
+        </button>
+      </div>
+
+      {activeTab !== 'broadcast' && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="relative w-full md:w-96">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+            <input
+              type="text"
+              placeholder={activeTab === 'users' ? "Search users..." : "Search leads..."}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-2.5 pl-11 pr-4 focus:outline-none focus:border-red-500 transition-colors text-sm text-zinc-900"
+            />
+          </div>
+          {activeTab === 'leads' && (
+            <button 
+              onClick={exportLeads}
+              className="px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" /> Export CSV
+            </button>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'users' ? (
+        <div className="bg-white border border-zinc-100 rounded-3xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">User</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Plan</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Referrer</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Joined</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {filteredUsers.map((user) => (
+                  <tr key={user.id} className="hover:bg-zinc-50 transition-colors">
+                    <td className="py-5 px-6">
+                      <div className="font-medium text-zinc-900">{user.username}</div>
+                      <div className="text-xs text-zinc-500">{user.email}</div>
+                    </td>
+                    <td className="py-5 px-6">
+                      <span className={cn(
+                        "px-2 py-1 rounded-md text-[10px] font-bold border uppercase tracking-tighter",
+                        user.isPaid ? "bg-red-500/10 text-red-600 border-red-500/20" : "bg-zinc-100 text-zinc-400 border-zinc-200"
+                      )}>
+                        {user.plan}
+                      </span>
+                    </td>
+                    <td className="py-5 px-6 text-sm text-zinc-500">{user.referrer || 'None'}</td>
+                    <td className="py-5 px-6 text-sm text-zinc-500">
+                      {user.createdAt ? format(user.createdAt.toDate(), 'MMM d, yyyy') : 'N/A'}
+                    </td>
+                    <td className="py-5 px-6 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button 
+                          onClick={() => toggleAdmin(user.id, user.isAdmin)}
+                          className={cn(
+                            "p-2 rounded-lg transition-colors",
+                            user.isAdmin ? "bg-purple-500/10 text-purple-600" : "bg-zinc-100 text-zinc-400 hover:text-zinc-900"
+                          )}
+                          title={user.isAdmin ? "Remove Admin" : "Make Admin"}
+                        >
+                          <Star className="w-4 h-4" fill={user.isAdmin ? "currentColor" : "none"} />
+                        </button>
+                        <button className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : activeTab === 'leads' ? (
+        <div className="bg-white border border-zinc-100 rounded-3xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Lead</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Source</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Subscribed</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {filteredLeads.map((lead) => (
+                  <tr key={lead.id} className="hover:bg-zinc-50 transition-colors">
+                    <td className="py-5 px-6">
+                      <div className="font-medium text-zinc-900">{lead.name || 'Anonymous'}</div>
+                      <div className="text-xs text-zinc-500">{lead.email}</div>
+                    </td>
+                    <td className="py-5 px-6">
+                      <span className="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 uppercase tracking-tighter">
+                        {lead.source}
+                      </span>
+                    </td>
+                    <td className="py-5 px-6 text-sm text-zinc-500">
+                      {lead.createdAt ? format(lead.createdAt.toDate(), 'MMM d, yyyy HH:mm') : 'N/A'}
+                    </td>
+                    <td className="py-5 px-6 text-right">
+                      <button className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {filteredLeads.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-20 text-center text-zinc-400">
+                      <Mail className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                      <p>No leads found matching your search.</p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="max-w-4xl mx-auto bg-white border border-zinc-100 rounded-[32px] p-10 shadow-sm">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="p-3 rounded-2xl bg-red-500/10 text-red-600">
+              <Mail className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold">Email Broadcast</h3>
+              <p className="text-zinc-500">Send a message to all {leads.length} leads.</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleBroadcast} className="space-y-6">
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-zinc-700">Subject Line</label>
+              <input 
+                type="text"
+                required
+                value={broadcastSubject}
+                onChange={(e) => setBroadcastSubject(e.target.value)}
+                placeholder="e.g. Big News from Rizzo AI!"
+                className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-4 focus:outline-none focus:border-red-500 transition-colors"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-zinc-700">Email Content (HTML supported)</label>
+              <textarea 
+                required
+                value={broadcastHtml}
+                onChange={(e) => setBroadcastHtml(e.target.value)}
+                placeholder="Hello {{name}}, check out our new features..."
+                rows={12}
+                className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-4 focus:outline-none focus:border-red-500 transition-colors font-mono text-sm"
+              />
+              <p className="text-xs text-zinc-400 italic">Use {"{{name}}"} to insert the subscriber's name.</p>
+            </div>
+
+            <button 
+              type="submit"
+              disabled={broadcastStatus === 'sending'}
+              className={cn(
+                "w-full py-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-2",
+                broadcastStatus === 'sending' ? "bg-zinc-100 text-zinc-400 cursor-not-allowed" :
+                broadcastStatus === 'success' ? "bg-emerald-500 text-white" :
+                broadcastStatus === 'error' ? "bg-red-500 text-white" :
+                "bg-zinc-900 text-white hover:bg-zinc-800"
+              )}
+            >
+              {broadcastStatus === 'sending' ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+                  Sending to {leads.length} leads...
+                </>
+              ) : broadcastStatus === 'success' ? (
+                "Broadcast Sent Successfully!"
+              ) : broadcastStatus === 'error' ? (
+                "Error Sending Broadcast"
+              ) : (
+                "Send Broadcast Now"
+              )}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

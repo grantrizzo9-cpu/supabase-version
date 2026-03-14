@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Core user profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "username": { "type": "string" },
+        "plan": { "type": "string", "enum": ["Free", "Starter", "Pro", "Diamond"] },
+        "isPaid": { "type": "boolean" },
+        "referrer": { "type": "string", "description": "Username of the person who referred this user" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isAdmin": { "type": "boolean" },
+        "hasCompletedOnboarding": { "type": "boolean" },
+        "usage": {
+          "type": "object",
+          "properties": {
+            "blogs": { "type": "integer" },
+            "keywords": { "type": "integer" },
+            "ads": { "type": "integer" },
+            "videos": { "type": "integer" },
+            "websites": { "type": "integer" },
+            "lastReset": { "type": "string", "format": "date-time" }
+          }
+        }
+      },
+      "required": ["uid", "email", "username", "plan", "isPaid", "createdAt"]
+    },
+    "Username": {
+      "title": "Username",
+      "description": "Mapping for fast username uniqueness checks.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" }
+      },
+      "required": ["uid"]
+    },
+    "AffiliateProfile": {
+      "title": "Affiliate Profile",
+      "description": "Data related to the user's affiliate status and earnings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "paypalEmail": { "type": "string", "format": "email" },
+        "commissionRate": { "type": "number", "description": "Percentage (e.g., 70 or 75)" },
+        "totalEarningsAud": { "type": "number", "description": "Total earnings in AUD" },
+        "activeReferralsCount": { "type": "number" },
+        "totalReferralsCount": { "type": "number" },
+        "plan": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "commissionRate", "totalEarningsAud", "activeReferralsCount", "totalReferralsCount"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Record of an individual referral.",
+      "type": "object",
+      "properties": {
+        "referredUid": { "type": "string" },
+        "referredUsername": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Active", "Cancelled"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referredUid", "status", "joinedAt"]
+    },
+    "ContentProject": {
+      "title": "Content Project",
+      "description": "A project container for generated content.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner UID" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "createdAt"]
+    },
+    "GeneratedContent": {
+      "title": "Generated Content",
+      "description": "Individual AI-generated items (blogs, ads, etc.).",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["Blog", "Ad", "Keyword", "VideoScript", "Website"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "content", "createdAt"]
+    },
+    "Website": {
+      "title": "Website",
+      "description": "User-generated affiliate website data.",
+      "type": "object",
+      "properties": {
+        "niche": { "type": "string" },
+        "theme": { "type": "string" },
+        "contentJson": { "type": "string", "description": "Serialized JSON of the website content" },
+        "status": { "type": "string", "enum": ["Saved", "Deployed", "Live"] },
+        "customDomain": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["niche", "contentJson", "status", "createdAt"]
+    },
+    "DomainMapping": {
+      "title": "Domain Mapping",
+      "description": "Public mapping of domains to website IDs.",
+      "type": "object",
+      "properties": {
+        "websiteId": { "type": "string" },
+        "ownerUid": { "type": "string" }
+      },
+      "required": ["websiteId", "ownerUid"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Captured lead information from forms.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "source": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/usernames/{username}": { "schema": "Username", "description": "Unique username lookup" },
+    "/affiliateProfiles/{userId}": { "schema": "AffiliateProfile", "description": "Affiliate data" },
+    "/affiliateProfiles/{userId}/referrals/{referredUserId}": { "schema": "Referral", "description": "Referral tracking" },
+    "/contentProjects/{projectId}": { "schema": "ContentProject", "description": "AI projects" },
+    "/contentProjects/{projectId}/generatedContents/{contentId}": { "schema": "GeneratedContent", "description": "Generated items" },
+    "/users/{userId}/websites/{websiteId}": { "schema": "Website", "description": "User websites" },
+    "/domains/{domainName}": { "schema": "DomainMapping", "description": "Domain to website mapping" },
+    "/leads/{leadId}": { "schema": "Lead", "description": "Captured leads" }
+  }
+}
