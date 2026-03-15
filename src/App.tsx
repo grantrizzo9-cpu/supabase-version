@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth, db } from './firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import ScrollToTop from './components/ScrollToTop';
 
 // Public Pages
 import Home from './pages/Home';
@@ -35,11 +36,15 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
+      if (currentUser && !currentUser.emailVerified && currentUser.providerData.some(p => p.providerId === 'password')) {
+        setUser(null);
+        setIsAdmin(false);
+      } else if (currentUser) {
+        setUser(currentUser);
         const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
         setIsAdmin(userDoc.data()?.isAdmin || currentUser.email === 'rentapog@gmail.com');
       } else {
+        setUser(null);
         setIsAdmin(false);
       }
       setLoading(false);
@@ -57,6 +62,7 @@ export default function App() {
 
   return (
     <Router>
+      <ScrollToTop />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Home />} />

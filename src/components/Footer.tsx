@@ -20,12 +20,17 @@ export default function Footer() {
           </ul>
         </div>
         <div>
+          <h4 className="font-bold mb-6">Company</h4>
+          <ul className="space-y-4 text-sm text-zinc-500">
+            <li><Link to="/affiliates" className="hover:text-red-600 transition-colors">Affiliate Program</Link></li>
+          </ul>
+        </div>
+        <div>
           <h4 className="font-bold mb-6">Legal</h4>
           <ul className="space-y-4 text-sm text-zinc-500">
             <li><Link to="/terms" className="hover:text-red-600 transition-colors">Terms & Conditions</Link></li>
             <li><Link to="/privacy" className="hover:text-red-600 transition-colors">Privacy Policy</Link></li>
             <li><Link to="/disclaimer" className="hover:text-red-600 transition-colors">Earnings Disclaimer</Link></li>
-            <li><Link to="/affiliates" className="hover:text-red-600 transition-colors">Affiliates</Link></li>
           </ul>
         </div>
       </div>

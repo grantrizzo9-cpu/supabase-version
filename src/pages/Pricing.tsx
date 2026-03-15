@@ -1,8 +1,60 @@
-import { Link } from 'react-router-dom';
-import { Check, Zap, Star, Shield } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, Zap, Star, Shield, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { auth, db } from '../firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import Footer from '../components/Footer';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 
 export default function Pricing() {
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [successPlan, setSuccessPlan] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleUpgrade = async (planName: string) => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    setLoadingPlan(planName);
+    try {
+      await setDoc(doc(db, 'users', user.uid), {
+        plan: planName,
+        isPaid: true
+      }, { merge: true });
+      
+      // Update affiliate profile plan as well if needed
+      await setDoc(doc(db, 'affiliateProfiles', user.uid), {
+        plan: planName
+      }, { merge: true });
+
+      setSuccessPlan(planName);
+      setTimeout(() => {
+        setSuccessPlan(null);
+        navigate('/dashboard');
+      }, 2000);
+    } catch (error: any) {
+      console.error('Error upgrading plan:', error);
+      alert(`Failed to upgrade: ${error.message}`);
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
   const plans = [
     {
       name: 'Starter',
@@ -95,17 +147,27 @@ export default function Pricing() {
               ))}
             </ul>
 
-            <Link 
-              to="/auth"
-              className={cn(
-                "block w-full py-4 text-center font-bold rounded-xl transition-all",
-                plan.popular 
-                  ? "bg-red-600 text-white hover:bg-red-700" 
-                  : "bg-zinc-200 text-zinc-900 hover:bg-zinc-300"
-              )}
-            >
-              {plan.cta}
-            </Link>
+            {successPlan === plan.name ? (
+              <div className={cn(
+                "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
+                "bg-emerald-500 text-white"
+              )}>
+                <CheckCircle2 className="w-5 h-5" /> Upgraded!
+              </div>
+            ) : (
+              <button 
+                onClick={() => handleUpgrade(plan.name)}
+                disabled={loadingPlan === plan.name}
+                className={cn(
+                  "block w-full py-4 text-center font-bold rounded-xl transition-all disabled:opacity-50",
+                  plan.popular 
+                    ? "bg-red-600 text-white hover:bg-red-700" 
+                    : "bg-zinc-200 text-zinc-900 hover:bg-zinc-300"
+                )}
+              >
+                {loadingPlan === plan.name ? 'Processing...' : plan.cta}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -123,11 +185,4 @@ export default function Pricing() {
       <Footer />
     </div>
   );
-}
-
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
 }

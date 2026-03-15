@@ -15,20 +15,30 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
 
 // Initialize Firebase Admin
-if (!admin.apps.length) {
-  // Force the project ID in the environment for underlying Google Cloud SDKs
-  process.env.GOOGLE_CLOUD_PROJECT = firebaseConfig.projectId;
-  
-  admin.initializeApp({
-    credential: applicationDefault(),
-    projectId: firebaseConfig.projectId,
-  });
+let db: any = null;
+if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+  try {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+    if (!admin.apps.length) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: firebaseConfig.projectId,
+      });
+    }
+    db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+      ? getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId)
+      : getFirestore(admin.app());
+    console.log('Firebase Admin initialized successfully.');
+  } catch (err) {
+    console.error('Failed to initialize Firebase Admin with provided key:', err);
+  }
+} else {
+  console.warn('FIREBASE_SERVICE_ACCOUNT_KEY not provided. Admin features (like the campaign worker) will be disabled.');
 }
 
-// Use the getFirestore function to target the specific database
-const db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
-  ? getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId)
-  : getFirestore(admin.app());
+if (db) {
+  db.settings({ preferRest: true });
+}
 
 import nodemailer from 'nodemailer';
 import { initializeApp as initializeClientApp } from 'firebase/app';
@@ -140,6 +150,9 @@ async function startServer() {
 
   // Admin Broadcast Endpoint
   app.post('/api/admin/broadcast', async (req, res) => {
+    if (!db) {
+      return res.status(500).json({ error: 'Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.' });
+    }
     const { subject, html, secret } = req.body;
     
     // Basic security check
@@ -264,6 +277,10 @@ async function startServer() {
 
   // Background worker to process campaigns
   async function processCampaigns() {
+    if (!db) {
+      console.log('Campaign worker skipped: Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.');
+      return;
+    }
     console.log(`Running campaign worker for project: ${firebaseConfig.projectId}, database: ${firebaseConfig.firestoreDatabaseId || '(default)'}`);
     try {
       const leadsSnapshot = await db.collection('leads').get();
@@ -323,6 +340,9 @@ async function startServer() {
 
   // Silent Referral Logic
   app.post('/api/affiliate/assign-silent', async (req, res) => {
+    if (!db) {
+      return res.status(500).json({ error: 'Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.' });
+    }
     const { uid } = req.body;
     if (!uid) return res.status(400).json({ error: 'UID required' });
 
