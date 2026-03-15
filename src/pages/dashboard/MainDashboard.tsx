@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { motion } from 'motion/react';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -14,21 +15,51 @@ function cn(...inputs: ClassValue[]) {
 export default function MainDashboard() {
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       if (!auth.currentUser) return;
       
-      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
-      
-      setUserData(userDoc.data());
-      setAffiliateData(affDoc.data());
-      setLoading(false);
+      try {
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+        
+        const projectsQuery = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+        const projectsSnapshot = await getDocs(projectsQuery);
+        
+        setUserData(userDoc.data());
+        setAffiliateData(affDoc.data());
+        setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      } catch (err: any) {
+        if (err.code === 'permission-denied') {
+          handleFirestoreError(err, OperationType.GET, 'dashboard-data');
+        }
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchData();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredProjects = projects.filter(p => p.name?.toLowerCase().includes(searchQuery.toLowerCase()));
 
   if (loading) return <div className="animate-pulse space-y-8">
     <div className="h-32 bg-zinc-100 rounded-3xl" />
@@ -48,11 +79,51 @@ export default function MainDashboard() {
   return (
     <div className="space-y-10">
       {/* Welcome Header */}
-      <section>
-        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-          Welcome back, {userData?.username}!
-        </h1>
-        <p className="text-zinc-500">Here's what's happening with your affiliate empire today.</p>
+      <section className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+            Welcome back, {userData?.username}!
+          </h1>
+          <p className="text-zinc-500">Here's what's happening with your affiliate empire today.</p>
+        </div>
+
+        {/* Search Bar */}
+        <div className="relative w-full md:w-80 z-20" ref={searchRef}>
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              type="text"
+              placeholder="Search your projects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              className="w-full bg-white border border-zinc-200 rounded-xl py-3 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-all text-zinc-900 shadow-sm"
+            />
+          </div>
+          
+          {isSearchFocused && searchQuery && (
+            <div className="absolute top-full mt-2 w-full bg-white border border-zinc-100 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto">
+              {filteredProjects.length > 0 ? (
+                <div className="py-2">
+                  {filteredProjects.map(project => (
+                    <button
+                      key={project.id}
+                      onClick={() => navigate(`/dashboard/ai-studio/project/${project.id}`)}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-zinc-50 transition-colors text-left"
+                    >
+                      <FolderOpen className="w-5 h-5 text-zinc-400" />
+                      <span className="font-medium text-zinc-900 truncate">{project.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 text-center text-sm text-zinc-500">
+                  No projects found matching "{searchQuery}"
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Stats Grid */}
@@ -106,11 +177,12 @@ export default function MainDashboard() {
             <button 
               onClick={() => {
                 navigator.clipboard.writeText(`${window.location.origin}/auth?ref=${userData?.username}`);
-                // Use custom toast/modal instead of alert if possible, but for now keeping it simple
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
               }}
-              className="px-4 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+              className="px-4 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all w-24 flex justify-center"
             >
-              Copy
+              {copied ? 'Copied!' : 'Copy'}
             </button>
           </div>
           <p className="mt-6 text-xs text-zinc-500">

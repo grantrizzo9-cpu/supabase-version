@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { collection, query, getDocs, doc, deleteDoc, updateDoc } from 'firebase/firestore';
-import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2 } from 'lucide-react';
+import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy } from 'firebase/firestore';
+import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import WebsiteRenderer from '../../components/WebsiteRenderer';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -20,23 +21,47 @@ export default function MyWebsites() {
   const [domainSuccess, setDomainSuccess] = useState(false);
 
   useEffect(() => {
-    const fetchWebsites = async () => {
-      if (!auth.currentUser) return;
-      const q = query(collection(db, 'users', auth.currentUser.uid, 'websites'));
-      const snapshot = await getDocs(q);
+    if (!auth.currentUser) return;
+
+    const q = query(
+      collection(db, 'users', auth.currentUser.uid, 'websites'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       setWebsites(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setLoading(false);
-    };
-    fetchWebsites();
+    }, (error) => {
+      console.error("Error listening to websites:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
   const handleDelete = async (id: string) => {
-    if (!auth.currentUser || !window.confirm('Are you sure you want to delete this website?')) return;
+    if (!auth.currentUser) return;
     try {
       await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'websites', id));
-      setWebsites(websites.filter(w => w.id !== id));
+      setDeletingId(null);
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handlePublish = async (siteId: string, currentStatus: string) => {
+    if (!auth.currentUser) return;
+    const newStatus = currentStatus === 'Live' ? 'Saved' : 'Live';
+    
+    try {
+      await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', siteId), {
+        status: newStatus,
+        publishedAt: newStatus === 'Live' ? serverTimestamp() : null
+      });
+    } catch (err) {
+      console.error("Error updating website status:", err);
     }
   };
 
@@ -89,9 +114,43 @@ export default function MyWebsites() {
       {websites.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {websites.map((site) => (
-            <div key={site.id} className="group p-6 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all shadow-sm">
-              <div className="aspect-video bg-zinc-50 rounded-2xl mb-6 flex items-center justify-center text-zinc-200 group-hover:text-red-500/20 transition-colors">
-                <Layout className="w-12 h-12" />
+            <div key={site.id} className="group p-6 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all shadow-sm relative">
+              {/* Delete Button - Top Corner */}
+              <div className="absolute top-4 right-4 z-30">
+                {deletingId === site.id ? (
+                  <div className="flex items-center gap-2 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-xl border border-red-100 animate-in zoom-in duration-200">
+                    <button 
+                      onClick={() => setDeletingId(null)}
+                      className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-700 transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={() => handleDelete(site.id)}
+                      className="px-3 py-1.5 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-all shadow-lg shadow-red-600/20"
+                    >
+                      Confirm
+                    </button>
+                  </div>
+                ) : (
+                  <button 
+                    onClick={() => setDeletingId(site.id)}
+                    className="p-2 text-red-600 bg-white/90 backdrop-blur-sm hover:bg-red-50 rounded-full transition-all border border-red-100 shadow-md"
+                    title="Delete Website"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="aspect-video bg-zinc-50 rounded-2xl mb-6 overflow-hidden relative border border-zinc-100 group-hover:border-red-500/20 transition-colors">
+                <div className="absolute top-0 left-0 w-[400%] h-[400%] origin-top-left pointer-events-none" style={{ transform: 'scale(0.25)' }}>
+                  <WebsiteRenderer 
+                    contentJson={site.contentJson || '{}'} 
+                    affiliateLink={site.affiliateLink || '#'} 
+                    domainName={site.domainName}
+                  />
+                </div>
               </div>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -105,26 +164,46 @@ export default function MyWebsites() {
                 </div>
                 <p className="text-xs text-zinc-500">Created on {site.createdAt ? format(site.createdAt.toDate(), 'MMM d, yyyy') : 'N/A'}</p>
                 
+                {site.status === 'Live' && (
+                  <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
+                    <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
+                    <a 
+                      href={`${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-red-600 font-medium truncate block hover:underline"
+                    >
+                      {window.location.origin}/site/{auth.currentUser?.uid}/{site.id}
+                    </a>
+                  </div>
+                )}
+
                 <div className="flex items-center gap-2 pt-4">
                   <button
-                    onClick={() => openDomainModal(site)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-colors"
+                    onClick={() => handlePublish(site.id, site.status)}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                      site.status === 'Live' 
+                        ? "bg-zinc-100 text-zinc-600 hover:bg-zinc-200" 
+                        : "bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-500/20"
+                    )}
                   >
-                    <LinkIcon className="w-4 h-4" /> Domain
+                    <Rocket className="w-4 h-4" />
+                    {site.status === 'Live' ? 'Unpublish' : 'Publish'}
                   </button>
-                  <a 
-                    href={site.customDomain ? `https://${site.customDomain}` : `https://${site.id}.staging.rizzoai.com`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link 
+                    to={`/preview/${auth.currentUser?.uid}/${site.id}`}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-zinc-50 text-zinc-900 text-sm font-bold rounded-lg hover:bg-zinc-100 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" /> Preview
-                  </a>
-                  <button 
-                    onClick={() => handleDelete(site.id)}
-                    className="p-2 bg-zinc-50 text-zinc-400 hover:text-red-600 rounded-lg transition-colors"
+                  </Link>
+                </div>
+                <div className="pt-2">
+                  <button
+                    onClick={() => openDomainModal(site)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <LinkIcon className="w-4 h-4" /> Domain Settings
                   </button>
                 </div>
               </div>

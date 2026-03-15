@@ -1,8 +1,18 @@
 import Footer from '../components/Footer';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Disclaimer() {
+  const homeLink = useAffiliateLink('/');
+
   return (
     <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
+      <div className="max-w-3xl mx-auto mb-12">
+        <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+          <ArrowLeft className="w-5 h-5" /> Back to Home
+        </Link>
+      </div>
       <div className="max-w-3xl mx-auto prose">
         <h1 className="text-4xl font-bold mb-8 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Earnings Disclaimer</h1>
         <p className="text-zinc-500">Last updated: March 13, 2026</p>

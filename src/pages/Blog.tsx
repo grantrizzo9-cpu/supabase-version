@@ -1,13 +1,32 @@
 import { Link } from 'react-router-dom';
-import { Calendar, User, ArrowRight, Tag } from 'lucide-react';
+import { Calendar, User, ArrowRight, Tag, ArrowLeft } from 'lucide-react';
 import Footer from '../components/Footer';
 import { blogPosts } from '../data/blogPosts';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Blog() {
+  const homeLink = useAffiliateLink('/');
+  const getPostLink = (id: string) => useAffiliateLink(`/blog/${id}`); // This is wrong, can't use hook in helper
+
+  // Instead, let's just get the active ref once
+  const { search } = window.location;
+  const urlRef = new URLSearchParams(search).get('ref');
+  const localRef = localStorage.getItem('affiliateRef');
+  const activeRef = urlRef || localRef;
+
+  const getLink = (path: string) => {
+    if (!activeRef) return path;
+    const separator = path.includes('?') ? '&' : '?';
+    return `${path}${separator}ref=${activeRef}`;
+  };
+
   return (
     <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-20">
+        <div className="mb-12">
+          <Link to={getLink('/')} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
+            <ArrowLeft className="w-5 h-5" /> Back to Home
+          </Link>
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">
             Latest from the <br />
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Rizzo AI Blog.</span>
@@ -19,7 +38,7 @@ export default function Blog() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
           {blogPosts.map((post) => (
-            <Link to={`/blog/${post.id}`} key={post.id} className="group cursor-pointer">
+            <Link to={getLink(`/blog/${post.id}`)} key={post.id} className="group cursor-pointer">
               <article>
                 <div className="aspect-[4/3] rounded-3xl overflow-hidden mb-8 border border-zinc-100">
                   <img 

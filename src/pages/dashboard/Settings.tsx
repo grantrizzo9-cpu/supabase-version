@@ -7,6 +7,7 @@ export default function Settings() {
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [paypalEmail, setPaypalEmail] = useState('');
+  const [defaultAffiliateLink, setDefaultAffiliateLink] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -19,6 +20,7 @@ export default function Settings() {
       setUserData(userDoc.data());
       setAffiliateData(affDoc.data());
       setPaypalEmail(affDoc.data()?.paypalEmail || '');
+      setDefaultAffiliateLink(userDoc.data()?.defaultAffiliateLink || '');
       setLoading(false);
     };
     fetchData();
@@ -32,6 +34,9 @@ export default function Settings() {
     try {
       await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
         paypalEmail: paypalEmail
+      });
+      await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+        defaultAffiliateLink: defaultAffiliateLink
       });
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -108,6 +113,17 @@ export default function Settings() {
                     className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
                   />
                 </div>
+              </div>
+              <div className="space-y-2 pt-4 border-t border-zinc-100">
+                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Default Affiliate Link</label>
+                <input
+                  type="url"
+                  placeholder="https://your-affiliate-link.com/ref=123"
+                  value={defaultAffiliateLink}
+                  onChange={(e) => setDefaultAffiliateLink(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                />
+                <p className="text-xs text-zinc-400">This link will be automatically used when generating new websites.</p>
               </div>
             </div>
 

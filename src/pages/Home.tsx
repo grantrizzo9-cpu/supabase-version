@@ -15,11 +15,17 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import Footer from '../components/Footer';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
+import { FAQS } from '../constants/faq';
 
 export default function Home() {
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const authLink = useAffiliateLink('/auth');
+  const pricingLink = useAffiliateLink('/pricing');
+  const blogLink = useAffiliateLink('/blog');
+  const homeLink = useAffiliateLink('/');
 
   const toggleFaq = (index: number) => {
     setActiveFaqs(prev => 
@@ -29,41 +35,23 @@ export default function Home() {
     );
   };
 
-  const faqs = [
-    {
-      q: "What makes your hosting different from other providers?",
-      a: "We focus on two things: extreme performance and AI-powered workflow automation. Our entire infrastructure is built on enterprise-grade NVMe storage, which is significantly faster than traditional SSD hosting. We pair this with a suite of AI tools designed to help you create content and launch sites faster than ever before."
-    },
-    {
-      q: "Do I need to be a technical expert to use your platform?",
-      a: "Not at all. Our platform is designed for both beginners and experts. Our AI Website Builder can create a complete site for you in minutes, and our dashboard makes managing your sites simple. For advanced users, you still have all the power and flexibility you need."
-    },
-    {
-      q: "What is an AI Content Studio?",
-      a: "It's a suite of integrated tools that use artificial intelligence to help you create content. This includes a blog post generator for creating SEO-optimized articles, an ad copy generator for marketing campaigns, and even a full website builder that can create a niche site from a simple prompt."
-    },
-    {
-      q: "Can I move my existing website to your platform?",
-      a: "Yes, you can migrate existing websites to our hosting. We provide guides and support to help make the process as smooth as possible."
-    },
-    {
-      q: "Do you offer an affiliate program?",
-      a: "Yes, we have a generous affiliate program for our partners. You can find more information by clicking the 'Affiliates' link in our website footer. We believe in rewarding those who help us grow."
-    }
-  ];
+  const faqs = FAQS.map(faq => ({
+    q: faq.q.replace(/\[DOMAIN\]/g, 'RizzoAI'),
+    a: faq.a.replace(/\[DOMAIN\]/g, 'RizzoAI')
+  }));
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
       {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link to="/" className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+          <Link to={homeLink} className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
             Rizzo AI
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
-            <Link to="/pricing" className="hover:text-zinc-900 transition-colors">Pricing</Link>
-            <Link to="/blog" className="hover:text-zinc-900 transition-colors">Blog</Link>
-            <Link to="/auth" className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Get Started</Link>
+            <Link to={pricingLink} className="hover:text-zinc-900 transition-colors">Pricing</Link>
+            <Link to={blogLink} className="hover:text-zinc-900 transition-colors">Blog</Link>
+            <Link to={authLink} className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Get Started</Link>
           </div>
         </div>
       </nav>
@@ -88,7 +76,7 @@ export default function Home() {
               Get started with high-speed hosting and a suite of AI tools to build and grow your online presence.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/auth" className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
+              <Link to={authLink} className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
                 Get Started <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <a href="#features" className="w-full sm:w-auto px-8 py-4 bg-white text-zinc-900 font-bold rounded-2xl border border-zinc-200 hover:bg-zinc-50 transition-all">
@@ -314,7 +302,7 @@ export default function Home() {
             <p className="text-zinc-600 text-lg mb-8 leading-relaxed">
               Stop wrestling with content creation. Our built-in AI studio is your secret weapon. Generate high-quality blog posts, captivating ad copy, and even video scripts in minutes. Create entire niche websites with a few clicks. Our AI tools give you the content velocity you need to dominate any niche.
             </p>
-            <Link to="/auth" className="inline-flex items-center gap-2 text-red-600 font-bold hover:gap-3 transition-all">
+            <Link to={authLink} className="inline-flex items-center gap-2 text-red-600 font-bold hover:gap-3 transition-all">
               Try the AI Studio <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
@@ -427,7 +415,7 @@ export default function Home() {
             <p className="text-zinc-400 text-xl mb-12 max-w-2xl mx-auto">
               Join the most valuable hosting platform in the industry and start your journey to building a powerful online presence.
             </p>
-            <Link to="/auth" className="inline-flex items-center gap-2 px-10 py-5 bg-white text-zinc-900 font-bold rounded-2xl hover:bg-zinc-100 transition-all">
+            <Link to={authLink} className="inline-flex items-center gap-2 px-10 py-5 bg-white text-zinc-900 font-bold rounded-2xl hover:bg-zinc-100 transition-all">
               Get Started Now <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

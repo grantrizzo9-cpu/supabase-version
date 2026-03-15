@@ -1,22 +1,47 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../../firebase';
-import { collection, query, getDocs, where } from 'firebase/firestore';
-import { FolderOpen, FileText, Search, Plus, MoreVertical } from 'lucide-react';
+import { collection, query, getDocs, where, addDoc, serverTimestamp } from 'firebase/firestore';
+import { FolderOpen, FileText, Search, Plus, Loader2, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export default function MyProjects() {
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
+
+  const fetchProjects = async () => {
+    if (!auth.currentUser) return;
+    const q = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+    const snapshot = await getDocs(q);
+    setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const fetchProjects = async () => {
-      if (!auth.currentUser) return;
-      const q = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
-      const snapshot = await getDocs(q);
-      setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    };
     fetchProjects();
   }, []);
+
+  const handleCreateProject = async () => {
+    if (!newProjectName.trim() || !auth.currentUser) return;
+    setSaving(true);
+    try {
+      const docRef = await addDoc(collection(db, 'contentProjects'), {
+        uid: auth.currentUser.uid,
+        name: newProjectName.trim(),
+        createdAt: serverTimestamp()
+      });
+      setProjects([...projects, { id: docRef.id, name: newProjectName.trim() }]);
+      setNewProjectName('');
+      setIsCreating(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
 
@@ -24,7 +49,10 @@ export default function MyProjects() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-zinc-900">Recent Projects</h2>
-        <button className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900">
+        <button 
+          onClick={() => setIsCreating(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
+        >
           <Plus className="w-4 h-4" /> New Project
         </button>
       </div>
@@ -32,17 +60,18 @@ export default function MyProjects() {
       {projects.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((project) => (
-            <div key={project.id} className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100 hover:border-zinc-200 transition-all group cursor-pointer">
+            <div 
+              key={project.id} 
+              onClick={() => navigate(`/dashboard/ai-studio/project/${project.id}`)}
+              className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100 hover:border-zinc-200 transition-all group cursor-pointer"
+            >
               <div className="flex items-start justify-between mb-4">
                 <div className="p-3 rounded-xl bg-white text-zinc-400 group-hover:text-red-600 transition-colors border border-zinc-100">
                   <FolderOpen className="w-6 h-6" />
                 </div>
-                <button className="p-1 text-zinc-400 hover:text-zinc-600">
-                  <MoreVertical className="w-5 h-5" />
-                </button>
               </div>
               <h3 className="font-bold mb-1 text-zinc-900">{project.name}</h3>
-              <p className="text-xs text-zinc-500">0 items • Created recently</p>
+              <p className="text-xs text-zinc-500">Created recently</p>
             </div>
           ))}
         </div>
@@ -52,6 +81,38 @@ export default function MyProjects() {
           <div className="space-y-1">
             <p className="font-bold text-zinc-400">No projects found</p>
             <p className="text-sm text-zinc-500">Create your first project to organize your AI content.</p>
+          </div>
+        </div>
+      )}
+
+      {isCreating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-zinc-900">New Project</h3>
+              <button onClick={() => setIsCreating(false)} className="p-2 text-zinc-400 hover:text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <input
+                type="text"
+                placeholder="Project Name"
+                value={newProjectName}
+                onChange={(e) => setNewProjectName(e.target.value)}
+                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:border-red-500"
+                autoFocus
+              />
+              <div className="flex gap-3">
+                <button
+                  onClick={handleCreateProject}
+                  disabled={saving || !newProjectName.trim()}
+                  className="flex-1 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 disabled:opacity-50 flex justify-center items-center"
+                >
+                  {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Create Project'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

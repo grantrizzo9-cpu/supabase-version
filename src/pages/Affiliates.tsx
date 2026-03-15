@@ -8,24 +8,31 @@ import {
   ShieldCheck,
   DollarSign,
   Users,
-  Target
+  Target,
+  ArrowLeft
 } from 'lucide-react';
 import Footer from '../components/Footer';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Affiliates() {
+  const authLink = useAffiliateLink('/auth');
+  const pricingLink = useAffiliateLink('/pricing');
+  const blogLink = useAffiliateLink('/blog');
+  const homeLink = useAffiliateLink('/');
+
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
       {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link to="/" className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+          <Link to={homeLink} className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
             Rizzo AI
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
-            <Link to="/" className="hover:text-zinc-900 transition-colors">Home</Link>
-            <Link to="/blog" className="hover:text-zinc-900 transition-colors">Blog</Link>
-            <Link to="/pricing" className="hover:text-zinc-900 transition-colors">Pricing</Link>
-            <Link to="/auth" className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Go to Dashboard</Link>
+            <Link to={homeLink} className="hover:text-zinc-900 transition-colors">Home</Link>
+            <Link to={blogLink} className="hover:text-zinc-900 transition-colors">Blog</Link>
+            <Link to={pricingLink} className="hover:text-zinc-900 transition-colors">Pricing</Link>
+            <Link to={authLink} className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Go to Dashboard</Link>
           </div>
         </div>
       </nav>
@@ -37,6 +44,9 @@ export default function Affiliates() {
         </div>
         
         <div className="max-w-5xl mx-auto text-center relative z-10">
+          <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
+            <ArrowLeft className="w-5 h-5" /> Back to Home
+          </Link>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -49,7 +59,7 @@ export default function Affiliates() {
               Join our affiliate program for free and earn industry-leading commissions by promoting a product your audience will love.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/auth" className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
+              <Link to={authLink} className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
                 Sign Up for Free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>

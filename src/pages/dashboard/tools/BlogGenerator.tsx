@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { generateBlog } from '../../../services/gemini';
-import { db, auth } from '../../../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { auth } from '../../../firebase';
 import { Sparkles, Save, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import SaveToProjectModal from '../../../components/SaveToProjectModal';
 
 import { checkQuota, incrementUsage } from '../../../services/usageService';
-
-// ... existing imports ...
 
 export default function BlogGenerator() {
   const [topic, setTopic] = useState('');
@@ -15,6 +13,7 @@ export default function BlogGenerator() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [quotaError, setQuotaError] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleGenerate = async () => {
     if (!topic) return;
@@ -38,21 +37,9 @@ export default function BlogGenerator() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!result || !auth.currentUser) return;
-    setSaving(true);
-    try {
-      // For simplicity, we'll save to a default project or create one
-      // In a real app, we'd prompt for a project selection
-      const projectRef = collection(db, 'contentProjects');
-      // This is a bit simplified based on the blueprint
-      // We'd normally find or create a project first
-      alert('Saving functionality would go here, connecting to your projects.');
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSaving(false);
-    }
+    setIsModalOpen(true);
   };
 
   return (
@@ -99,6 +86,16 @@ export default function BlogGenerator() {
           </div>
         </div>
       )}
+
+      <SaveToProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        contentData={{
+          type: 'Blog',
+          title: topic || 'Generated Blog',
+          content: result
+        }}
+      />
     </div>
   );
 }

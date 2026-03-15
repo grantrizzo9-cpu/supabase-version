@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, Zap, Star, Shield, CheckCircle2 } from 'lucide-react';
+import { Check, Zap, Star, Shield, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -7,6 +7,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import Footer from '../components/Footer';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -17,6 +18,8 @@ export default function Pricing() {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
   const navigate = useNavigate();
+  const authLink = useAffiliateLink('/auth');
+  const homeLink = useAffiliateLink('/');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -27,7 +30,7 @@ export default function Pricing() {
 
   const handleUpgrade = async (planName: string) => {
     if (!user) {
-      navigate('/auth');
+      navigate(authLink);
       return;
     }
 
@@ -106,6 +109,9 @@ export default function Pricing() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
       <div className="max-w-7xl mx-auto text-center mb-20">
+        <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
+          <ArrowLeft className="w-5 h-5" /> Back to Home
+        </Link>
         <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
           Simple, Transparent <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Pricing for Growth.</span>

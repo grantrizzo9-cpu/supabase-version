@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { generateAdCopy } from '../../../services/gemini';
-import { Sparkles, Loader2, Copy, Check } from 'lucide-react';
+import { Sparkles, Loader2, Copy, Check, Save } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import SaveToProjectModal from '../../../components/SaveToProjectModal';
 
 export default function AdStudio() {
   const [details, setDetails] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleGenerate = async () => {
     if (!details) return;
@@ -52,19 +54,38 @@ export default function AdStudio() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-zinc-900">Ad Variations</h3>
-            <button
-              onClick={handleCopy}
-              className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
-            >
-              {copied ? <Check className="w-4 h-4 text-red-600" /> : <Copy className="w-4 h-4" />}
-              {copied ? 'Copied!' : 'Copy All'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
+              >
+                <Save className="w-4 h-4" />
+                Save to Projects
+              </button>
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
+              >
+                {copied ? <Check className="w-4 h-4 text-red-600" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied!' : 'Copy All'}
+              </button>
+            </div>
           </div>
           <div className="prose max-w-none bg-zinc-50 border border-zinc-100 rounded-2xl p-8 text-zinc-900">
             <ReactMarkdown>{result}</ReactMarkdown>
           </div>
         </div>
       )}
+
+      <SaveToProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        contentData={{
+          type: 'Ad',
+          title: 'Ad Copy',
+          content: result
+        }}
+      />
     </div>
   );
 }

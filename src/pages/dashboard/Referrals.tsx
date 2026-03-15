@@ -3,6 +3,12 @@ import { auth, db } from '../../firebase';
 import { collection, query, getDocs, doc, getDoc } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 
 export default function Referrals() {
   const [userData, setUserData] = useState<any>(null);
@@ -117,11 +123,4 @@ export default function Referrals() {
       </div>
     </div>
   );
-}
-
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
 }

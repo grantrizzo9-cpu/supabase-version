@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   LogOut,
   Menu,
-  X
+  X,
+  Home
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import { clsx, type ClassValue } from 'clsx';
@@ -55,6 +56,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe },
+    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe },
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen },
     { name: 'Referrals', path: '/dashboard/referrals', icon: Users },
@@ -76,6 +78,14 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
           </Link>
         </div>
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+          <Link
+            to="/"
+            className="flex items-center px-4 py-3 text-sm font-medium rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors mb-4"
+          >
+            <Home className="w-5 h-5 mr-3" />
+            Back to Home
+          </Link>
+          <div className="h-px bg-zinc-100 mx-4 mb-4" />
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
@@ -121,6 +131,15 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 bg-white z-40 pt-20 px-6">
           <nav className="space-y-2">
+            <Link
+              to="/"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center px-4 py-4 text-lg font-medium text-zinc-500 rounded-xl mb-4"
+            >
+              <Home className="w-6 h-6 mr-4" />
+              Back to Home
+            </Link>
+            <div className="h-px bg-zinc-100 mx-4 mb-4" />
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;

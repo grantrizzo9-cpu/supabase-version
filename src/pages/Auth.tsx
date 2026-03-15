@@ -11,7 +11,7 @@ import {
 import { auth, db } from '../firebase';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { motion } from 'motion/react';
-import { Mail, Lock, User, ArrowRight, Github } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Github, ArrowLeft } from 'lucide-react';
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
@@ -81,7 +81,7 @@ export default function Auth() {
         await sendEmailVerification(user);
 
         // Referral logic
-        let referrer = searchParams.get('ref') || null;
+        let referrer = searchParams.get('ref') || localStorage.getItem('affiliateRef') || null;
 
         // If no referrer, call silent referral API
         if (!referrer) {
@@ -146,7 +146,23 @@ export default function Auth() {
       if (!userDoc.exists()) {
         const generatedUsername = generateUsernameFromEmail(user.email || '');
         
-        let referrer = searchParams.get('ref') || 'hostproai';
+        let referrer = searchParams.get('ref') || localStorage.getItem('affiliateRef') || null;
+
+        // If no referrer, call silent referral API
+        if (!referrer) {
+          try {
+            const silentResponse = await fetch('/api/affiliate/assign-silent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ uid: user.uid })
+            });
+            const silentData = await silentResponse.json();
+            referrer = silentData.referrer || 'hostproai'; // Default to admin
+          } catch (e) {
+            console.error('Silent referral error:', e);
+            referrer = 'hostproai';
+          }
+        }
 
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
@@ -214,6 +230,10 @@ export default function Auth() {
         className="w-full max-w-md bg-white border border-zinc-100 p-8 rounded-3xl relative z-10 shadow-xl"
       >
         <div className="text-center mb-10">
+          <Link to="/" className="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-600 text-sm font-bold transition-colors mb-6">
+            <ArrowLeft className="w-4 h-4" /> Back to Home
+          </Link>
+          <br />
           <Link to="/" className="text-3xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-2 inline-block">
             Rizzo AI
           </Link>

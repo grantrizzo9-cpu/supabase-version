@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { generateVideoScript } from '../../../services/gemini';
-import { Sparkles, Loader2, Video, FileText, Play } from 'lucide-react';
+import { Sparkles, Loader2, Video, FileText, Play, Save } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import SaveToProjectModal from '../../../components/SaveToProjectModal';
 
 export default function VideoStudio() {
   const [topic, setTopic] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleGenerate = async () => {
     if (!topic) return;
@@ -51,6 +53,13 @@ export default function VideoStudio() {
               <FileText className="w-5 h-5 text-red-600" />
               Video Script
             </h3>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
+            >
+              <Save className="w-4 h-4" />
+              Save to Projects
+            </button>
           </div>
           <div className="prose max-w-none bg-zinc-50 border border-zinc-100 rounded-2xl p-8 overflow-y-auto max-h-[600px] text-zinc-900">
             <ReactMarkdown>{result}</ReactMarkdown>
@@ -62,6 +71,16 @@ export default function VideoStudio() {
           </div>
         </div>
       )}
+
+      <SaveToProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        contentData={{
+          type: 'VideoScript',
+          title: topic || 'Video Script',
+          content: result
+        }}
+      />
     </div>
   );
 }

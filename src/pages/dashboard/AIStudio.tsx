@@ -17,6 +17,7 @@ import AdStudio from './tools/AdStudio';
 import VideoStudio from './tools/VideoStudio';
 import WebsiteBuilder from './tools/WebsiteBuilder';
 import MyProjects from './tools/MyProjects';
+import ProjectDetail from './tools/ProjectDetail';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -48,7 +49,7 @@ export default function AIStudio() {
   }
 
   const tools = [
-    { name: 'My Projects', path: '/dashboard/ai-studio', icon: FolderOpen, desc: 'Manage your generated content.' },
+    { name: 'My Projects', path: '/dashboard/ai-studio/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
     { name: 'Blog Generator', path: '/dashboard/ai-studio/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
     { name: 'Keyword Research', path: '/dashboard/ai-studio/keywords', icon: Search, desc: 'Analyze competition and intent.' },
     { name: 'Ad Studio', path: '/dashboard/ai-studio/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
@@ -57,6 +58,7 @@ export default function AIStudio() {
   ];
 
   const isRoot = location.pathname === '/dashboard/ai-studio' || location.pathname === '/dashboard/ai-studio/';
+  const isProjectDetail = location.pathname.includes('/project/');
 
   return (
     <div className="space-y-8">
@@ -97,7 +99,8 @@ export default function AIStudio() {
             <Route path="ads" element={<AdStudio />} />
             <Route path="video" element={<VideoStudio />} />
             <Route path="website" element={<WebsiteBuilder />} />
-            <Route index element={<MyProjects />} />
+            <Route path="project/:id" element={<ProjectDetail />} />
+            <Route path="projects" element={<MyProjects />} />
           </Routes>
         </div>
       )}

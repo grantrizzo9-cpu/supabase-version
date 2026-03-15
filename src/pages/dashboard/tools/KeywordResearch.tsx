@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { keywordResearch } from '../../../services/gemini';
-import { Loader2, Search, TrendingUp } from 'lucide-react';
+import { Loader2, Search, TrendingUp, Save } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import SaveToProjectModal from '../../../components/SaveToProjectModal';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -12,6 +13,7 @@ export default function KeywordResearch() {
   const [topic, setTopic] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleSearch = async () => {
     if (!topic) return;
@@ -50,7 +52,18 @@ export default function KeywordResearch() {
       </div>
 
       {results.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-bold text-zinc-900">Keyword Results</h3>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
+            >
+              <Save className="w-4 h-4" />
+              Save to Projects
+            </button>
+          </div>
+          <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-100">
@@ -85,7 +98,18 @@ export default function KeywordResearch() {
             </tbody>
           </table>
         </div>
+        </div>
       )}
+
+      <SaveToProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        contentData={{
+          type: 'Keyword',
+          title: topic || 'Keyword Research',
+          content: JSON.stringify(results, null, 2)
+        }}
+      />
     </div>
   );
 }
