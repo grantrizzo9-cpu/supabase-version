@@ -82,7 +82,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 
 async function startServer() {
   const app = express();
-  const PORT = process.env.PORT || 8080;
+  const PORT = parseInt(process.env.PORT || '8080', 10);
   console.log(`Starting server on port ${PORT}...`);
 
   app.use(express.json());
