@@ -44,6 +44,7 @@ function GlobalTracker() {
 }
 
 import ErrorBoundary from './components/ErrorBoundary';
+import ChatBot from './components/ChatBot';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -93,6 +94,7 @@ export default function App() {
       <Router>
         <GlobalTracker />
         <ScrollToTop />
+        <ChatBot />
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Home />} />
