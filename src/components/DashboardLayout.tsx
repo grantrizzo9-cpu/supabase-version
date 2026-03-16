@@ -39,8 +39,21 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     const checkOnboarding = async () => {
       if (user) {
         const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists() && !userDoc.data().hasCompletedOnboarding) {
-          setShowOnboarding(true);
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          if (!data.hasCompletedOnboarding) {
+            setShowOnboarding(true);
+          }
+          
+          // Ensure username is reserved (safety check for older accounts)
+          if (data.username) {
+            const usernameRef = doc(db, 'usernames', data.username.toLowerCase());
+            const usernameDoc = await getDoc(usernameRef);
+            if (!usernameDoc.exists()) {
+              const { setDoc } = await import('firebase/firestore');
+              await setDoc(usernameRef, { uid: user.uid });
+            }
+          }
         }
       }
     };

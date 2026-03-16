@@ -15,22 +15,59 @@ import {
   Download
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 import { FAQS } from '../constants/faq';
+import { db } from '../firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { saveAs } from 'file-saver';
+import { generateGuide } from '../utils/guideGenerator';
 
 export default function Home() {
   useEffect(() => {
     console.log('Home component mounted');
   }, []);
 
+  const [searchParams] = useSearchParams();
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [email, setEmail] = useState('');
   const authLink = useAffiliateLink('/auth');
   const pricingLink = useAffiliateLink('/pricing');
   const blogLink = useAffiliateLink('/blog');
   const homeLink = useAffiliateLink('/');
+
+  const handleLeadCapture = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+
+    setStatus('loading');
+    try {
+      const referrer = searchParams.get('ref') || localStorage.getItem('affiliateRef');
+      
+      // Save to Firestore (Platform leads)
+      await addDoc(collection(db, 'leads'), {
+        email,
+        referrer: referrer || 'none',
+        ownerId: 'platform', // Mark as platform lead
+        source: 'home_lead_capture',
+        createdAt: serverTimestamp()
+      });
+
+      // Generate and download guide
+      const guideContent = generateGuide(referrer);
+      const blob = new Blob([guideContent], { type: 'text/plain;charset=utf-8' });
+      saveAs(blob, 'RizzoAI_Affiliate_Blueprint.txt');
+
+      setStatus('success');
+      setEmail('');
+    } catch (error) {
+      setStatus('error');
+      setErrorMessage('Something went wrong. Please try again.');
+    }
+  };
 
   const toggleFaq = (index: number) => {
     setActiveFaqs(prev => 
@@ -455,7 +492,53 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Lead Capture Section */}
+      <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
+        <div className="max-w-4xl mx-auto text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-600 rounded-full text-sm font-bold mb-8">
+            <Sparkles className="w-4 h-4" /> Free Download
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold mb-6">Get the Ultimate AI Affiliate Blueprint</h2>
+          <p className="text-zinc-600 text-lg mb-12 max-w-2xl mx-auto">
+            Enter your email below to instantly download our exclusive guide on how to build a 6-figure affiliate business using AI and RizzoAI's high-performance infrastructure.
+          </p>
+          
+          <form onSubmit={handleLeadCapture} className="max-w-md mx-auto">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+                <input 
+                  type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email" 
+                  className="w-full bg-white border border-zinc-200 rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors"
+                  required
+                />
+              </div>
+              <button 
+                type="submit"
+                disabled={status === 'loading'}
+                className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+              >
+                {status === 'loading' ? 'Processing...' : 'Download Guide'}
+                <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
+              </button>
+            </div>
+            {status === 'success' && (
+              <p className="mt-4 text-emerald-600 font-medium flex items-center justify-center gap-2">
+                <CheckCircle2 className="w-5 h-5" /> Your guide is downloading! Check your downloads folder.
+              </p>
+            )}
+            {status === 'error' && (
+              <p className="mt-4 text-red-600 font-medium">{errorMessage}</p>
+            )}
+          </form>
+        </div>
+      </section>
+
       <Footer />
+
     </div>
   );
 }

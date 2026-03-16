@@ -120,6 +120,7 @@
       "properties": {
         "name": { "type": "string" },
         "email": { "type": "string", "format": "email" },
+        "referrer": { "type": "string" },
         "source": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },

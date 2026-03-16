@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, Mail, Loader2, Video } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, Mail, Loader2, Video, Copy, CheckCircle2, User } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -153,6 +153,75 @@ export default function MainDashboard() {
         </div>
       </section>
 
+      {/* Affiliate Link Quick Copy */}
+      <div className="p-6 rounded-3xl bg-zinc-900 text-white shadow-xl overflow-hidden relative group">
+        <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform">
+          <Users className="w-32 h-32" />
+        </div>
+        <div className="relative z-10">
+          <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-red-500" />
+            Your Affiliate Link
+          </h3>
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex-1 w-full bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono truncate">
+              {window.location.origin}/?ref={userData?.username}
+            </div>
+            <button 
+              onClick={() => {
+                const link = `${window.location.origin}/?ref=${userData?.username}`;
+                console.log('Attempting to copy:', link);
+                
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(link)
+                    .then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(err => {
+                      console.error('Clipboard API failed:', err);
+                      // Fallback
+                      const textArea = document.createElement("textarea");
+                      textArea.value = link;
+                      document.body.appendChild(textArea);
+                      textArea.select();
+                      try {
+                        document.execCommand('copy');
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      } catch (copyErr) {
+                        console.error('Fallback copy failed:', copyErr);
+                      }
+                      document.body.removeChild(textArea);
+                    });
+                } else {
+                  // Fallback for browsers without clipboard API
+                  const textArea = document.createElement("textarea");
+                  textArea.value = link;
+                  document.body.appendChild(textArea);
+                  textArea.select();
+                  try {
+                    document.execCommand('copy');
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  } catch (copyErr) {
+                    console.error('Fallback copy failed:', copyErr);
+                  }
+                  document.body.removeChild(textArea);
+                }
+              }}
+              className="w-full sm:w-auto px-6 py-3 bg-white text-zinc-900 font-bold rounded-xl hover:bg-zinc-100 transition-all flex items-center justify-center gap-2"
+            >
+              {copied ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+              {copied ? 'Copied!' : 'Copy Link'}
+            </button>
+          </div>
+          <p className="mt-4 text-xs text-zinc-400">
+            Share this link with others. When they sign up, you'll earn a 70% commission on their subscriptions.
+          </p>
+        </div>
+      </div>
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {stats.map((stat) => {
@@ -175,6 +244,24 @@ export default function MainDashboard() {
           );
         })}
       </div>
+
+      {/* Referrer Info */}
+      {userData?.referrer && (
+        <div className="p-6 rounded-3xl bg-zinc-50 border border-zinc-100 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-white border border-zinc-100">
+              <User className="w-6 h-6 text-zinc-400" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Referred By</div>
+              <div className="text-lg font-bold text-zinc-900">{userData.referrer}</div>
+            </div>
+          </div>
+          <div className="text-sm text-zinc-500 italic">
+            You are part of the {userData.referrer} network.
+          </div>
+        </div>
+      )}
 
       {/* Quick Actions / Plan Info */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

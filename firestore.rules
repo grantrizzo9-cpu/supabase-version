@@ -35,11 +35,12 @@ service cloud.firestore {
     match /affiliateProfiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow update: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin() || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
     }
 
     match /affiliateProfiles/{userId}/referrals/{referredUserId} {
       allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == referredUserId;
     }
 
     // Content projects

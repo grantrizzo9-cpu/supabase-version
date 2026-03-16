@@ -9,6 +9,8 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { motion } from 'framer-motion';
 import { regenerateSection } from '../services/gemini';
+import { saveAs } from 'file-saver';
+import { generateGuide } from '../utils/guideGenerator';
 
 interface ContentBlock {
   type: 'text' | 'info' | 'tip' | 'highlight' | 'warning';
@@ -153,7 +155,6 @@ export default function WebsiteRenderer({
     if (!email || submitting) return;
 
     setSubmitting(true);
-    console.log('Submitting lead:', { email, name, websiteId, ownerId });
     try {
       await addDoc(collection(db, 'leads'), {
         email,
@@ -164,16 +165,48 @@ export default function WebsiteRenderer({
         source: window.location.href,
         createdAt: serverTimestamp()
       });
-      console.log('Lead submitted successfully');
       setSubmitted(true);
       setEmail('');
       setName('');
 
-      // Automatically redirect to the affiliate link (the "guide") after 3 seconds
+      // Generate and download guide
+      // For generated websites, we use the affiliateLink provided in the props
+      const guideContent = `
+==========================================================
+   YOUR EXCLUSIVE GUIDE & RESOURCES
+==========================================================
+
+Thank you for subscribing to ${domainName}!
+
+As promised, here is your exclusive guide to getting 
+started and finding success in this niche.
+
+1. GETTING STARTED
+The first step is always the hardest. We've compiled 
+the best resources to help you hit the ground running.
+
+2. TOP RECOMMENDATION
+If you're looking for the best tool to help you 
+succeed, we highly recommend checking out our 
+primary partner:
+${affiliateLink}
+
+3. STAY CONNECTED
+We'll be sending more tips and tricks to your inbox 
+soon. Stay tuned!
+
+To your success,
+The ${domainName} Team
+==========================================================
+`;
+      const blob = new Blob([guideContent], { type: 'text/plain;charset=utf-8' });
+      saveAs(blob, `${domainName.replace(/\s+/g, '_')}_Guide.txt`);
+
+      // Automatically redirect to the affiliate link (the "guide") after 5 seconds
       if (affiliateLink && affiliateLink !== '#' && !isEditing) {
         setTimeout(() => {
           window.location.href = affiliateLink;
-        }, 3000);
+        }, 5000);
       }
     } catch (err) {
       console.error("Error submitting lead:", err);
