@@ -4,6 +4,8 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth, db } from './firebase';
 import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
 import ScrollToTop from './components/ScrollToTop';
+import ChatBot from './components/ChatBot';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Public Pages
 import Home from './pages/Home';
@@ -42,9 +44,6 @@ function GlobalTracker() {
   }, [searchParams]);
   return null;
 }
-
-import ErrorBoundary from './components/ErrorBoundary';
-import ChatBot from './components/ChatBot';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -96,56 +95,56 @@ export default function App() {
         <ScrollToTop />
         <ChatBot />
         <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<Home />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:id" element={<BlogPostDetail />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/disclaimer" element={<Disclaimer />} />
-          <Route path="/affiliates" element={<Affiliates />} />
-          <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
-          <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
-          <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
+            {/* Public Routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:id" element={<BlogPostDetail />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/disclaimer" element={<Disclaimer />} />
+            <Route path="/affiliates" element={<Affiliates />} />
+            <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
+            <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
+            <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
 
-          {/* Protected Dashboard Routes */}
-          <Route
-            path="/dashboard"
-            element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
-          >
-            <Route index element={<MainDashboard />} />
-            <Route 
-              path="ai-studio/*" 
-              element={
-                user ? (
-                  <AIStudio />
-                ) : (
-                  <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
-                    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
-                  </div>
-                )
-              } 
-            />
-            <Route path="my-websites" element={<MyWebsites />} />
-            <Route path="domains" element={<DomainManagement />} />
-            <Route path="guides" element={<MarketingGuides />} />
-            <Route path="referrals" element={<Referrals />} />
-            <Route path="leads" element={<Leads />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
+            {/* Protected Dashboard Routes */}
+            <Route
+              path="/dashboard"
+              element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
+            >
+              <Route index element={<MainDashboard />} />
+              <Route 
+                path="ai-studio/*" 
+                element={
+                  user ? (
+                    <AIStudio />
+                  ) : (
+                    <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
+                      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+                    </div>
+                  )
+                } 
+              />
+              <Route path="my-websites" element={<MyWebsites />} />
+              <Route path="domains" element={<DomainManagement />} />
+              <Route path="guides" element={<MarketingGuides />} />
+              <Route path="referrals" element={<Referrals />} />
+              <Route path="leads" element={<Leads />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
 
-          {/* Admin Routes */}
-          <Route
-            path="/admin"
-            element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
-          >
-            <Route index element={<AdminDashboard />} />
-          </Route>
+            {/* Admin Routes */}
+            <Route
+              path="/admin"
+              element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
+            >
+              <Route index element={<AdminDashboard />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </Router>
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </Router>
     </ErrorBoundary>
   );
 }
