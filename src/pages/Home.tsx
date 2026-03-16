@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { 
   Sparkles, 
   Globe, 
@@ -14,12 +14,16 @@ import {
   ChevronDown,
   Download
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Footer from '../components/Footer';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 import { FAQS } from '../constants/faq';
 
 export default function Home() {
+  useEffect(() => {
+    console.log('Home component mounted');
+  }, []);
+
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');

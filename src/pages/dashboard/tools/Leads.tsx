@@ -3,7 +3,7 @@ import { db, auth } from '../../../firebase';
 import { collection, query, where, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 import { Mail, Trash2, Clock, Globe, Download, Search, Filter } from 'lucide-react';
 import { format } from 'date-fns';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Leads() {
   const [leads, setLeads] = useState<any[]>([]);

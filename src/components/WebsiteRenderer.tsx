@@ -7,7 +7,7 @@ import { THEMES } from '../constants/themes';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { regenerateSection } from '../services/gemini';
 
 interface ContentBlock {

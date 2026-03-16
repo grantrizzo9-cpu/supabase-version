@@ -3,7 +3,7 @@ import { generateWebsiteContent } from '../../../services/gemini';
 import { db, auth } from '../../../firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, limit } from 'firebase/firestore';
 import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
 import WebsiteRenderer from '../../../components/WebsiteRenderer';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';

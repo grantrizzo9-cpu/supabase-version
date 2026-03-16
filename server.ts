@@ -4,12 +4,16 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import admin from 'firebase-admin';
-import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
+import fs from 'fs';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load Firebase Config
+const firebaseConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
+const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
 
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
@@ -104,7 +108,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 
 async function startServer() {
   const app = express();
-  const PORT = parseInt(process.env.PORT || '8080', 10);
+  const PORT = parseInt(process.env.PORT || '3000', 10);
   console.log(`Starting server on port ${PORT}...`);
 
   app.use(express.json());
@@ -138,7 +142,19 @@ async function startServer() {
     if (!email) return res.status(400).json({ error: 'Email is required' });
 
     try {
-      let ownerId = 'admin'; // Default owner
+      let ownerId = 'admin'; // Fallback string
+      
+      // Try to get admin's real UID as default
+      if (db) {
+        try {
+          const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+          if (adminUsernameDoc.exists) {
+            ownerId = adminUsernameDoc.data().uid;
+          }
+        } catch (e) {
+          console.error('Error fetching admin UID:', e);
+        }
+      }
       
       if (referrer && db) {
         // Try to find the UID for the referrer username

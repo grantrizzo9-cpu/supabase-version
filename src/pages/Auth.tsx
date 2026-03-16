@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft } from 'lucide-react';
 
 export default function Auth() {
@@ -117,7 +117,7 @@ export default function Auth() {
         });
 
         // Give credit to referrer if exists
-        if (referrer && referrer !== 'rentapog') {
+        if (referrer) {
           try {
             const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
             if (usernameDoc.exists()) {
@@ -210,7 +210,7 @@ export default function Auth() {
         });
 
         // Give credit to referrer if exists
-        if (referrer && referrer !== 'rentapog') {
+        if (referrer) {
           try {
             const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
             if (usernameDoc.exists()) {
