@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { generateLegalContent } from '../utils/legalContent';
 import Markdown from 'react-markdown';
-import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2 } from 'lucide-react';
+import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download } from 'lucide-react';
 import { THEMES } from '../constants/themes';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -153,6 +153,7 @@ export default function WebsiteRenderer({
     if (!email || submitting) return;
 
     setSubmitting(true);
+    console.log('Submitting lead:', { email, name, websiteId, ownerId });
     try {
       await addDoc(collection(db, 'leads'), {
         email,
@@ -163,9 +164,17 @@ export default function WebsiteRenderer({
         source: window.location.href,
         createdAt: serverTimestamp()
       });
+      console.log('Lead submitted successfully');
       setSubmitted(true);
       setEmail('');
       setName('');
+
+      // Automatically redirect to the affiliate link (the "guide") after 3 seconds
+      if (affiliateLink && affiliateLink !== '#' && !isEditing) {
+        setTimeout(() => {
+          window.location.href = affiliateLink;
+        }, 3000);
+      }
     } catch (err) {
       console.error("Error submitting lead:", err);
     } finally {
@@ -573,16 +582,40 @@ export default function WebsiteRenderer({
                 <p className="text-zinc-500 mb-8">Enter your details below to join our growing community.</p>
                 
                 {submitted ? (
-                  <div className="p-8 text-center space-y-4 bg-green-50 rounded-2xl border border-green-100">
-                    <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
-                    <h4 className="text-xl font-bold text-green-900">Success!</h4>
-                    <p className="text-green-700">Thanks for subscribing! Check your inbox for confirmation.</p>
-                    <button 
-                      onClick={() => setSubmitted(false)}
-                      className="text-sm font-bold text-green-600 hover:text-green-700 underline"
-                    >
-                      Send to another email
-                    </button>
+                  <div className="p-8 text-center space-y-6 bg-green-50 rounded-3xl border border-green-100 shadow-inner">
+                    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-10 h-10 text-green-600" />
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="text-2xl font-bold text-green-900">Your Guide is Ready!</h4>
+                      <p className="text-green-700">
+                        Thank you for subscribing. We've captured your details and your free guide is now available for download.
+                      </p>
+                      {!isEditing && affiliateLink !== '#' && (
+                        <p className="text-green-600 text-sm font-medium animate-pulse">
+                          Redirecting you to your guide in a few seconds...
+                        </p>
+                      )}
+                    </div>
+                    
+                    <div className="flex flex-col gap-3">
+                      <a 
+                        href={affiliateLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-green-600 text-white font-bold rounded-2xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 group"
+                      >
+                        <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
+                        Download Your Free Guide
+                      </a>
+                      
+                      <button 
+                        onClick={() => setSubmitted(false)}
+                        className="text-sm font-medium text-green-600 hover:text-green-700 transition-colors"
+                      >
+                        Send to another email
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <form className="space-y-4" onSubmit={handleLeadSubmit}>

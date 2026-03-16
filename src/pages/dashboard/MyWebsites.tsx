@@ -150,6 +150,8 @@ export default function MyWebsites() {
                     contentJson={site.contentJson || '{}'} 
                     affiliateLink={site.affiliateLink || '#'} 
                     domainName={site.domainName}
+                    websiteId={site.id}
+                    ownerId={auth.currentUser?.uid}
                   />
                 </div>
               </div>

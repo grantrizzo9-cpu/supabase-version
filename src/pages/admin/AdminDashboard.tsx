@@ -22,6 +22,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const fetchData = async () => {
+      console.log('AdminDashboard: Fetching data...');
       try {
         const usersQuery = query(collection(db, 'users'));
         const leadsQuery = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
@@ -31,6 +32,7 @@ export default function AdminDashboard() {
           getDocs(leadsQuery)
         ]);
 
+        console.log(`AdminDashboard: Found ${usersSnapshot.docs.length} users and ${leadsSnapshot.docs.length} leads.`);
         setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         setLeads(leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } catch (err) {
@@ -115,8 +117,21 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Admin Control Center</h1>
           <p className="text-zinc-500">Manage users, leads, and platform-wide settings.</p>
         </div>
-        <div className="px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-full text-red-600 text-xs font-bold uppercase tracking-widest">
-          Admin Access Active
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => {
+              setLoading(true);
+              // The useEffect will trigger again if we use a state dependency, 
+              // but here we can just call a refresh function.
+              window.location.reload();
+            }}
+            className="px-4 py-2 bg-zinc-100 text-zinc-600 text-xs font-bold rounded-full hover:bg-zinc-200 transition-all"
+          >
+            Refresh Data
+          </button>
+          <div className="px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-full text-red-600 text-xs font-bold uppercase tracking-widest">
+            Admin Access Active
+          </div>
         </div>
       </section>
 

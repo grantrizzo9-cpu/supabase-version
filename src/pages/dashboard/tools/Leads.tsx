@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 export default function Leads() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -21,6 +22,11 @@ export default function Leads() {
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       setLeads(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setLoading(false);
+      setError(null);
+    }, (err) => {
+      console.error("Error fetching leads:", err);
+      setError("Failed to load leads. This might be due to a missing database index. Please wait a few minutes or try again.");
       setLoading(false);
     });
 
@@ -69,6 +75,12 @@ export default function Leads() {
           Export CSV
         </button>
       </div>
+
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-zinc-100 shadow-sm space-y-2">

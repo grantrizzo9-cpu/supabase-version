@@ -17,6 +17,7 @@ function cn(...inputs: ClassValue[]) {
 export default function MainDashboard() {
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
+  const [referralCount, setReferralCount] = useState(0);
   const [projects, setProjects] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -53,11 +54,15 @@ export default function MainDashboard() {
         const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
         const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
         
+        const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
+        const referralsSnapshot = await getDocs(referralsQuery);
+        
         const projectsQuery = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
         const projectsSnapshot = await getDocs(projectsQuery);
         
         setUserData(userDoc.data());
         setAffiliateData(affDoc.data());
+        setReferralCount(referralsSnapshot.size);
         setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } catch (err: any) {
         if (err.code === 'permission-denied') {
@@ -93,8 +98,8 @@ export default function MainDashboard() {
   </div>;
 
   const stats = [
-    { name: 'Total Earnings', value: `$${affiliateData?.totalEarningsAud || 0}`, icon: DollarSign, color: 'text-red-600' },
-    { name: 'Active Referrals', value: affiliateData?.activeReferralsCount || 0, icon: Users, color: 'text-blue-600' },
+    { name: 'Total Earnings', value: `${affiliateData?.totalEarningsAud || 0}`, icon: DollarSign, color: 'text-red-600' },
+    { name: 'Active Referrals', value: referralCount || affiliateData?.activeReferralsCount || 0, icon: Users, color: 'text-blue-600' },
     { name: 'Commission Rate', value: `${affiliateData?.commissionRate || 70}%`, icon: TrendingUp, color: 'text-purple-600' },
   ];
 

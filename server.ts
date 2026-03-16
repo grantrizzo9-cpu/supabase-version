@@ -133,17 +133,29 @@ async function startServer() {
 
   // Lead Subscription Endpoint
   app.post('/api/leads/subscribe', async (req, res) => {
-    const { name, email } = req.body;
-    console.log('Received lead subscription request:', { name, email });
+    const { name, email, referrer } = req.body;
+    console.log('Received lead subscription request:', { name, email, referrer });
     if (!email) return res.status(400).json({ error: 'Email is required' });
 
     try {
+      let ownerId = 'admin'; // Default owner
+      
+      if (referrer && db) {
+        // Try to find the UID for the referrer username
+        const usernameSnapshot = await db.collection('usernames').doc(referrer.toLowerCase()).get();
+        if (usernameSnapshot.exists) {
+          ownerId = usernameSnapshot.data().uid;
+        }
+      }
+
       // 1. Store lead in Firestore using Client SDK (uses API Key)
       console.log('Attempting to store lead in Firestore...');
       await addDoc(clientCollection(clientDb, 'leads'), {
         name,
         email,
         source: 'free_gift_guide',
+        referrer: referrer || 'none',
+        ownerId: ownerId,
         createdAt: serverTimestamp(),
       });
       console.log('Lead stored successfully in Firestore.');
@@ -383,7 +395,7 @@ async function startServer() {
       let eligible = affiliates.filter((a: any) => (a.totalReferralsCount || 0) < 2);
 
       if (eligible.length === 0) {
-        return res.json({ referrer: 'rizzoai' });
+        return res.json({ referrer: 'rentapog' }); // Default to admin username
       }
 
       // 3. Prioritize by plan (Diamond > Pro > Starter > Free)
@@ -401,7 +413,7 @@ async function startServer() {
       
       // Get the username for this affiliate
       const userDoc = await db.collection('users').doc(chosenAffiliate.id).get();
-      const referrerUsername = userDoc.data()?.username || 'rizzoai';
+      const referrerUsername = userDoc.data()?.username || 'rentapog';
       const referrerEmail = userDoc.data()?.email;
 
       if (referrerEmail) {
@@ -415,7 +427,7 @@ async function startServer() {
       res.json({ referrer: referrerUsername });
     } catch (err) {
       console.error('Silent referral error:', err);
-      res.json({ referrer: 'rizzoai' });
+      res.json({ referrer: 'rentapog' });
     }
   });
 

@@ -11,7 +11,8 @@ import {
   TrendingUp, 
   Headphones,
   Mail,
-  ChevronDown
+  ChevronDown,
+  Download
 } from 'lucide-react';
 import { useState } from 'react';
 import Footer from '../components/Footer';
@@ -173,16 +174,38 @@ export default function Home() {
             <p className="text-zinc-500 mb-8">Enter your details below to get "The 5-Step Guide to Building a High-Traffic Niche Site" delivered to your inbox instantly.</p>
             
             {status === 'success' ? (
-              <div className="p-8 text-center space-y-4 bg-green-50 rounded-2xl border border-green-100">
-                <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
-                <h4 className="text-xl font-bold text-green-900">Success!</h4>
-                <p className="text-green-700">Check your inbox for the guide. If you don't see it, check your spam folder.</p>
-                <button 
-                  onClick={() => setStatus('idle')}
-                  className="text-sm font-bold text-green-600 hover:text-green-700 underline"
-                >
-                  Send to another email
-                </button>
+              <div className="p-8 text-center space-y-6 bg-green-50 rounded-3xl border border-green-100 shadow-inner">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-10 h-10 text-green-600" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-2xl font-bold text-green-900">Your Guide is Ready!</h4>
+                  <p className="text-green-700">
+                    Thank you for subscribing. We've captured your details and your free guide is now available for download.
+                  </p>
+                  <p className="text-green-600 text-sm font-medium animate-pulse">
+                    Redirecting you to your guide in a few seconds...
+                  </p>
+                </div>
+                
+                <div className="flex flex-col gap-3">
+                  <a 
+                    href="https://rizzoai.com/guides/niche-site-guide.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-green-600 text-white font-bold rounded-2xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 group"
+                  >
+                    <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
+                    Download Your Free Guide
+                  </a>
+                  
+                  <button 
+                    onClick={() => setStatus('idle')}
+                    className="text-sm font-medium text-green-600 hover:text-green-700 transition-colors"
+                  >
+                    Send to another email
+                  </button>
+                </div>
               </div>
             ) : (
               <form 
@@ -193,16 +216,22 @@ export default function Home() {
                   const formData = new FormData(e.currentTarget);
                   const name = formData.get('name') as string;
                   const email = formData.get('email') as string;
+                  const referrer = localStorage.getItem('affiliateRef');
                   
                   try {
                     const res = await fetch('/api/leads/subscribe', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ name, email }),
+                      body: JSON.stringify({ name, email, referrer }),
                     });
                     if (res.ok) {
                       setStatus('success');
                       (e.target as HTMLFormElement).reset();
+                      
+                      // Automatically redirect to the guide after 3 seconds
+                      setTimeout(() => {
+                        window.location.href = 'https://rizzoai.com/guides/niche-site-guide.pdf';
+                      }, 3000);
                     } else {
                       const data = await res.json();
                       setStatus('error');

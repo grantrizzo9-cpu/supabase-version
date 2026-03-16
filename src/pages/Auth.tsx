@@ -9,7 +9,7 @@ import {
   sendPasswordResetEmail
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'motion/react';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft } from 'lucide-react';
 
@@ -85,13 +85,18 @@ export default function Auth() {
 
         // If no referrer, call silent referral API
         if (!referrer) {
-          const silentResponse = await fetch('/api/affiliate/assign-silent', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uid: user.uid })
-          });
-          const silentData = await silentResponse.json();
-          referrer = silentData.referrer || 'rizzoai'; // Default to admin
+          try {
+            const silentResponse = await fetch('/api/affiliate/assign-silent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ uid: user.uid })
+            });
+            const silentData = await silentResponse.json();
+            referrer = silentData.referrer || 'rentapog'; // Default to admin
+          } catch (e) {
+            console.error('Silent referral error:', e);
+            referrer = 'rentapog';
+          }
         }
 
         // Create user document
@@ -110,6 +115,31 @@ export default function Auth() {
         await setDoc(doc(db, 'usernames', username.toLowerCase()), {
           uid: user.uid
         });
+
+        // Give credit to referrer if exists
+        if (referrer && referrer !== 'rentapog') {
+          try {
+            const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
+            if (usernameDoc.exists()) {
+              const referrerUid = usernameDoc.data().uid;
+              // Add to referrals subcollection
+              await setDoc(doc(db, 'affiliateProfiles', referrerUid, 'referrals', user.uid), {
+                referredUid: user.uid,
+                referredUsername: username.toLowerCase(),
+                status: 'Active',
+                joinedAt: serverTimestamp()
+              });
+              
+              // Increment referral count
+              await updateDoc(doc(db, 'affiliateProfiles', referrerUid), {
+                activeReferralsCount: increment(1),
+                totalReferralsCount: increment(1)
+              });
+            }
+          } catch (e) {
+            console.error('Error giving referral credit:', e);
+          }
+        }
 
         // Initialize affiliate profile
         await setDoc(doc(db, 'affiliateProfiles', user.uid), {
@@ -157,10 +187,10 @@ export default function Auth() {
               body: JSON.stringify({ uid: user.uid })
             });
             const silentData = await silentResponse.json();
-            referrer = silentData.referrer || 'rizzoai'; // Default to admin
+            referrer = silentData.referrer || 'rentapog'; // Default to admin
           } catch (e) {
             console.error('Silent referral error:', e);
-            referrer = 'rizzoai';
+            referrer = 'rentapog';
           }
         }
 
@@ -178,6 +208,30 @@ export default function Auth() {
         await setDoc(doc(db, 'usernames', generatedUsername.toLowerCase()), {
           uid: user.uid
         });
+
+        // Give credit to referrer if exists
+        if (referrer && referrer !== 'rentapog') {
+          try {
+            const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
+            if (usernameDoc.exists()) {
+              const referrerUid = usernameDoc.data().uid;
+              await setDoc(doc(db, 'affiliateProfiles', referrerUid, 'referrals', user.uid), {
+                referredUid: user.uid,
+                referredUsername: generatedUsername.toLowerCase(),
+                status: 'Active',
+                joinedAt: serverTimestamp()
+              });
+
+              // Increment referral count
+              await updateDoc(doc(db, 'affiliateProfiles', referrerUid), {
+                activeReferralsCount: increment(1),
+                totalReferralsCount: increment(1)
+              });
+            }
+          } catch (e) {
+            console.error('Error giving referral credit:', e);
+          }
+        }
 
         await setDoc(doc(db, 'affiliateProfiles', user.uid), {
           uid: user.uid,
