@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search } from 'lucide-react';
+import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -25,28 +26,32 @@ export default function Referrals() {
     const fetchData = async () => {
       if (!auth.currentUser?.uid) return;
       
-      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
-      
-      const data = userDoc.data();
-      const affData = affDoc.data();
-      
-      setUserData({ ...data, ...affData });
-      
-      const userEmail = auth.currentUser.email?.toLowerCase();
-      const adminEmail = 'rentapog@gmail.com'.toLowerCase();
-      const isSystemAdmin = userEmail === adminEmail;
-      
-      console.log('Auth Email:', userEmail);
-      console.log('Is System Admin:', isSystemAdmin);
-      
-      setIsAdmin(data?.isAdmin || isSystemAdmin);
+      try {
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+        
+        const data = userDoc.data();
+        const affData = affDoc.data();
+        
+        setUserData({ ...data, ...affData });
+        
+        const userEmail = auth.currentUser.email?.toLowerCase();
+        const adminEmail = 'rentapog@gmail.com'.toLowerCase();
+        const isSystemAdmin = userEmail === adminEmail;
+        
+        setIsAdmin(data?.isAdmin || isSystemAdmin);
 
-      const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-      const snapshot = await getDocs(referralsQuery);
-      setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      
-      setLoading(false);
+        const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
+        const snapshot = await getDocs(referralsQuery);
+        setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      } catch (err: any) {
+        console.error('Error fetching referral data:', err);
+        if (err.code === 'permission-denied') {
+          handleFirestoreError(err, OperationType.GET, 'referral-data');
+        }
+      } finally {
+        setLoading(false);
+      }
     };
     fetchData();
   }, []);
@@ -338,7 +343,19 @@ export default function Referrals() {
                         </span>
                       </td>
                       <td className="py-5 px-6 text-zinc-500">
-                        {ref.joinedAt ? format(ref.joinedAt.toDate(), 'MMM d, yyyy') : 'N/A'}
+                        {(() => {
+                          if (!ref.joinedAt) return 'N/A';
+                          try {
+                            const date = typeof ref.joinedAt.toDate === 'function' 
+                              ? ref.joinedAt.toDate() 
+                              : new Date(ref.joinedAt);
+                            
+                            if (isNaN(date.getTime())) return 'Invalid Date';
+                            return format(date, 'MMM d, yyyy');
+                          } catch (e) {
+                            return 'Invalid Date';
+                          }
+                        })()}
                       </td>
                     </tr>
                   ))}
