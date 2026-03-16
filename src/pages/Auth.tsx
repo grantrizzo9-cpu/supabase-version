@@ -91,7 +91,7 @@ export default function Auth() {
             body: JSON.stringify({ uid: user.uid })
           });
           const silentData = await silentResponse.json();
-          referrer = silentData.referrer || 'hostproai'; // Default to admin
+          referrer = silentData.referrer || 'rizzoai'; // Default to admin
         }
 
         // Create user document
@@ -157,10 +157,10 @@ export default function Auth() {
               body: JSON.stringify({ uid: user.uid })
             });
             const silentData = await silentResponse.json();
-            referrer = silentData.referrer || 'hostproai'; // Default to admin
+            referrer = silentData.referrer || 'rizzoai'; // Default to admin
           } catch (e) {
             console.error('Silent referral error:', e);
-            referrer = 'hostproai';
+            referrer = 'rizzoai';
           }
         }
 

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
+import { Helmet } from 'react-helmet';
 import { generateLegalContent } from '../utils/legalContent';
 import Markdown from 'react-markdown';
-import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight } from 'lucide-react';
+import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2 } from 'lucide-react';
 import { THEMES } from '../constants/themes';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { motion } from 'motion/react';
+import { regenerateSection } from '../services/gemini';
 
 interface ContentBlock {
   type: 'text' | 'info' | 'tip' | 'highlight' | 'warning';
@@ -15,10 +17,27 @@ interface ContentBlock {
 }
 
 interface WebsiteData {
+  seo?: {
+    title?: string;
+    description?: string;
+  };
+  design?: {
+    colors?: {
+      primary?: string;
+      secondary?: string;
+      background?: string;
+      text?: string;
+    };
+    fonts?: {
+      heading?: string;
+      body?: string;
+    };
+  };
   hero?: {
     headline?: string;
     subheadline?: string;
     cta?: string;
+    image?: string;
   };
   affiliateDisclosure?: string;
   about?: {
@@ -61,14 +80,22 @@ export default function WebsiteRenderer({
   themeId = 'classic-red',
   websiteId,
   ownerId,
-  domainName = 'RizzoAI'
+  domainName = 'My Website',
+  isEditing = false,
+  onUpdateContent,
+  keywords = [],
+  googleMetaTag = ''
 }: { 
   contentJson: string, 
   affiliateLink?: string,
   themeId?: string,
   websiteId?: string,
   ownerId?: string,
-  domainName?: string
+  domainName?: string,
+  isEditing?: boolean,
+  onUpdateContent?: (newContentJson: string) => void,
+  keywords?: string[],
+  googleMetaTag?: string
 }) {
   const [activePage, setActivePage] = useState<'home' | 'privacy' | 'terms' | 'disclaimer' | 'contact' | 'blog' | 'blog-list'>('home');
   const [selectedBlogId, setSelectedBlogId] = useState<string | null>(null);
@@ -77,21 +104,9 @@ export default function WebsiteRenderer({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
-
-  const theme = THEMES.find(t => t.id === themeId) || THEMES[0];
-
-  const toggleFaq = (index: number) => {
-    setActiveFaqs(prev => 
-      prev.includes(index) 
-        ? prev.filter(i => i !== index) 
-        : [...prev, index]
-    );
-  };
-
-  const faqs = FAQS.map(faq => ({
-    q: faq.q.replace(/\[DOMAIN\]/g, domainName),
-    a: faq.a.replace(/\[DOMAIN\]/g, domainName)
-  }));
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  const [editPrompt, setEditPrompt] = useState('');
+  const [isRegenerating, setIsRegenerating] = useState(false);
 
   let data: WebsiteData = {};
   try {
@@ -111,6 +126,27 @@ export default function WebsiteRenderer({
       </div>
     );
   }
+
+  const baseTheme = THEMES.find(t => t.id === themeId) || THEMES[0];
+  const theme = {
+    ...baseTheme,
+    primary: data.design?.colors?.primary || baseTheme.primary,
+    secondary: data.design?.colors?.secondary || baseTheme.secondary,
+    bg: data.design?.colors?.background || baseTheme.bg,
+  };
+
+  const toggleFaq = (index: number) => {
+    setActiveFaqs(prev => 
+      prev.includes(index) 
+        ? prev.filter(i => i !== index) 
+        : [...prev, index]
+    );
+  };
+
+  const faqs = FAQS.map(faq => ({
+    q: faq.q.replace(/\[DOMAIN\]/g, domainName),
+    a: faq.a.replace(/\[DOMAIN\]/g, domainName)
+  }));
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,8 +173,44 @@ export default function WebsiteRenderer({
     }
   };
 
+  const handleRegenerateSection = async () => {
+    if (!editingSection || !editPrompt || !onUpdateContent) return;
+    setIsRegenerating(true);
+    try {
+      const newJson = await regenerateSection(contentJson, editingSection, editPrompt);
+      onUpdateContent(newJson);
+      setEditingSection(null);
+      setEditPrompt('');
+    } catch (err) {
+      console.error("Error regenerating section:", err);
+      alert("Failed to regenerate section. Please try again.");
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
+
+  const EditableSection = ({ sectionName, children }: { sectionName: string, children: React.ReactNode }) => {
+    if (!isEditing) return <>{children}</>;
+    return (
+      <div className="relative group">
+        <div className="absolute top-4 right-4 z-50 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button 
+            onClick={() => setEditingSection(sectionName)}
+            className="px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg shadow-lg flex items-center gap-2 hover:bg-zinc-800"
+          >
+            <Wand2 className="w-4 h-4" />
+            Edit with AI
+          </button>
+        </div>
+        <div className="group-hover:ring-4 ring-zinc-900/10 transition-all rounded-3xl">
+          {children}
+        </div>
+      </div>
+    );
+  };
+
   const renderLegalPage = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact') => {
-    const content = generateLegalContent(type, domainName, affiliateLink);
+    const content = generateLegalContent(type, domainName, affiliateLink, data.hero?.headline);
     return (
       <div className="min-h-screen bg-white text-zinc-900 py-24 px-6">
         <div className="max-w-4xl mx-auto">
@@ -202,7 +274,7 @@ export default function WebsiteRenderer({
             </div>
 
             <div className="prose prose-lg max-w-none text-zinc-600">
-              <Markdown>{blog.content.replace(/\[AFFILIATE_LINK\]/g, affiliateLink)}</Markdown>
+              <Markdown>{blog.content.replace(/\[(AFFILIATE_LINK|PRIMARY_LINK)\]/g, affiliateLink)}</Markdown>
             </div>
 
             <div className="pt-12 border-t border-zinc-100 flex flex-col items-center gap-12">
@@ -218,7 +290,7 @@ export default function WebsiteRenderer({
 
               <div className="bg-zinc-50 p-8 rounded-3xl text-center space-y-6 w-full">
                 <h3 className="text-2xl font-bold">Ready to take the next step?</h3>
-                <p className="text-zinc-500">Join thousands of others using RizzoAI to build their affiliate empire.</p>
+                <p className="text-zinc-500">Join thousands of others and get started today.</p>
                 <a 
                   href={affiliateLink}
                   target="_blank"
@@ -226,7 +298,7 @@ export default function WebsiteRenderer({
                   className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20"
                   style={{ backgroundColor: theme.primary }}
                 >
-                  Get Started with RizzoAI
+                  Get Started
                 </a>
               </div>
             </div>
@@ -320,14 +392,42 @@ export default function WebsiteRenderer({
           <h3 className="text-2xl font-bold text-zinc-900">{block.title}</h3>
         </div>
         <div className="prose prose-zinc max-w-none text-zinc-600">
-          <Markdown>{(block.content || '').replace(/\[AFFILIATE_LINK\]/g, affiliateLink)}</Markdown>
+          <Markdown>{(block.content || '').replace(/\[(AFFILIATE_LINK|PRIMARY_LINK)\]/g, affiliateLink)}</Markdown>
         </div>
       </div>
     );
   };
 
+  const headingFont = data.design?.fonts?.heading || 'Inter';
+  const bodyFont = data.design?.fonts?.body || 'Inter';
+  const customColors = data.design?.colors || {};
+
+  const dynamicStyles = {
+    backgroundColor: customColors.background || theme.bg,
+    color: customColors.text || '#18181b',
+    fontFamily: `"${bodyFont}", sans-serif`,
+    '--color-primary': customColors.primary || theme.primary,
+    '--color-secondary': customColors.secondary || theme.secondary,
+  } as React.CSSProperties;
+
   return (
-    <div className="font-sans text-zinc-900 w-full min-h-screen" style={{ backgroundColor: theme.bg }}>
+    <div className="w-full min-h-screen" style={dynamicStyles}>
+      <Helmet>
+        {data.seo?.title && <title>{data.seo.title}</title>}
+        {data.seo?.description && <meta name="description" content={data.seo.description} />}
+        {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
+        {googleMetaTag && <div dangerouslySetInnerHTML={{ __html: googleMetaTag }} />}
+        <link 
+          href={`https://fonts.googleapis.com/css2?family=${headingFont.replace(/ /g, '+')}:wght@400;700;800&family=${bodyFont.replace(/ /g, '+')}:wght@400;500;600&display=swap`} 
+          rel="stylesheet" 
+        />
+        <style>{`
+          h1, h2, h3, h4, h5, h6, .font-heading {
+            font-family: "${headingFont}", sans-serif !important;
+          }
+        `}</style>
+      </Helmet>
+
       {activePage === 'blog' && selectedBlogId ? (
         renderBlogDetail(selectedBlogId)
       ) : activePage === 'blog-list' ? (
@@ -348,30 +448,32 @@ export default function WebsiteRenderer({
 
           {/* Hero Section */}
           {data.hero && (
-            <section className="py-24 px-6 text-center relative overflow-hidden" style={{ backgroundColor: theme.secondary, color: theme.accent }}>
-              <div className="absolute inset-0 opacity-10 pointer-events-none">
-                <div className="absolute top-0 left-0 w-full h-full" style={{ background: `radial-gradient(circle at 50% 50%, ${theme.primary} 0%, transparent 50%)` }} />
-              </div>
-              <div className="max-w-4xl mx-auto space-y-6 relative z-10">
-                <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-tight" style={{ color: theme.accent }}>
-                  {data.hero.headline || 'Welcome to Our Site'}
-                </h1>
-                <p className="text-xl opacity-80 max-w-2xl mx-auto">
-                  {data.hero.subheadline || 'Discover the best products in this niche.'}
-                </p>
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-                  <a 
-                    href={affiliateLink} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
-                    style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
-                  >
-                    {data.hero.cta || 'Get Started Now'}
-                  </a>
+            <EditableSection sectionName="hero">
+              <section className="py-24 px-6 text-center relative overflow-hidden" style={{ backgroundColor: theme.secondary, color: theme.accent }}>
+                <div className="absolute inset-0 opacity-10 pointer-events-none">
+                  <div className="absolute top-0 left-0 w-full h-full" style={{ background: `radial-gradient(circle at 50% 50%, ${theme.primary} 0%, transparent 50%)` }} />
                 </div>
-              </div>
-            </section>
+                <div className="max-w-4xl mx-auto space-y-6 relative z-10">
+                  <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-tight" style={{ color: theme.accent }}>
+                    {data.hero.headline || 'Welcome to Our Site'}
+                  </h1>
+                  <p className="text-xl opacity-80 max-w-2xl mx-auto">
+                    {data.hero.subheadline || 'Discover the best products in this niche.'}
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
+                    <a 
+                      href={affiliateLink} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
+                      style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
+                    >
+                      {data.hero.cta || 'Get Started Now'}
+                    </a>
+                  </div>
+                </div>
+              </section>
+            </EditableSection>
           )}
 
           {/* Detailed Disclosure Section (PayPal Compliance) */}
@@ -402,75 +504,79 @@ export default function WebsiteRenderer({
 
           {/* About Section */}
           {data.about && (
-            <section className="py-24 px-6 bg-white">
-              <div className="max-w-4xl mx-auto space-y-10">
-                <div className="text-center space-y-4">
-                  <h2 className="text-4xl font-bold text-zinc-900">{data.about.title || 'About Us'}</h2>
-                  <div className="w-20 h-1.5 mx-auto rounded-full" style={{ backgroundColor: theme.primary }} />
+            <EditableSection sectionName="about">
+              <section className="py-24 px-6 bg-white">
+                <div className="max-w-4xl mx-auto space-y-10">
+                  <div className="text-center space-y-4">
+                    <h2 className="text-4xl font-bold text-zinc-900">{data.about.title || 'About Us'}</h2>
+                    <div className="w-20 h-1.5 mx-auto rounded-full" style={{ backgroundColor: theme.primary }} />
+                  </div>
+                  <div className="prose prose-lg max-w-none text-zinc-600">
+                    <Markdown>{(data.about.content || 'We provide the best recommendations and reviews.').replace(/\[(AFFILIATE_LINK|PRIMARY_LINK)\]/g, affiliateLink)}</Markdown>
+                  </div>
                 </div>
-                <div className="prose prose-lg max-w-none text-zinc-600">
-                  <Markdown>{(data.about.content || 'We provide the best recommendations and reviews.').replace(/\[AFFILIATE_LINK\]/g, affiliateLink)}</Markdown>
-                </div>
-              </div>
-            </section>
+              </section>
+            </EditableSection>
           )}
 
           {/* Features Section */}
           {data.features && data.features.length > 0 && (
-            <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
-              <div className="max-w-6xl mx-auto">
-                <h2 className="text-4xl font-bold text-center mb-16">Key Features & Benefits</h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-                  {data.features.map((feature, idx) => (
-                    <div key={idx} className="p-10 rounded-[2.5rem] bg-white border border-zinc-100 transition-all hover:shadow-2xl group">
-                      <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 group-hover:text-white transition-all" style={{ backgroundColor: `${theme.primary}10`, color: theme.primary }}>
-                        <Star className="w-6 h-6" />
+            <EditableSection sectionName="features">
+              <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
+                <div className="max-w-6xl mx-auto">
+                  <h2 className="text-4xl font-bold text-center mb-16">Key Features & Benefits</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    {data.features.map((feature, idx) => (
+                      <div key={idx} className="p-10 rounded-[2.5rem] bg-white border border-zinc-100 transition-all hover:shadow-2xl group">
+                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 group-hover:text-white transition-all" style={{ backgroundColor: `${theme.primary}10`, color: theme.primary }}>
+                          <Star className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-xl font-bold mb-4 text-zinc-900">{feature.title}</h3>
+                        <p className="text-zinc-600 leading-relaxed">{feature.description}</p>
                       </div>
-                      <h3 className="text-xl font-bold mb-4 text-zinc-900">{feature.title}</h3>
-                      <p className="text-zinc-600 leading-relaxed">{feature.description}</p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            </EditableSection>
           )}
 
-          {/* Free Gift Section (Email Capture) */}
+          {/* Newsletter Section (Email Capture) */}
           <section className="py-24 px-6 bg-zinc-900 text-white overflow-hidden relative">
             <div className="absolute top-0 right-0 w-1/2 h-full bg-red-600/10 blur-[120px] rounded-full translate-x-1/2" />
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
               <div>
                 <span className="inline-block px-4 py-1.5 rounded-full bg-red-600 text-white text-xs font-bold uppercase tracking-widest mb-6">
-                  Free Gift
+                  Stay Updated
                 </span>
-                <h2 className="text-4xl md:text-5xl font-bold mb-6">Build a High-Traffic Niche Site</h2>
+                <h2 className="text-4xl md:text-5xl font-bold mb-6">Join Our Newsletter</h2>
                 <p className="text-zinc-400 text-lg mb-8 leading-relaxed">
-                  Want to build a successful online business? Download our free guide, "The 5-Step Guide to Building a High-Traffic Niche Site," and learn the exact strategies to dominate your niche.
+                  Subscribe to our newsletter to get the latest updates, exclusive offers, and expert insights delivered straight to your inbox.
                 </p>
                 <ul className="space-y-4 mb-10">
                   <li className="flex items-start gap-3">
                     <CheckCircle2 className="w-6 h-6 text-red-500 shrink-0" />
-                    <span><strong className="text-white">Find Profitable Niches:</strong> Discover how to identify markets with passionate buyers and low competition.</span>
+                    <span><strong className="text-white">Exclusive Offers:</strong> Be the first to know about our special promotions and discounts.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <CheckCircle2 className="w-6 h-6 text-red-500 shrink-0" />
-                    <span><strong className="text-white">Automate Content Creation:</strong> Learn to use AI to generate high-quality content that attracts organic traffic.</span>
+                    <span><strong className="text-white">Expert Insights:</strong> Receive valuable tips and strategies from our team of experts.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <CheckCircle2 className="w-6 h-6 text-red-500 shrink-0" />
-                    <span><strong className="text-white">Master SEO to Drive Traffic:</strong> Understand the fundamentals of SEO to build a sustainable, long-term source of free traffic.</span>
+                    <span><strong className="text-white">Latest News:</strong> Stay up-to-date with our newest features and announcements.</span>
                   </li>
                 </ul>
               </div>
               <div className="bg-white p-10 rounded-3xl text-zinc-900 shadow-2xl">
-                <h3 className="text-2xl font-bold mb-2">Get The Free Guide</h3>
-                <p className="text-zinc-500 mb-8">Enter your details below to get "The 5-Step Guide to Building a High-Traffic Niche Site" delivered to your inbox instantly.</p>
+                <h3 className="text-2xl font-bold mb-2">Subscribe Now</h3>
+                <p className="text-zinc-500 mb-8">Enter your details below to join our growing community.</p>
                 
                 {submitted ? (
                   <div className="p-8 text-center space-y-4 bg-green-50 rounded-2xl border border-green-100">
                     <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
                     <h4 className="text-xl font-bold text-green-900">Success!</h4>
-                    <p className="text-green-700">Check your inbox for the guide. If you don't see it, check your spam folder.</p>
+                    <p className="text-green-700">Thanks for subscribing! Check your inbox for confirmation.</p>
                     <button 
                       onClick={() => setSubmitted(false)}
                       className="text-sm font-bold text-green-600 hover:text-green-700 underline"
@@ -512,7 +618,7 @@ export default function WebsiteRenderer({
                       {submitting ? (
                         <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></div>
                       ) : (
-                        <>Download Now <Mail className="w-5 h-5" /></>
+                        <>Subscribe <Send className="w-5 h-5" /></>
                       )}
                     </button>
                   </form>
@@ -729,8 +835,7 @@ export default function WebsiteRenderer({
           </div>
           <div className="space-y-4">
             <p className="text-sm max-w-2xl mx-auto leading-relaxed">
-              &copy; {new Date().getFullYear()} {data.hero?.headline || 'Our Company'}. All rights reserved. 
-              This site is an affiliate website and may receive compensation for purchases made through links on this page.
+              &copy; {new Date().getFullYear()} {data.hero?.headline || domainName}. All rights reserved. 
             </p>
           </div>
         </div>
@@ -743,7 +848,7 @@ function cn(...inputs: any[]) {
   return inputs.filter(Boolean).join(' ');
 }
 
-function Loader2(props: any) {
+function CustomLoader(props: any) {
   return (
     <svg
       {...props}

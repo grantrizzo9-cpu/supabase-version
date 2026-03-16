@@ -16,44 +16,57 @@ function cn(...inputs: ClassValue[]) {
 }
 
 const KEYWORDS = [
-  "AI Website Builder",
-  "Passive Income",
-  "Affiliate Marketing",
-  "Automated Content",
-  "Work From Home",
-  "Financial Freedom",
-  "Digital Marketing",
-  "No-Code Tools",
-  "Side Hustle",
-  "AI Marketing",
-  "Online Business",
-  "Scalable Systems"
+  "Blog",
+  "Portfolio",
+  "E-commerce",
+  "Landing Page",
+  "Corporate",
+  "Personal Brand",
+  "Event",
+  "Restaurant",
+  "Real Estate",
+  "Education",
+  "Health & Fitness",
+  "Tech Startup"
 ];
 
 export default function WebsiteBuilder() {
-  const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
+  const [prompt, setPrompt] = useState('');
   const [affiliateLink, setAffiliateLink] = useState('');
-  const [domainName, setDomainName] = useState('RizzoAI');
+  const [domainName, setDomainName] = useState('');
+  const [websiteTitle, setWebsiteTitle] = useState('');
+  const [websiteDescription, setWebsiteDescription] = useState('');
+  const [userPlan, setUserPlan] = useState<string | null>(null);
   const [selectedThemeId, setSelectedThemeId] = useState(THEMES[0].id);
+  const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
+  const [customKeywords, setCustomKeywords] = useState('');
+  const [googleMetaTag, setGoogleMetaTag] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generatedContent, setGeneratedContent] = useState<string | null>(null);
   const [websites, setWebsites] = useState<any[]>([]);
+  const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchDefaultLink = async () => {
-      if (auth.currentUser) {
+    const fetchUserData = async () => {
+      if (auth.currentUser?.uid) {
         const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        if (userDoc.exists() && userDoc.data().defaultAffiliateLink) {
-          setAffiliateLink(userDoc.data().defaultAffiliateLink);
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          if (data.defaultAffiliateLink) {
+            setAffiliateLink(data.defaultAffiliateLink);
+          }
+          if (data.plan) {
+            setUserPlan(data.plan);
+          }
         }
       }
     };
-    fetchDefaultLink();
+    fetchUserData();
 
-    if (auth.currentUser) {
+    if (auth.currentUser?.uid) {
       const q = query(
         collection(db, 'users', auth.currentUser.uid, 'websites'),
         orderBy('createdAt', 'desc'),
@@ -74,35 +87,83 @@ export default function WebsiteBuilder() {
     );
   };
 
+  const loadWebsite = (site: any) => {
+    setSelectedWebsite(site);
+    setPrompt(site.prompt || '');
+    setAffiliateLink(site.affiliateLink || '');
+    setDomainName(site.domainName || '');
+    setWebsiteTitle(site.websiteTitle || '');
+    setWebsiteDescription(site.websiteDescription || '');
+    setSelectedThemeId(site.themeId || THEMES[0].id);
+    setSelectedKeywords(site.keywords || []);
+    setCustomKeywords(site.customKeywords || '');
+    setGoogleMetaTag(site.googleMetaTag || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetForm = () => {
+    setSelectedWebsite(null);
+    setPrompt('');
+    setAffiliateLink('');
+    setDomainName('');
+    setWebsiteTitle('');
+    setWebsiteDescription('');
+    setSelectedThemeId(THEMES[0].id);
+    setSelectedKeywords([]);
+    setCustomKeywords('');
+    setGoogleMetaTag('');
+  };
+
   const handleBuild = async () => {
-    if (selectedKeywords.length === 0) {
-      setError("Please select at least one keyword to make your site unique.");
+    if (!prompt.trim()) {
+      setError("Please describe the website you want to build.");
       return;
     }
-    if (!auth.currentUser) {
-      setError("You must be logged in to build a website.");
-      return;
-    }
+    if (!auth.currentUser?.uid) return;
     setLoading(true);
     setSuccess(false);
     setError(null);
     setGeneratedContent(null);
     try {
-      const content = await generateWebsiteContent(selectedKeywords);
+      const allKeywords = userPlan === 'diamond' 
+        ? [...selectedKeywords, ...customKeywords.split(',').map(k => k.trim()).filter(k => k)]
+        : [];
+      const finalPrompt = allKeywords.length > 0 
+        ? `Keywords: ${allKeywords.join(', ')}\n\nDescription: ${prompt}`
+        : prompt;
+      const content = await generateWebsiteContent(finalPrompt);
       
       // Save to user's websites
-      await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), {
-        niche: `RizzoAI - ${selectedKeywords.join(', ')}`,
+      const websiteData: any = {
+        niche: domainName || 'Custom Website',
         affiliateLink: affiliateLink || '',
-        domainName: domainName || 'RizzoAI',
+        domainName: domainName || 'My Website',
+        websiteTitle: websiteTitle || '',
+        websiteDescription: websiteDescription || '',
+        prompt: prompt || '',
         themeId: selectedThemeId,
         contentJson: content || '{}',
         status: 'Saved',
         createdAt: serverTimestamp()
-      });
+      };
+
+      if (userPlan === 'diamond') {
+        websiteData.keywords = allKeywords;
+        websiteData.customKeywords = customKeywords || '';
+        websiteData.googleMetaTag = googleMetaTag || '';
+      }
+
+      if (selectedWebsite) {
+        await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedWebsite.id), websiteData);
+      } else {
+        await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
+      }
 
       setGeneratedContent(content);
       setSuccess(true);
+      setPrompt('');
+      setCustomKeywords('');
+      setGoogleMetaTag('');
       setSelectedKeywords([]);
     } catch (err: any) {
       console.error(err);
@@ -148,23 +209,50 @@ export default function WebsiteBuilder() {
           <div className="w-16 h-16 bg-red-500/10 rounded-3xl flex items-center justify-center mx-auto text-red-600">
             <Globe className="w-8 h-8" />
           </div>
-          <h2 className="text-3xl font-bold text-zinc-900">1-Click RizzoAI Site Builder</h2>
-          <p className="text-zinc-500">Select keywords to generate a unique website promoting the RizzoAI Affiliate Program. Our AI will tailor the content to your selection.</p>
+          <h2 className="text-3xl font-bold text-zinc-900">AI Website Builder</h2>
+          <p className="text-zinc-500">Describe the website you want to build. Our AI will generate a complete, professional site tailored to your exact needs.</p>
         </div>
 
         <div className="space-y-8">
           <div className="space-y-4">
-            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Select Keywords (Pick 2-4 for best results)</label>
+            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Customization</label>
+            <input
+              type="text"
+              placeholder="Website Title"
+              value={websiteTitle}
+              onChange={(e) => setWebsiteTitle(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+            />
+            <textarea
+              placeholder="Website Description"
+              value={websiteDescription}
+              onChange={(e) => setWebsiteDescription(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+              rows={3}
+            />
+            <select
+              value={selectedThemeId}
+              onChange={(e) => setSelectedThemeId(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+            >
+              {THEMES.map(theme => (
+                <option key={theme.id} value={theme.id}>{theme.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-4">
+            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Select Keywords</label>
             <div className="flex flex-wrap gap-2">
-              {KEYWORDS.map((keyword) => (
+              {KEYWORDS.map(keyword => (
                 <button
                   key={keyword}
                   onClick={() => toggleKeyword(keyword)}
                   className={cn(
-                    "px-4 py-2 rounded-xl text-sm font-medium transition-all border",
+                    "px-4 py-2 rounded-full text-sm font-medium transition-all border",
                     selectedKeywords.includes(keyword)
-                      ? "bg-red-600 text-white border-red-600 shadow-lg shadow-red-600/20"
-                      : "bg-white text-zinc-600 border-zinc-100 hover:border-red-500/30"
+                      ? "bg-red-500 text-white border-red-500 shadow-md shadow-red-500/20"
+                      : "bg-white text-zinc-600 border-zinc-200 hover:border-red-200 hover:bg-red-50"
                   )}
                 >
                   {keyword}
@@ -173,12 +261,59 @@ export default function WebsiteBuilder() {
             </div>
           </div>
 
+          {userPlan === 'diamond' ? (
+            <>
+              <div className="space-y-4">
+                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Custom Keywords</label>
+                <input
+                  type="text"
+                  placeholder="Add your own keywords (comma separated)..."
+                  value={customKeywords}
+                  onChange={(e) => setCustomKeywords(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                />
+              </div>
+
+              <div className="space-y-4">
+                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Google Search Console Verification</label>
+                <input
+                  type="text"
+                  placeholder='e.g., <meta name="google-site-verification" content="..." />'
+                  value={googleMetaTag}
+                  onChange={(e) => setGoogleMetaTag(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="bg-zinc-900 rounded-3xl p-8 text-white space-y-4">
+              <h3 className="text-xl font-bold">Unlock Diamond Features</h3>
+              <p className="text-zinc-400 text-sm">Upgrade to Diamond to access custom keywords and Google Search Console verification.</p>
+              <button 
+                onClick={() => window.location.href = '/dashboard/billing'}
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all"
+              >
+                Upgrade to Diamond
+              </button>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Describe Your Website</label>
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="e.g., A professional website for a carpentry business in Seattle specializing in custom cabinets and furniture..."
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900 min-h-[120px] resize-y"
+            />
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Your Affiliate Link</label>
+              <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Primary Link (Optional)</label>
               <input
                 type="text"
-                placeholder="https://rizzoai.com/?ref=yourid"
+                placeholder="https://your-booking-link.com"
                 value={affiliateLink}
                 onChange={(e) => setAffiliateLink(e.target.value)}
                 className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
@@ -189,7 +324,7 @@ export default function WebsiteBuilder() {
               <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Name / Domain</label>
               <input
                 type="text"
-                placeholder="RizzoAI"
+                placeholder="Seattle Custom Carpentry"
                 value={domainName}
                 onChange={(e) => setDomainName(e.target.value)}
                 className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
@@ -213,14 +348,24 @@ export default function WebsiteBuilder() {
             </div>
           </div>
 
-          <button
-            onClick={handleBuild}
-            disabled={loading}
-            className="w-full py-5 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Sparkles className="w-6 h-6" />}
-            Build My Website
-          </button>
+          <div className="flex gap-4">
+            <button
+              onClick={handleBuild}
+              disabled={loading}
+              className="flex-1 py-5 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Sparkles className="w-6 h-6" />}
+              {selectedWebsite ? 'Update Website' : 'Build My Website'}
+            </button>
+            {selectedWebsite && (
+              <button
+                onClick={resetForm}
+                className="bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold py-5 px-8 rounded-2xl transition-all"
+              >
+                New Website
+              </button>
+            )}
+          </div>
 
           {error && (
             <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
@@ -266,7 +411,14 @@ export default function WebsiteBuilder() {
                   className="group bg-white border border-zinc-100 rounded-3xl overflow-hidden hover:shadow-xl hover:border-red-500/20 transition-all relative"
                 >
                   {/* Delete Button - Top Corner */}
-                  <div className="absolute top-3 right-3 z-30">
+                  <div className="absolute top-3 right-3 z-30 flex gap-2">
+                    <button 
+                      onClick={() => loadWebsite(site)}
+                      className="p-2 text-zinc-600 bg-white/90 backdrop-blur-sm hover:bg-zinc-50 rounded-full transition-all border border-zinc-100 shadow-md"
+                      title="Edit Website"
+                    >
+                      <Layout className="w-4 h-4" />
+                    </button>
                     {deletingId === site.id ? (
                       <div className="flex items-center gap-2 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-xl border border-red-100 animate-in zoom-in duration-200">
                         <button 
@@ -302,6 +454,9 @@ export default function WebsiteBuilder() {
                         themeId={site.themeId}
                         websiteId={site.id}
                         ownerId={auth.currentUser?.uid}
+                        domainName={site.domainName}
+                        keywords={site.keywords}
+                        googleMetaTag={site.googleMetaTag}
                       />
                     </div>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">

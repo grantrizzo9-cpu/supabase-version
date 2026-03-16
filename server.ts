@@ -16,9 +16,31 @@ import { applicationDefault } from 'firebase-admin/app';
 
 // Initialize Firebase Admin
 let db: any = null;
+const serviceAccountPath = path.join(process.cwd(), 'serviceAccountKey.json');
+let serviceAccount: any = null;
+
 if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
   try {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+  } catch (err) {
+    console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err);
+  }
+} else {
+  try {
+    // Try to load from file if it exists
+    const fs = await import('fs');
+    if (fs.existsSync(serviceAccountPath)) {
+      const fileContent = fs.readFileSync(serviceAccountPath, 'utf8');
+      serviceAccount = JSON.parse(fileContent);
+      console.log('Loaded service account from serviceAccountKey.json');
+    }
+  } catch (err) {
+    console.error('Failed to load service account from file:', err);
+  }
+}
+
+if (serviceAccount) {
+  try {
     if (!admin.apps.length) {
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
@@ -30,10 +52,10 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
       : getFirestore(admin.app());
     console.log('Firebase Admin initialized successfully.');
   } catch (err) {
-    console.error('Failed to initialize Firebase Admin with provided key:', err);
+    console.error('Failed to initialize Firebase Admin:', err);
   }
 } else {
-  console.warn('FIREBASE_SERVICE_ACCOUNT_KEY not provided. Admin features (like the campaign worker) will be disabled.');
+  console.warn('Firebase service account credentials not found. Admin features (like the campaign worker) will be disabled.');
 }
 
 if (db) {
@@ -86,6 +108,11 @@ async function startServer() {
   console.log(`Starting server on port ${PORT}...`);
 
   app.use(express.json());
+
+  // Affiliate Redirects
+  app.get('/go/aweber', (req, res) => {
+    res.redirect('https://www.aweber.com/easy-email.htm?id=560462');
+  });
 
   // API Routes
   app.get('/api/health', (req, res) => {
@@ -356,7 +383,7 @@ async function startServer() {
       let eligible = affiliates.filter((a: any) => (a.totalReferralsCount || 0) < 2);
 
       if (eligible.length === 0) {
-        return res.json({ referrer: 'hostproai' });
+        return res.json({ referrer: 'rizzoai' });
       }
 
       // 3. Prioritize by plan (Diamond > Pro > Starter > Free)
@@ -374,7 +401,7 @@ async function startServer() {
       
       // Get the username for this affiliate
       const userDoc = await db.collection('users').doc(chosenAffiliate.id).get();
-      const referrerUsername = userDoc.data()?.username || 'hostproai';
+      const referrerUsername = userDoc.data()?.username || 'rizzoai';
       const referrerEmail = userDoc.data()?.email;
 
       if (referrerEmail) {
@@ -388,7 +415,7 @@ async function startServer() {
       res.json({ referrer: referrerUsername });
     } catch (err) {
       console.error('Silent referral error:', err);
-      res.json({ referrer: 'hostproai' });
+      res.json({ referrer: 'rizzoai' });
     }
   });
 

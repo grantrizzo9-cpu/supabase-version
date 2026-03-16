@@ -5,7 +5,7 @@ import { PLAN_QUOTAS, PlanType } from '../constants';
 export type UsageType = 'blogs' | 'keywords' | 'ads' | 'videos' | 'websites';
 
 export async function checkQuota(type: UsageType): Promise<{ allowed: boolean; remaining: number }> {
-  if (!auth.currentUser) return { allowed: false, remaining: 0 };
+  if (!auth.currentUser?.uid) return { allowed: false, remaining: 0 };
 
   const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
   if (!userDoc.exists()) return { allowed: false, remaining: 0 };
@@ -33,7 +33,7 @@ export async function checkQuota(type: UsageType): Promise<{ allowed: boolean; r
 }
 
 export async function incrementUsage(type: UsageType) {
-  if (!auth.currentUser) return;
+  if (!auth.currentUser?.uid) return;
 
   const userRef = doc(db, 'users', auth.currentUser.uid);
   await updateDoc(userRef, {

@@ -61,12 +61,14 @@ export default function Pricing() {
   const plans = [
     {
       name: 'Starter',
-      price: '$47',
-      desc: 'Essential infrastructure for those starting their affiliate marketing journey.',
+      price: '$49',
+      desc: 'Essential tools for launching your affiliate marketing business.',
       features: [
-        'AI Blog Generator (10/mo)',
-        'Basic Keyword Research',
-        'Hosting for 1 Website',
+        'Website Builder',
+        'AI Blog Generator',
+        'AWeber Email Creator',
+        'Keyword Research',
+        'Ad Studio',
         '70% Affiliate Commission',
         'Email Support'
       ],
@@ -75,15 +77,15 @@ export default function Pricing() {
     },
     {
       name: 'Pro',
-      price: '$97',
-      desc: 'Advanced tools for marketers ready to scale their content production.',
+      price: '$99',
+      desc: 'Unlock the full power of AI video creation to dominate your niche.',
       features: [
-        'Advanced AI Content Studio',
-        'Deep Keyword Analysis',
-        'Hosting for 5 Websites',
+        'Everything in Starter',
+        'AI Video Generator',
+        'Video Studio',
+        'Advanced Keyword Analysis',
         '70% Affiliate Commission',
-        'Priority Support',
-        'Marketing Strategy Guides'
+        'Priority Support'
       ],
       color: 'emerald',
       cta: 'Go Pro',
@@ -91,15 +93,16 @@ export default function Pricing() {
     },
     {
       name: 'Diamond',
-      price: '$197',
+      price: '$199',
       desc: 'The ultimate infrastructure for serious affiliate entrepreneurs.',
       features: [
-        'Elite AI Content Studio',
+        'Everything in Pro',
+        'Done-For-You Lead Funnel Setup',
+        'Personalized Niche Analysis',
+        '1-on-1 AI Strategy Session',
         'Unlimited* Hosted Websites',
-        'Custom Domain Support',
         '75% Commission (10+ Ref)',
-        'VIP Priority Support',
-        'All Marketing Masterclasses'
+        'VIP Priority Support'
       ],
       color: 'blue',
       cta: 'Get Diamond'

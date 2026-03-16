@@ -32,7 +32,7 @@ export default function AIStudio() {
 
   useEffect(() => {
     const fetchUserData = async () => {
-      if (!auth.currentUser) return;
+      if (!auth.currentUser?.uid) return;
       const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
       setUserData(userDoc.data());
       setLoading(false);

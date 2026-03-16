@@ -1,12 +1,28 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { BookOpen, Lock, ChevronRight, PlayCircle, FileText } from 'lucide-react';
+import { Lock, ChevronRight, ArrowLeft, Target, Search, PenTool, Smartphone, Mail, DollarSign, MousePointerClick, UserCircle, Image as ImageIcon, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Markdown from 'react-markdown';
+import { guidesData } from '../../data/guidesData';
+
+const iconMap: Record<string, any> = {
+  Target,
+  Search,
+  PenTool,
+  Smartphone,
+  Mail,
+  DollarSign,
+  MousePointerClick,
+  UserCircle,
+  Image: ImageIcon,
+  TrendingUp,
+};
 
 export default function MarketingGuides() {
   const [isPaid, setIsPaid] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -18,21 +34,18 @@ export default function MarketingGuides() {
     checkAuth();
   }, []);
 
-  const guides = [
-    { title: 'The 2026 Affiliate Roadmap', type: 'E-Book', duration: '45 min read', category: 'Strategy' },
-    { title: 'Mastering AI Content Workflows', type: 'Video', duration: '12 min', category: 'Technical' },
-    { title: 'High-Ticket Affiliate Secrets', type: 'Case Study', duration: '20 min read', category: 'Advanced' },
-    { title: 'Scaling to $10k/mo with Rizzo AI', type: 'Video', duration: '18 min', category: 'Growth' },
-  ];
-
   if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
 
+  const activeGuide = guidesData.find(g => g.id === selectedGuide);
+
   return (
-    <div className="space-y-10">
-      <section>
-        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Strategy Center</h1>
-        <p className="text-zinc-500">Exclusive marketing guides and educational content for our premium members.</p>
-      </section>
+    <div className="space-y-10 max-w-5xl mx-auto">
+      {!selectedGuide && (
+        <section>
+          <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Strategy Center</h1>
+          <p className="text-zinc-500 text-lg">Exclusive marketing guides and educational content for our premium members.</p>
+        </section>
+      )}
 
       {!isPaid ? (
         <div className="p-12 rounded-3xl bg-white border border-zinc-100 shadow-sm text-center space-y-6">
@@ -52,25 +65,58 @@ export default function MarketingGuides() {
             Upgrade to Unlock
           </Link>
         </div>
+      ) : selectedGuide && activeGuide ? (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <button 
+            onClick={() => setSelectedGuide(null)}
+            className="mb-8 inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 transition-colors font-medium"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Guides
+          </button>
+          
+          <div className="bg-white rounded-3xl p-8 lg:p-12 border border-zinc-200 shadow-sm">
+            <div className="flex items-center gap-3 mb-8">
+              <span className="px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-bold uppercase tracking-widest">
+                {activeGuide.category}
+              </span>
+              <span className="text-sm text-zinc-400 font-medium">{activeGuide.duration}</span>
+            </div>
+            
+            <div className="prose prose-zinc prose-lg max-w-none prose-headings:font-bold prose-h1:text-4xl prose-h1:mb-8 prose-h2:text-2xl prose-h2:mt-12 prose-h2:mb-4 prose-a:text-blue-600 prose-li:marker:text-red-500">
+              <Markdown>{activeGuide.content}</Markdown>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {guides.map((guide) => (
-            <div key={guide.title} className="group p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm hover:border-red-500/30 transition-all cursor-pointer">
-              <div className="flex items-start justify-between mb-6">
-                <div className="p-3 rounded-2xl bg-zinc-50 text-zinc-400 group-hover:text-red-600 transition-colors">
-                  {guide.type === 'Video' ? <PlayCircle className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
+          {guidesData.map((guide) => {
+            const Icon = iconMap[guide.iconName];
+            return (
+              <div 
+                key={guide.id} 
+                onClick={() => setSelectedGuide(guide.id)}
+                className="group p-8 rounded-3xl bg-white border border-zinc-200 shadow-sm hover:border-red-500/30 hover:shadow-md transition-all cursor-pointer flex flex-col h-full"
+              >
+                <div className="flex items-start justify-between mb-6">
+                  <div className="p-4 rounded-2xl bg-red-50 text-red-600 group-hover:scale-110 transition-transform">
+                    {Icon && <Icon className="w-7 h-7" />}
+                  </div>
+                  <span className="px-3 py-1 rounded-md bg-zinc-50 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                    {guide.category}
+                  </span>
                 </div>
-                <span className="px-2 py-1 rounded-md bg-zinc-50 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                  {guide.category}
-                </span>
+                <h3 className="text-xl font-bold mb-3 group-hover:text-red-600 transition-colors text-zinc-900 leading-tight">
+                  {guide.title}
+                </h3>
+                <div className="mt-auto pt-6 flex items-center justify-between text-sm text-zinc-500 font-medium">
+                  <span>{guide.duration}</span>
+                  <div className="flex items-center gap-1 text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                    Read Guide <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </div>
               </div>
-              <h3 className="text-lg font-bold mb-2 group-hover:text-red-600 transition-colors text-zinc-900">{guide.title}</h3>
-              <div className="flex items-center justify-between text-sm text-zinc-500">
-                <span>{guide.duration}</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

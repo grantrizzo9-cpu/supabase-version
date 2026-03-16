@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, 
@@ -7,10 +7,11 @@ import {
   Zap, 
   ArrowRight, 
   CheckCircle2,
-  X
+  X,
+  User
 } from 'lucide-react';
 import { db, auth } from '../firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 
 interface OnboardingModalProps {
   onComplete: () => void;
@@ -18,15 +19,64 @@ interface OnboardingModalProps {
 
 export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [step, setStep] = useState(1);
-  const totalSteps = 4;
+  const [username, setUsername] = useState('');
+  const [originalUsername, setOriginalUsername] = useState('');
+  const [usernameError, setUsernameError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const totalSteps = 5;
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (auth.currentUser) {
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          setUsername(data.username || '');
+          setOriginalUsername(data.username || '');
+        }
+      }
+    };
+    fetchUser();
+  }, []);
 
   const handleComplete = async () => {
-    if (auth.currentUser) {
-      await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+    if (!auth.currentUser) return;
+    setLoading(true);
+
+    try {
+      if (username !== originalUsername) {
+        // Check if username exists
+        const usernameDoc = await getDoc(doc(db, 'usernames', username.toLowerCase()));
+        if (usernameDoc.exists()) {
+          setUsernameError('Username already taken');
+          setLoading(false);
+          return;
+        }
+
+        // Update username
+        await updateDoc(doc(db, 'users', auth.currentUser?.uid), {
+          username: username.toLowerCase()
+        });
+
+        // Reserve new username
+        await setDoc(doc(db, 'usernames', username.toLowerCase()), {
+          uid: auth.currentUser?.uid
+        });
+
+        // Delete old username
+        if (originalUsername) {
+          await deleteDoc(doc(db, 'usernames', originalUsername.toLowerCase()));
+        }
+      }
+
+      await updateDoc(doc(db, 'users', auth.currentUser?.uid), {
         hasCompletedOnboarding: true
       });
+      onComplete();
+    } catch (err: any) {
+      setUsernameError(err.message);
+      setLoading(false);
     }
-    onComplete();
   };
 
   const steps = [
@@ -36,6 +86,14 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       icon: Zap,
       color: "text-red-600",
       bg: "bg-red-500/10"
+    },
+    {
+      title: "Choose Your Username",
+      desc: "Pick a unique username for your affiliate links.",
+      icon: User,
+      color: "text-emerald-600",
+      bg: "bg-emerald-500/10",
+      isUsernameStep: true
     },
     {
       title: "AI Content Studio",
@@ -87,11 +145,27 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
           <div className="space-y-4">
             <h2 className="text-3xl font-bold tracking-tight text-zinc-900">{currentStep.title}</h2>
             <p className="text-zinc-500 leading-relaxed">{currentStep.desc}</p>
+            
+            {currentStep.isUsernameStep && (
+              <div className="mt-4">
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setUsernameError('');
+                  }}
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-red-500 transition-all text-zinc-900"
+                  placeholder="Enter your username"
+                />
+                {usernameError && <p className="text-red-600 text-sm mt-2">{usernameError}</p>}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between pt-6">
             <div className="flex gap-1.5">
-              {[1, 2, 3, 4].map((s) => (
+              {[1, 2, 3, 4, 5].map((s) => (
                 <div 
                   key={s} 
                   className={`w-2 h-2 rounded-full transition-colors ${s === step ? 'bg-red-600' : 'bg-zinc-200'}`}
@@ -101,10 +175,11 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
 
             <button
               onClick={() => step < totalSteps ? setStep(step + 1) : handleComplete()}
-              className="px-8 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 group"
+              disabled={loading || (currentStep.isUsernameStep && !username)}
+              className="px-8 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 group disabled:opacity-50"
             >
-              {step === totalSteps ? "Get Started" : "Next"}
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              {loading ? 'Processing...' : step === totalSteps ? "Get Started" : "Next"}
+              {!loading && <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
             </button>
           </div>
         </div>

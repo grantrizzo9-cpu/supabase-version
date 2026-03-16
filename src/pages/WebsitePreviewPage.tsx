@@ -3,14 +3,16 @@ import { useParams, Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import WebsiteRenderer from '../components/WebsiteRenderer';
-import { ArrowLeft, Loader2, Globe } from 'lucide-react';
+import { ArrowLeft, Loader2, Globe, Download } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+import { exportWebsiteToZip } from '../utils/exportWebsite';
 
 export default function WebsitePreviewPage() {
   const { userId, websiteId } = useParams<{ userId: string; websiteId: string }>();
   const [websiteData, setWebsiteData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     const fetchWebsite = async () => {
@@ -38,6 +40,18 @@ export default function WebsitePreviewPage() {
 
     fetchWebsite();
   }, [userId, websiteId]);
+
+  const handleDownload = async () => {
+    if (!websiteData) return;
+    setDownloading(true);
+    try {
+      await exportWebsiteToZip(websiteData);
+    } catch (err) {
+      console.error("Failed to download website:", err);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -76,6 +90,14 @@ export default function WebsitePreviewPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button 
+            onClick={handleDownload}
+            disabled={downloading}
+            className="flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-colors disabled:opacity-50"
+          >
+            {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            Download ZIP
+          </button>
           <div className="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold uppercase tracking-wider rounded-full">
             {websiteData.status || 'Live'}
           </div>

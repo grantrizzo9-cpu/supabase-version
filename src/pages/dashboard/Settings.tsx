@@ -14,7 +14,7 @@ export default function Settings() {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!auth.currentUser) return;
+      if (!auth.currentUser?.uid) return;
       const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
       const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
       setUserData(userDoc.data());
@@ -28,7 +28,7 @@ export default function Settings() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
     setSaving(true);
     setSuccess(false);
     try {

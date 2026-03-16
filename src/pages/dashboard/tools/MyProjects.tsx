@@ -13,7 +13,7 @@ export default function MyProjects() {
   const navigate = useNavigate();
 
   const fetchProjects = async () => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
     const q = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
     const snapshot = await getDocs(q);
     setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
@@ -25,7 +25,7 @@ export default function MyProjects() {
   }, []);
 
   const handleCreateProject = async () => {
-    if (!newProjectName.trim() || !auth.currentUser) return;
+    if (!newProjectName.trim() || !auth.currentUser?.uid) return;
     setSaving(true);
     try {
       const docRef = await addDoc(collection(db, 'contentProjects'), {

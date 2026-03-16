@@ -18,7 +18,7 @@ export default function Referrals() {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!auth.currentUser) return;
+      if (!auth.currentUser?.uid) return;
       
       const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
       setUserData(userDoc.data());

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy } from 'firebase/firestore';
-import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2 } from 'lucide-react';
+import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import WebsiteRenderer from '../../components/WebsiteRenderer';
+import { exportWebsiteToZip } from '../../utils/exportWebsite';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -21,7 +22,7 @@ export default function MyWebsites() {
   const [domainSuccess, setDomainSuccess] = useState(false);
 
   useEffect(() => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
 
     const q = query(
       collection(db, 'users', auth.currentUser.uid, 'websites'),
@@ -42,7 +43,7 @@ export default function MyWebsites() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (id: string) => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
     try {
       await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'websites', id));
       setDeletingId(null);
@@ -52,7 +53,7 @@ export default function MyWebsites() {
   };
 
   const handlePublish = async (siteId: string, currentStatus: string) => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
     const newStatus = currentStatus === 'Live' ? 'Saved' : 'Live';
     
     try {
@@ -66,7 +67,7 @@ export default function MyWebsites() {
   };
 
   const handleSaveDomain = async () => {
-    if (!auth.currentUser || !selectedSite || !domainInput) return;
+    if (!auth.currentUser?.uid || !selectedSite || !domainInput) return;
     setIsSavingDomain(true);
     try {
       await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedSite.id), {
@@ -198,12 +199,18 @@ export default function MyWebsites() {
                     <ExternalLink className="w-4 h-4" /> Preview
                   </Link>
                 </div>
-                <div className="pt-2">
+                <div className="pt-2 flex gap-2">
                   <button
                     onClick={() => openDomainModal(site)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-colors"
                   >
-                    <LinkIcon className="w-4 h-4" /> Domain Settings
+                    <LinkIcon className="w-4 h-4" /> Domain
+                  </button>
+                  <button
+                    onClick={() => exportWebsiteToZip(site)}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-900 text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors"
+                  >
+                    <Download className="w-4 h-4" /> Export
                   </button>
                 </div>
               </div>

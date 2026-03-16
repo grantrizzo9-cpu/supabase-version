@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { GoogleGenAI, VideoGenerationReferenceImage } from '@google/genai';
+import { Loader2, Video, Key } from 'lucide-react';
+
+declare global {
+  interface Window {
+    aistudio: {
+      hasSelectedApiKey: () => Promise<boolean>;
+      openSelectKey: () => Promise<void>;
+    };
+  }
+}
+
+export default function VideoGenerator() {
+  const [prompt, setPrompt] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const checkApiKey = async () => {
+    if (!(await window.aistudio.hasSelectedApiKey())) {
+      await window.aistudio.openSelectKey();
+      return false;
+    }
+    return true;
+  };
+
+  const generateVideo = async () => {
+    if (!prompt) return;
+    
+    if (!(await checkApiKey())) return;
+
+    setLoading(true);
+    setError(null);
+    setVideoUrl(null);
+
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      
+      let operation = await ai.models.generateVideos({
+        model: 'veo-3.1-fast-generate-preview',
+        prompt: prompt,
+        config: {
+          numberOfVideos: 1,
+          resolution: '720p',
+          aspectRatio: '16:9'
+        }
+      });
+
+      while (!operation.done) {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        operation = await ai.operations.getVideosOperation({ operation: operation });
+      }
+
+      const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
+      if (downloadLink) {
+        const response = await fetch(downloadLink, {
+          method: 'GET',
+          headers: {
+            'x-goog-api-key': process.env.GEMINI_API_KEY || '',
+          },
+        });
+        const blob = await response.blob();
+        setVideoUrl(URL.createObjectURL(blob));
+      } else {
+        throw new Error('Failed to generate video.');
+      }
+    } catch (err: any) {
+      console.error('Video generation error:', err);
+      setError(err.message || 'An error occurred during video generation.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+      <div className="flex items-center gap-3">
+        <Video className="w-6 h-6 text-red-600" />
+        <h3 className="text-xl font-bold text-zinc-900">AI Video Generator</h3>
+      </div>
+      
+      <p className="text-zinc-600">
+        Describe the video you want to create, and our AI will bring it to life.
+      </p>
+
+      <div className="flex flex-col gap-4">
+        <textarea
+          placeholder="e.g., A neon hologram of a cat driving at top speed"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-red-500 transition-all text-zinc-900 min-h-[100px]"
+        />
+        <button 
+          onClick={generateVideo}
+          disabled={loading || !prompt}
+          className="px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all disabled:bg-zinc-300 flex items-center justify-center gap-2"
+        >
+          {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating (this may take a few minutes)...</> : 'Generate Video'}
+        </button>
+      </div>
+
+      {error && <p className="text-red-600 font-bold">{error}</p>}
+
+      {videoUrl && (
+        <div className="mt-8">
+          <h4 className="font-bold text-zinc-900 mb-4">Generated Video:</h4>
+          <video src={videoUrl} controls className="w-full rounded-2xl border border-zinc-200" />
+        </div>
+      )}
+    </div>
+  );
+}

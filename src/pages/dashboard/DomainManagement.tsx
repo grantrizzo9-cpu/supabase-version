@@ -1,73 +1,200 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle } from 'lucide-react';
+import { useState } from 'react';
 
 export default function DomainManagement() {
+  const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('buy');
+
+  // Cloaked affiliate link function
+  const handleAffiliateClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    // This hides the ugly affiliate link from the user's status bar when hovering
+    window.open('https://namesilo.com/?rid=ec52968bv', '_blank', 'noopener,noreferrer');
+  };
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 max-w-5xl mx-auto">
       <section>
-        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Domain Management</h1>
-        <p className="text-zinc-500">Connect your custom domains to your Rizzo AI websites.</p>
+        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+          Domain & Hosting Setup
+        </h1>
+        <p className="text-zinc-500 text-lg">
+          Get your custom domain and connect it to your free Rizzo AI hosting.
+        </p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Register Domain */}
-        <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-          <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-600">
-            <Globe className="w-6 h-6" />
-          </div>
-          <h3 className="text-2xl font-bold text-zinc-900">1. Register a Domain</h3>
-          <p className="text-zinc-500 leading-relaxed">
-            We use a "Bring Your Own Domain" model. We recommend purchasing your domains through our preferred partner, Namecheap, for the best compatibility and pricing.
-          </p>
-          <a 
-            href="https://www.namecheap.com/" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-all group"
-          >
-            Register on Namecheap <ExternalLink className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </a>
-        </div>
+      {/* Tabs */}
+      <div className="flex space-x-2 bg-zinc-100/50 p-1.5 rounded-2xl w-fit">
+        <button
+          onClick={() => setActiveTab('buy')}
+          className={`px-6 py-2.5 rounded-xl font-medium text-sm transition-all ${
+            activeTab === 'buy'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+          }`}
+        >
+          1. Get a Domain
+        </button>
+        <button
+          onClick={() => setActiveTab('connect')}
+          className={`px-6 py-2.5 rounded-xl font-medium text-sm transition-all ${
+            activeTab === 'connect'
+              ? 'bg-white text-red-600 shadow-sm'
+              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+          }`}
+        >
+          2. Connect to Hosting
+        </button>
+      </div>
 
-        {/* Connect Domain */}
-        <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-          <div className="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center text-red-600">
-            <Settings className="w-6 h-6" />
-          </div>
-          <h3 className="text-2xl font-bold text-zinc-900">2. Connect Your Domain</h3>
-          <p className="text-zinc-500 leading-relaxed">
-            Once you have a domain, you need to point it to our hosting infrastructure. Add the following DNS records to your domain provider's dashboard.
-          </p>
-          
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-100 space-y-3">
-              <div className="flex items-center justify-between text-xs font-bold text-zinc-400 uppercase tracking-widest">
-                <span>Type</span>
-                <span>Host</span>
-                <span>Value</span>
+      {activeTab === 'buy' && (
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-3xl p-8 lg:p-10">
+            <div className="flex flex-col lg:flex-row gap-8 items-start">
+              <div className="flex-1 space-y-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider">
+                  <ShieldCheck className="w-4 h-4" /> Recommended Partner
+                </div>
+                <h2 className="text-3xl font-bold text-zinc-900">
+                  Buy your domain on NameSilo
+                </h2>
+                <p className="text-zinc-600 text-lg leading-relaxed">
+                  To launch your website, you need a custom domain name (like <code className="bg-white px-2 py-1 rounded-md border border-blue-200 text-blue-700">yourbusiness.com</code>). 
+                  We highly recommend NameSilo because they are the cheapest, most reliable registrar, and they include free privacy protection forever.
+                </p>
+                
+                <div className="space-y-4 pt-4">
+                  <h3 className="font-bold text-zinc-900 flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-green-500" /> How to get yours:
+                  </h3>
+                  <ol className="list-decimal list-inside space-y-3 text-zinc-600 ml-2">
+                    <li>Click the button below to go to NameSilo.</li>
+                    <li>Search for the name you want (e.g., "MyCoolAIApp.com").</li>
+                    <li>Add it to your cart and create a free account.</li>
+                    <li>Complete the checkout process.</li>
+                  </ol>
+                </div>
+
+                <div className="pt-6">
+                  <a
+                    href="#"
+                    onClick={handleAffiliateClick}
+                    className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all group shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40"
+                  >
+                    Search for a Domain on NameSilo 
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </a>
+                  <p className="text-xs text-zinc-400 mt-3">
+                    *Opens securely in a new tab. Once you buy your domain, come back here for Step 2!
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center justify-between font-mono text-sm">
-                <span className="text-red-600">A</span>
-                <span className="text-zinc-600">@</span>
-                <span className="text-zinc-600">76.76.21.21</span>
-              </div>
-              <div className="flex items-center justify-between font-mono text-sm">
-                <span className="text-red-600">TXT</span>
-                <span className="text-zinc-600">_rizz_verify</span>
-                <span className="text-zinc-600">rizz-ai-verification-code</span>
+              
+              <div className="hidden lg:block w-1/3">
+                <div className="bg-white p-6 rounded-2xl shadow-xl shadow-blue-900/5 border border-blue-100 transform rotate-2">
+                  <div className="space-y-4">
+                    <div className="h-4 w-1/3 bg-zinc-100 rounded-full"></div>
+                    <div className="h-10 w-full bg-blue-50 rounded-lg border border-blue-100 flex items-center px-4">
+                      <span className="text-blue-400">Search domains...</span>
+                    </div>
+                    <div className="h-10 w-full bg-blue-600 rounded-lg"></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Domain Status */}
-      <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-        <h3 className="text-xl font-bold mb-6 text-zinc-900">Connected Domains</h3>
-        <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
-          <Info className="w-12 h-12 text-zinc-100" />
-          <p className="text-zinc-500">No custom domains connected yet. Follow the steps above to point your domain here.</p>
+      {activeTab === 'connect' && (
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white border border-zinc-200 rounded-3xl p-8 lg:p-10 shadow-sm">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center text-red-600">
+                <Server className="w-7 h-7" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-zinc-900">Connect to your Free Hosting</h2>
+                <p className="text-zinc-500">Link your new NameSilo domain to our servers.</p>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              {/* Step 1 */}
+              <div className="flex gap-6">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">1</div>
+                <div className="space-y-3 pt-1">
+                  <h3 className="text-lg font-bold text-zinc-900">Log into NameSilo & Find DNS Settings</h3>
+                  <p className="text-zinc-600">
+                    Go back to NameSilo, log into your account, and go to the <strong>Domain Manager</strong>. 
+                    Click on the blue globe icon (Manage DNS) next to your new domain.
+                  </p>
+                </div>
+              </div>
+
+              {/* Step 2 */}
+              <div className="flex gap-6">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">2</div>
+                <div className="space-y-3 pt-1 w-full">
+                  <h3 className="text-lg font-bold text-zinc-900">Delete Old Records & Add New Ones</h3>
+                  <p className="text-zinc-600">
+                    Delete any existing "A" records or "CNAME" records that NameSilo put there by default. 
+                    Then, add these two exact records to point your domain to our free hosting servers:
+                  </p>
+                  
+                  <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-zinc-100/50 border-b border-zinc-200">
+                        <tr>
+                          <th className="px-6 py-3 font-bold text-zinc-700">Type</th>
+                          <th className="px-6 py-3 font-bold text-zinc-700">Hostname / Name</th>
+                          <th className="px-6 py-3 font-bold text-zinc-700">Value / Target / IP</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-200 font-mono">
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">A</td>
+                          <td className="px-6 py-4 text-zinc-900">@ <span className="text-xs text-zinc-400 font-sans ml-1">(or leave blank)</span></td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">76.76.21.21</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">www</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">cname.vercel-dns.com</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div className="flex gap-6">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">3</div>
+                <div className="space-y-3 pt-1">
+                  <h3 className="text-lg font-bold text-zinc-900">Wait for Propagation</h3>
+                  <p className="text-zinc-600">
+                    Click "Submit" in NameSilo to save your records. It can take anywhere from 15 minutes to a few hours for the internet to update and recognize your new domain. Once it's ready, your site will be live!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Help Box */}
+          <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 flex gap-4 items-start">
+            <HelpCircle className="w-6 h-6 text-zinc-400 flex-shrink-0 mt-1" />
+            <div>
+              <h4 className="font-bold text-zinc-900">Need help?</h4>
+              <p className="text-sm text-zinc-600 mt-1">
+                If you get stuck adding these records, NameSilo has a great 24/7 live chat support team. Just tell them: 
+                <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
+                  "I need to point my domain to an external host. Can you help me add an A record pointing to 76.76.21.21 and a CNAME record for 'www' pointing to cname.vercel-dns.com?"
+                </em>
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

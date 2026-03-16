@@ -94,33 +94,55 @@ export const generateVideoScript = async (topic: string) => {
   return text;
 };
 
-export const generateWebsiteContent = async (keywords: string[]) => {
-  const keywordsStr = keywords.join(', ');
+export const generateWebsiteContent = async (prompt: string) => {
   const response = await ai.models.generateContent({
     model: "gemini-3.1-pro-preview",
-    contents: `Generate complete JSON content for a themed, single-page affiliate website promoting the RizzoAI Affiliate Program. 
-    
-RIZZOAI OVERVIEW: RizzoAI is a revolutionary AI-powered platform that allows anyone to build high-converting affiliate websites, generate marketing content (blogs, ads, scripts), and perform keyword research in seconds using advanced AI. It's designed for affiliate marketers who want to automate their business and scale quickly.
+    contents: `Generate complete JSON content for a professional, high-converting, single-page website based on the following description: "${prompt}".
 
-UNIQUE ANGLE: The website should be uniquely tailored around these keywords: ${keywordsStr}. Use these keywords to create a specific narrative or focus (e.g., if "Passive Income" is selected, focus on how RizzoAI enables passive income).
+The website should be uniquely tailored to the user's request. If they ask for a carpentry website, make it about carpentry. If they ask for a dog walking service, make it about dog walking. 
 
-WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 800 words. Additionally, generate 10 UNIQUE blog posts. Each blog post should be substantial (approx 300-500 words) and highly relevant to the selected keywords and RizzoAI.
-
-COMPLIANCE: Include a clear "affiliateDisclosure" field. Avoid making any income guarantees. Focus on the educational and informational value of the RizzoAI platform.
+WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 800 words. Additionally, generate 6 UNIQUE blog posts related to the niche. Each blog post should be substantial (approx 300-500 words) and highly relevant.
 
 STRUCTURE:
-1. "hero": headline, subheadline, cta
-2. "affiliateDisclosure": A clear, professional statement (approx 50-70 words).
-3. "about": title, content (Detailed but concise, approx 200 words, explaining how RizzoAI solves problems related to ${keywordsStr}. Include [AFFILIATE_LINK] markdown links).
-4. "features": Array of 6 objects with title and description (Concise, punchy descriptions of RizzoAI features).
-5. "howItWorks": Array of 3 steps (title, description).
-6. "testimonials": Array of 3 objects with name, role, and quote.
-7. "blogs": Array of 10 objects with id (slug), title, excerpt, content, date, author, image (use https://picsum.photos/seed/{slug}/1200/800), category.
-8. "cta": title, description, buttonText
+1. "seo": title (max 60 chars), description (max 160 chars).
+2. "design": colors (primary, secondary, background, text - use hex codes), fonts (heading, body - choose from popular Google Fonts like Inter, Playfair Display, Space Grotesk, etc.).
+3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/{detailed_image_description}?width=1200&height=800&nologo=true).
+4. "about": title, content (Detailed but concise, approx 200 words, explaining the business/service).
+5. "features": Array of 6 objects with title and description (Concise, punchy descriptions of services/features).
+6. "howItWorks": Array of 3 steps (title, description).
+7. "testimonials": Array of 3 objects with name, role, and quote.
+8. "blogs": Array of 6 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{detailed_image_description}?width=1200&height=800&nologo=true), category.
+9. "cta": title, description, buttonText
 
-CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [AFFILIATE_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format.
+CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [PRIMARY_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format. This will be replaced by the user's primary call-to-action link.
 
 Return ONLY valid JSON.`,
+    config: {
+      responseMimeType: "application/json"
+    }
+  });
+  return response.text;
+};
+
+export const regenerateSection = async (
+  currentJson: string,
+  sectionName: string,
+  prompt: string
+): Promise<string> => {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-flash-preview',
+    contents: `You are an expert web copywriter and designer.
+I have a website represented by this JSON:
+\`\`\`json
+${currentJson}
+\`\`\`
+
+The user wants to update the "${sectionName}" section with the following instruction:
+"${prompt}"
+
+Return the ENTIRE updated JSON for the website. Keep the exact same structure, but update the "${sectionName}" section according to the user's instruction. If the instruction implies changing other sections to match, you may do so, but primarily focus on "${sectionName}".
+
+CRITICAL: Return ONLY valid JSON. Do not include markdown formatting like \`\`\`json.`,
     config: {
       responseMimeType: "application/json"
     }

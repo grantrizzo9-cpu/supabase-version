@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { motion } from 'motion/react';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, Mail, Loader2, Video } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
+import { GoogleGenAI } from '@google/genai';
+import VideoGenerator from '../../components/VideoGenerator';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -20,12 +22,32 @@ export default function MainDashboard() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [niche, setNiche] = useState('');
+  const [generatedEmail, setGeneratedEmail] = useState('');
+  const [loadingEmail, setLoadingEmail] = useState(false);
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
 
+  const generateEmail = async () => {
+    if (!niche) return;
+    setLoadingEmail(true);
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: `Write a compelling marketing email for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable.`,
+      });
+      setGeneratedEmail(response.text || '');
+    } catch (error) {
+      console.error('Error generating email:', error);
+    } finally {
+      setLoadingEmail(false);
+    }
+  };
+
   useEffect(() => {
     const fetchData = async () => {
-      if (!auth.currentUser) return;
+      if (!auth.currentUser?.uid) return;
       
       try {
         const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
@@ -169,14 +191,17 @@ export default function MainDashboard() {
         </div>
 
         <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-          <h3 className="text-xl font-bold mb-6 text-zinc-900">Your Affiliate Link</h3>
+          <h3 className="text-xl font-bold mb-6 text-zinc-900">Recommended: AWeber</h3>
+          <p className="text-sm text-zinc-500 mb-6">
+            While we use SendGrid for transactional emails, AWeber is a fantastic tool for managing your email subscribers and newsletters.
+          </p>
           <div className="flex items-center gap-4">
             <div className="flex-1 bg-zinc-50 border border-zinc-100 rounded-xl px-4 py-3 text-sm font-mono text-zinc-500 truncate">
-              {window.location.origin}/auth?ref={userData?.username}
+              {window.location.origin}/go/aweber
             </div>
             <button 
               onClick={() => {
-                navigator.clipboard.writeText(`${window.location.origin}/auth?ref=${userData?.username}`);
+                navigator.clipboard.writeText(`${window.location.origin}/go/aweber`);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}
@@ -186,8 +211,61 @@ export default function MainDashboard() {
             </button>
           </div>
           <p className="mt-6 text-xs text-zinc-500">
-            Share this link to earn up to 75% commission on every referral.
+            Share this link to recommend AWeber to your users.
           </p>
+        </div>
+      </div>
+      
+      {/* AI Video Generator Section */}
+      <VideoGenerator />
+      
+      {/* AI Email Generator Section */}
+      <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+        <div className="flex items-center gap-3 mb-6">
+          <Mail className="w-6 h-6 text-blue-600" />
+          <h3 className="text-xl font-bold text-zinc-900">AI Email Generator</h3>
+        </div>
+        <p className="text-zinc-600 mb-6">
+          An email list is your most valuable asset. It allows you to build a direct relationship with your audience, drive traffic to your content, and monetize your niche. <strong>If you aren't building an email list, you are literally leaving money on the table.</strong>
+        </p>
+        <p className="text-zinc-600 mb-6">
+          Enter your niche below, and our AI will generate a persuasive email to help you start building your list today.
+        </p>
+        <div className="flex flex-col gap-4">
+          <input
+            type="text"
+            placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
+            value={niche}
+            onChange={(e) => setNiche(e.target.value)}
+            className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
+          />
+          <button 
+            onClick={generateEmail}
+            disabled={loadingEmail || !niche}
+            className="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all disabled:bg-zinc-300 flex items-center justify-center gap-2"
+          >
+            {loadingEmail ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating...</> : 'Generate Email'}
+          </button>
+        </div>
+        {generatedEmail && (
+          <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-100">
+            <h4 className="font-bold text-zinc-900 mb-4">Generated Email:</h4>
+            <div className="text-zinc-700 whitespace-pre-wrap font-mono text-sm">
+              {generatedEmail}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Instructions Section */}
+      <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+        <h3 className="text-xl font-bold mb-6 text-zinc-900">How to set up AWeber for your subscribers</h3>
+        <div className="text-zinc-600 space-y-4">
+          <p>1. <strong>Sign up for AWeber:</strong> Use the recommended link above to create your account.</p>
+          <p>2. <strong>Create a List:</strong> In your AWeber dashboard, create a new list for your subscribers.</p>
+          <p>3. <strong>Design a Signup Form:</strong> Create a form in AWeber to capture subscriber emails.</p>
+          <p>4. <strong>Embed the Form:</strong> Copy the HTML code provided by AWeber and paste it into your website where you want the signup form to appear.</p>
+          <p><em>Note: You can continue using SendGrid for your transactional emails (like password resets or order confirmations) while using AWeber for your marketing newsletters.</em></p>
         </div>
       </div>
     </div>

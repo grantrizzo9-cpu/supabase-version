@@ -11,7 +11,7 @@ export default function Leads() {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser?.uid) return;
 
     const q = query(
       collection(db, 'leads'),

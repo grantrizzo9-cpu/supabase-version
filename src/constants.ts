@@ -7,25 +7,25 @@ export const PLAN_QUOTAS = {
     websites: 0,
   },
   Starter: {
-    blogs: 10,
-    keywords: 50,
-    ads: 20,
-    videos: 5,
-    websites: 1,
-  },
-  Pro: {
     blogs: 100,
     keywords: 500,
     ads: 200,
-    videos: 50,
+    videos: 0, // No video access for Starter
+    websites: 1,
+  },
+  Pro: {
+    blogs: 500,
+    keywords: 2000,
+    ads: 1000,
+    videos: 50, // Video access for Pro
     websites: 5,
   },
   Diamond: {
-    blogs: 1000,
-    keywords: 5000,
-    ads: 2000,
-    videos: 500,
-    websites: 999, // Unlimited effectively
+    blogs: 9999, // Unlimited
+    keywords: 9999,
+    ads: 9999,
+    videos: 9999,
+    websites: 999,
   },
 };
 

@@ -1,14 +1,28 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { generateVideoScript } from '../../../services/gemini';
-import { Sparkles, Loader2, Video, FileText, Play, Save } from 'lucide-react';
+import { Sparkles, Loader2, Video, FileText, Play, Save, Lock } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import VideoGenerator from '../../../components/VideoGenerator';
+import { auth, db } from '../../../firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { Link } from 'react-router-dom';
 
 export default function VideoStudio() {
   const [topic, setTopic] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [plan, setPlan] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchPlan = async () => {
+      if (!auth.currentUser?.uid) return;
+      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+      setPlan(userDoc.data()?.plan || 'Free');
+    };
+    fetchPlan();
+  }, []);
 
   const handleGenerate = async () => {
     if (!topic) return;
@@ -22,6 +36,23 @@ export default function VideoStudio() {
       setLoading(false);
     }
   };
+
+  if (plan === 'Starter' || plan === 'Free') {
+    return (
+      <div className="p-12 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
+        <div className="w-20 h-20 bg-red-500/10 text-red-600 rounded-3xl flex items-center justify-center mx-auto mb-6">
+          <Lock className="w-10 h-10" />
+        </div>
+        <h2 className="text-3xl font-bold mb-4">Video Studio Locked</h2>
+        <p className="text-zinc-500 mb-8 max-w-md mx-auto">
+          Video Studio and AI Video Generation are available on our Pro and Diamond plans. Upgrade to unlock these powerful features.
+        </p>
+        <Link to="/pricing" className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all">
+          Upgrade to Pro
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -65,10 +96,7 @@ export default function VideoStudio() {
             <ReactMarkdown>{result}</ReactMarkdown>
           </div>
           
-          <div className="p-6 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-600 text-sm">
-            <p className="font-bold mb-1">Coming Soon: Text-to-Video AI</p>
-            <p className="opacity-80">We are currently integrating a text-to-video model to automatically generate video clips from your scripts.</p>
-          </div>
+          <VideoGenerator />
         </div>
       )}
 
