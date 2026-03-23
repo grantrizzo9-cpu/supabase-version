@@ -6,12 +6,15 @@ import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Blog() {
   const homeLink = useAffiliateLink('/');
-  const getPostLink = (id: string) => useAffiliateLink(`/blog/${id}`); // This is wrong, can't use hook in helper
-
   // Instead, let's just get the active ref once
   const { search } = window.location;
   const urlRef = new URLSearchParams(search).get('ref');
-  const localRef = localStorage.getItem('affiliateRef');
+  let localRef = null;
+  try {
+    localRef = localStorage.getItem('affiliateRef');
+  } catch (e) {
+    console.warn('LocalStorage access denied in Blog:', e);
+  }
   const activeRef = urlRef || localRef;
 
   const getLink = (path: string) => {

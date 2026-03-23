@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, Mail, Loader2, Video, Copy, CheckCircle2, User } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
-import { GoogleGenAI } from '@google/genai';
-import VideoGenerator from '../../components/VideoGenerator';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -23,26 +21,32 @@ export default function MainDashboard() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [niche, setNiche] = useState('');
-  const [generatedEmail, setGeneratedEmail] = useState('');
-  const [loadingEmail, setLoadingEmail] = useState(false);
+  const [practiceMode, setPracticeMode] = useState(true);
+  const [domain, setDomain] = useState('');
+  const [purchasingDns, setPurchasingDns] = useState(false);
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const generateEmail = async () => {
-    if (!niche) return;
-    setLoadingEmail(true);
+  const handlePurchaseManagedDns = async () => {
+    if (!domain) return;
+    setPurchasingDns(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: `Write a compelling marketing email for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable.`,
+      const response = await fetch('/api/managed-dns/purchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userUid: auth.currentUser?.uid, domain, practiceMode })
       });
-      setGeneratedEmail(response.text || '');
-    } catch (error) {
-      console.error('Error generating email:', error);
+      const data = await response.json();
+      if (data.success) {
+        alert(practiceMode ? 'Practice run successful! Check server logs.' : 'Managed DNS setup complete!');
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert('Failed to process Managed DNS: ' + err.message);
     } finally {
-      setLoadingEmail(false);
+      setPurchasingDns(false);
     }
   };
 
@@ -124,12 +128,18 @@ export default function MainDashboard() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && filteredProjects.length > 0) {
+                  navigate(`/dashboard/ai-studio/project/${filteredProjects[0].id}`);
+                  setIsSearchFocused(false);
+                }
+              }}
               className="w-full bg-white border border-zinc-200 rounded-xl py-3 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-all text-zinc-900 shadow-sm"
             />
           </div>
           
           {isSearchFocused && searchQuery && (
-            <div className="absolute top-full mt-2 w-full bg-white border border-zinc-100 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto">
+            <div className="absolute top-full mt-2 w-full bg-white border border-zinc-100 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto z-50">
               {filteredProjects.length > 0 ? (
                 <div className="py-2">
                   {filteredProjects.map(project => (
@@ -268,17 +278,44 @@ export default function MainDashboard() {
         <div className="p-8 rounded-3xl bg-gradient-to-br from-red-500/10 to-blue-500/5 border border-red-500/10">
           <div className="flex items-center gap-3 mb-6">
             <Zap className="w-6 h-6 text-red-600" />
-            <h3 className="text-xl font-bold text-zinc-900">Your Current Plan: {userData?.plan}</h3>
+            <h3 className="text-xl font-bold text-zinc-900">Your Current Plan: {userData?.plan || 'Free'}</h3>
           </div>
           <p className="text-zinc-500 mb-8 leading-relaxed">
-            {userData?.isPaid 
-              ? "You're currently on a premium plan. You have full access to all AI tools and hosting features."
-              : "You're on the Free plan. Upgrade to unlock the full power of Rizzo AI and start earning higher commissions."}
+            {userData?.plan === 'Diamond' 
+              ? "You're on our highest tier. You have the ultimate infrastructure for your affiliate empire."
+              : (userData?.plan === 'Pro' || userData?.plan === 'Professional AI Website Builder')
+                ? "You're currently on the Pro plan. Upgrade to Diamond to unlock 75% commissions and 1-on-1 strategy sessions."
+                : (userData?.plan === 'Starter' || userData?.plan === 'Weekly')
+                  ? "You're currently on the " + userData?.plan + " plan. Upgrade to Pro or Diamond to unlock the full power of Rizzosai and start earning higher commissions."
+                  : "You're on the " + (userData?.plan || 'Free/Starter') + " plan. Upgrade to Pro or Diamond to unlock the full power of Rizzosai and start earning higher commissions."}
           </p>
-          {!userData?.isPaid && (
-            <Link to="/pricing" className="inline-flex items-center px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all">
-              Upgrade Now
-            </Link>
+          {userData?.plan !== 'Diamond' && (
+            <div className="flex gap-4">
+              {(userData?.plan === 'Free' || userData?.plan === 'Starter' || userData?.plan === 'Weekly' || userData?.plan === 'Website Builder' || !userData?.plan) && (
+                <>
+                  <Link 
+                    to="/pricing" 
+                    className="inline-flex items-center px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+                  >
+                    Upgrade to Pro
+                  </Link>
+                  <Link 
+                    to="/pricing" 
+                    className="inline-flex items-center px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+                  >
+                    Upgrade to Diamond
+                  </Link>
+                </>
+              )}
+              {(userData?.plan === 'Pro' || userData?.plan === 'Professional AI Website Builder') && (
+                <Link 
+                  to="/pricing" 
+                  className="inline-flex items-center px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+                >
+                  Upgrade to Diamond
+                </Link>
+              )}
+            </div>
           )}
         </div>
 
@@ -308,46 +345,62 @@ export default function MainDashboard() {
         </div>
       </div>
       
-      {/* AI Video Generator Section */}
-      <VideoGenerator />
-      
-      {/* AI Email Generator Section */}
-      <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <Mail className="w-6 h-6 text-blue-600" />
-          <h3 className="text-xl font-bold text-zinc-900">AI Email Generator</h3>
-        </div>
-        <p className="text-zinc-600 mb-6">
-          An email list is your most valuable asset. It allows you to build a direct relationship with your audience, drive traffic to your content, and monetize your niche. <strong>If you aren't building an email list, you are literally leaving money on the table.</strong>
-        </p>
-        <p className="text-zinc-600 mb-6">
-          Enter your niche below, and our AI will generate a persuasive email to help you start building your list today.
-        </p>
-        <div className="flex flex-col gap-4">
-          <input
-            type="text"
-            placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
-            value={niche}
-            onChange={(e) => setNiche(e.target.value)}
-            className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
-          />
-          <button 
-            onClick={generateEmail}
-            disabled={loadingEmail || !niche}
-            className="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all disabled:bg-zinc-300 flex items-center justify-center gap-2"
-          >
-            {loadingEmail ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating...</> : 'Generate Email'}
-          </button>
-        </div>
-        {generatedEmail && (
-          <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-100">
-            <h4 className="font-bold text-zinc-900 mb-4">Generated Email:</h4>
-            <div className="text-zinc-700 whitespace-pre-wrap font-mono text-sm">
-              {generatedEmail}
-            </div>
+      {/* Managed DNS Section */}
+      {(userData?.plan === 'Pro' || userData?.plan === 'Diamond') ? (
+        <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="flex items-center gap-3 mb-6">
+            <Zap className="w-6 h-6 text-yellow-600" />
+            <h3 className="text-xl font-bold text-zinc-900">Managed DNS Service</h3>
           </div>
-        )}
-      </div>
+          <p className="text-zinc-600 mb-6">
+            Don't want to deal with DNS records? Let our AI do it for you! For a one-time fee, we'll automatically configure your domain's DNS records on Namecheap.
+          </p>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="practiceMode"
+                checked={practiceMode}
+                onChange={(e) => setPracticeMode(e.target.checked)}
+                className="w-5 h-5 rounded border-zinc-300 text-yellow-600 focus:ring-yellow-500"
+              />
+              <label htmlFor="practiceMode" className="text-sm font-medium text-zinc-700">
+                Enable Practice Mode (No real changes)
+              </label>
+            </div>
+            <input
+              type="text"
+              placeholder="e.g., yourdomain.com"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-yellow-500 transition-all text-zinc-900"
+            />
+            <button 
+              onClick={handlePurchaseManagedDns}
+              disabled={purchasingDns || !domain}
+              className="px-6 py-3 bg-yellow-600 text-white font-bold rounded-xl hover:bg-yellow-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {purchasingDns ? 'Processing...' : `Purchase Managed DNS ($29)${practiceMode ? ' (Practice)' : ''}`}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm opacity-70">
+          <div className="flex items-center gap-3 mb-6">
+            <Zap className="w-6 h-6 text-yellow-600" />
+            <h3 className="text-xl font-bold text-zinc-900">Managed DNS Service (Pro/Diamond Only)</h3>
+          </div>
+          <p className="text-zinc-600 mb-6">
+            Upgrade to Pro or Diamond to unlock Managed DNS Service and let our AI handle your domain's DNS records automatically.
+          </p>
+          <Link 
+            to="/pricing" 
+            className="px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all inline-block"
+          >
+            Upgrade Now
+          </Link>
+        </div>
+      )}
 
       {/* Instructions Section */}
       <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm">

@@ -14,7 +14,7 @@ import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft } from 'lucide-react';
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,7 +81,14 @@ export default function Auth() {
         await sendEmailVerification(user);
 
         // Referral logic
-        let referrer = searchParams.get('ref') || localStorage.getItem('affiliateRef') || null;
+        let referrer = searchParams.get('ref');
+        if (!referrer) {
+          try {
+            referrer = localStorage.getItem('affiliateRef');
+          } catch (e) {
+            console.warn('LocalStorage access denied in Auth signup:', e);
+          }
+        }
 
         // If no referrer, call silent referral API
         if (!referrer) {
@@ -176,7 +183,14 @@ export default function Auth() {
       if (!userDoc.exists()) {
         const generatedUsername = generateUsernameFromEmail(user.email || '');
         
-        let referrer = searchParams.get('ref') || localStorage.getItem('affiliateRef') || null;
+        let referrer = searchParams.get('ref');
+        if (!referrer) {
+          try {
+            referrer = localStorage.getItem('affiliateRef');
+          } catch (e) {
+            console.warn('LocalStorage access denied in Auth Google signin:', e);
+          }
+        }
 
         // If no referrer, call silent referral API
         if (!referrer) {
@@ -289,7 +303,7 @@ export default function Auth() {
           </Link>
           <br />
           <Link to="/" className="text-3xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-2 inline-block">
-            Rizzo AI
+            Rizzosai
           </Link>
           <h2 className="text-xl font-medium text-zinc-500">
             {isForgotPassword ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create your account'}
@@ -311,9 +325,13 @@ export default function Auth() {
         {isForgotPassword ? (
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div className="relative">
+              <label htmlFor="reset-email" className="sr-only">Email address</label>
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
               <input
+                id="reset-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -344,9 +362,13 @@ export default function Auth() {
             <form onSubmit={handleAuth} className="space-y-4">
               {!isLogin && (
                 <div className="relative">
+                  <label htmlFor="signup-username" className="sr-only">Username</label>
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
                   <input
+                    id="signup-username"
+                    name="username"
                     type="text"
+                    autoComplete="username"
                     placeholder="Username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -356,9 +378,13 @@ export default function Auth() {
                 </div>
               )}
               <div className="relative">
+                <label htmlFor="auth-email" className="sr-only">Email address</label>
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
                 <input
+                  id="auth-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="Email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -367,9 +393,13 @@ export default function Auth() {
                 />
               </div>
               <div className="relative">
+                <label htmlFor="auth-password" className="sr-only">Password</label>
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
                 <input
+                  id="auth-password"
+                  name="password"
                   type="password"
+                  autoComplete={isLogin ? "current-password" : "new-password"}
                   placeholder="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

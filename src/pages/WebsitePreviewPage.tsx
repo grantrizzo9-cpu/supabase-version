@@ -10,6 +10,7 @@ import { exportWebsiteToZip } from '../utils/exportWebsite';
 export default function WebsitePreviewPage() {
   const { userId, websiteId } = useParams<{ userId: string; websiteId: string }>();
   const [websiteData, setWebsiteData] = useState<any>(null);
+  const [username, setUsername] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -21,6 +22,12 @@ export default function WebsitePreviewPage() {
       try {
         const docRef = doc(db, 'users', userId, 'websites', websiteId);
         const docSnap = await getDoc(docRef);
+        
+        const userDocRef = doc(db, 'users', userId);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+          setUsername(userDocSnap.data().username || '');
+        }
         
         if (docSnap.exists()) {
           setWebsiteData(docSnap.data());
@@ -113,6 +120,7 @@ export default function WebsitePreviewPage() {
           websiteId={websiteId}
           ownerId={userId}
           domainName={websiteData.domainName}
+          username={username}
         />
       </div>
     </div>

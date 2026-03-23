@@ -19,6 +19,7 @@ import Affiliates from './pages/Affiliates';
 import Auth from './pages/Auth';
 import WebsitePreviewPage from './pages/WebsitePreviewPage';
 import PublicWebsite from './pages/PublicWebsite';
+import WebsiteSignup from './pages/WebsiteSignup';
 
 // Dashboard Pages
 import DashboardLayout from './components/DashboardLayout';
@@ -29,7 +30,9 @@ import DomainManagement from './pages/dashboard/DomainManagement';
 import MarketingGuides from './pages/dashboard/MarketingGuides';
 import Referrals from './pages/dashboard/Referrals';
 import Settings from './pages/dashboard/Settings';
+import SearchConsole from './pages/dashboard/SearchConsole';
 import Leads from './pages/dashboard/tools/Leads';
+import GettingStarted from './pages/dashboard/GettingStarted';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -37,9 +40,13 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 function GlobalTracker() {
   const [searchParams] = useSearchParams();
   useEffect(() => {
-    const ref = searchParams.get('ref');
-    if (ref) {
-      localStorage.setItem('affiliateRef', ref);
+    try {
+      const ref = searchParams.get('ref');
+      if (ref) {
+        localStorage.setItem('affiliateRef', ref);
+      }
+    } catch (e) {
+      console.warn('LocalStorage access denied:', e);
     }
   }, [searchParams]);
   return null;
@@ -64,22 +71,52 @@ export default function App() {
     testConnection();
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser && !currentUser.emailVerified && currentUser.providerData.some(p => p.providerId === 'password')) {
+      console.log('App.tsx: onAuthStateChanged triggered', { uid: currentUser?.uid });
+      try {
+        if (currentUser && !currentUser.emailVerified && currentUser.providerData.some(p => p.providerId === 'password')) {
+          console.log('App.tsx: User not verified, logging out');
+          setUser(null);
+          setIsAdmin(false);
+        } else if (currentUser) {
+          console.log('App.tsx: User authenticated, fetching doc');
+          setUser(currentUser);
+          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+          const adminStatus = userDoc.data()?.isAdmin || currentUser.email === 'rentapog@gmail.com';
+          console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
+          setIsAdmin(adminStatus);
+        } else {
+          console.log('App.tsx: No user session found');
+          setUser(null);
+          setIsAdmin(false);
+        }
+      } catch (error) {
+        console.error("Auth state change error:", error);
         setUser(null);
         setIsAdmin(false);
-      } else if (currentUser) {
-        setUser(currentUser);
-        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-        setIsAdmin(userDoc.data()?.isAdmin || currentUser.email === 'rentapog@gmail.com');
-      } else {
-        setUser(null);
-        setIsAdmin(false);
+      } finally {
+        console.log('App.tsx: Auth state resolution complete');
+        setLoading(false);
       }
-      setLoading(false);
     });
-    return () => unsubscribe();
+
+    // Safety timeout: if auth state doesn't resolve in 5 seconds, stop loading
+    const timeoutId = setTimeout(() => {
+      setLoading(prev => {
+        if (prev) {
+          console.warn('App.tsx: Auth state resolution timed out. Forcing loading to false.');
+          return false;
+        }
+        return prev;
+      });
+    }, 5000);
+
+    return () => {
+      unsubscribe();
+      clearTimeout(timeoutId);
+    };
   }, []);
 
+  // console.log('App.tsx: rendering', { loading, user: user?.uid });
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-white text-zinc-900">
@@ -89,12 +126,11 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <Router>
-        <GlobalTracker />
-        <ScrollToTop />
-        <ChatBot />
-        <Routes>
+    <Router>
+      <GlobalTracker />
+      <ScrollToTop />
+      <ChatBot />
+      <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
             <Route path="/pricing" element={<Pricing />} />
@@ -107,6 +143,7 @@ export default function App() {
             <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
             <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
             <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
+            <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
 
             {/* Protected Dashboard Routes */}
             <Route
@@ -132,6 +169,8 @@ export default function App() {
               <Route path="referrals" element={<Referrals />} />
               <Route path="leads" element={<Leads />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
+              <Route path="getting-started" element={<GettingStarted />} />
             </Route>
 
             {/* Admin Routes */}
@@ -145,6 +184,5 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </Router>
-    </ErrorBoundary>
   );
 }

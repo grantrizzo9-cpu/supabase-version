@@ -11,7 +11,12 @@ export default function BlogPostDetail() {
   // Get active ref
   const { search } = window.location;
   const urlRef = new URLSearchParams(search).get('ref');
-  const localRef = localStorage.getItem('affiliateRef');
+  let localRef = null;
+  try {
+    localRef = localStorage.getItem('affiliateRef');
+  } catch (e) {
+    console.warn('LocalStorage access denied in BlogPostDetail:', e);
+  }
   const activeRef = urlRef || localRef;
 
   const getLink = (path: string) => {

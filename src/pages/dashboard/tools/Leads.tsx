@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useOutletContext, Link } from 'react-router-dom';
 import { db, auth } from '../../../firebase';
 import { collection, query, where, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 import { Mail, Trash2, Clock, Globe, Download, Search, Filter } from 'lucide-react';
@@ -6,13 +7,19 @@ import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Leads() {
+  const { userPlan } = useOutletContext<{ userPlan: string | null }>();
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const isUpgraded = userPlan === 'Pro' || userPlan === 'Diamond' || userPlan === 'Professional AI Website Builder';
+
   useEffect(() => {
-    if (!auth.currentUser?.uid) return;
+    if (!auth.currentUser?.uid || !isUpgraded) {
+      setLoading(false);
+      return;
+    }
 
     const q = query(
       collection(db, 'leads'),
@@ -31,7 +38,19 @@ export default function Leads() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isUpgraded]);
+
+  if (!isUpgraded) {
+    return (
+      <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm text-center">
+        <h2 className="text-2xl font-bold mb-4">Upgrade Required</h2>
+        <p className="text-zinc-500 mb-6">Please upgrade to Pro or Diamond to access your captured leads.</p>
+        <Link to="/pricing" className="px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all">
+          Upgrade Now
+        </Link>
+      </div>
+    );
+  }
 
   const handleDelete = async (leadId: string) => {
     if (!confirm("Are you sure you want to delete this lead?")) return;
@@ -102,9 +121,13 @@ export default function Leads() {
       <div className="bg-white rounded-3xl border border-zinc-100 shadow-xl overflow-hidden">
         <div className="p-6 border-b border-zinc-100 bg-zinc-50/50 flex flex-col md:flex-row gap-4 justify-between">
           <div className="relative flex-1 max-w-md">
+            <label htmlFor="lead-search" className="sr-only">Search Leads</label>
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
             <input
+              id="lead-search"
+              name="search"
               type="text"
+              autoComplete="off"
               placeholder="Search by email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

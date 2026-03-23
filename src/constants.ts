@@ -29,6 +29,13 @@ export const PLAN_QUOTAS = {
   },
 };
 
+export const PLAN_LEVELS: Record<keyof typeof PLAN_QUOTAS, number> = {
+  Free: 0,
+  Starter: 1,
+  Pro: 2,
+  Diamond: 3,
+};
+
 export type PlanType = keyof typeof PLAN_QUOTAS;
 
 export const COMMISSION_RATES = {

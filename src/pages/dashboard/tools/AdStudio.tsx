@@ -33,7 +33,10 @@ export default function AdStudio() {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
+        <label htmlFor="ad-details" className="sr-only">Ad Details</label>
         <textarea
+          id="ad-details"
+          name="details"
           placeholder="Describe your product or service in detail..."
           value={details}
           onChange={(e) => setDetails(e.target.value)}

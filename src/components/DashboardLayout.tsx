@@ -14,7 +14,8 @@ import {
   LogOut,
   Menu,
   X,
-  Home
+  Home,
+  Rocket
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import { clsx, type ClassValue } from 'clsx';
@@ -34,6 +35,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [userPlan, setUserPlan] = useState<string | null>(null);
 
   useEffect(() => {
     const checkOnboarding = async () => {
@@ -41,6 +43,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
         const userDoc = await getDoc(doc(db, 'users', user.uid));
         if (userDoc.exists()) {
           const data = userDoc.data();
+          setUserPlan(data.plan || 'Free');
           if (!data.hasCompletedOnboarding) {
             setShowOnboarding(true);
           }
@@ -66,6 +69,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   };
 
   const navItems = [
+    { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe },
@@ -87,7 +91,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       <aside className="hidden md:flex flex-col w-64 bg-zinc-50 border-r border-zinc-100">
         <div className="p-6">
           <Link to="/" className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-            RIZZOAI
+            RIZZOSAI
           </Link>
         </div>
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
@@ -133,7 +137,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       {/* Mobile Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 z-50">
         <Link to="/" className="text-xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-          RIZZOAI
+          RIZZOSAI
         </Link>
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-900">
           {isMobileMenuOpen ? <X /> : <Menu />}
@@ -187,7 +191,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
         <div className="p-6 md:p-10 max-w-7xl mx-auto">
-          <Outlet />
+          <Outlet context={{ userPlan }} />
         </div>
       </main>
     </div>

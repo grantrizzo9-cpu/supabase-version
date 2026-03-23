@@ -3,6 +3,26 @@ import { useState } from 'react';
 
 export default function DomainManagement() {
   const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('buy');
+  const [verifying, setVerifying] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<string | null>(null);
+
+  const handleVerify = async () => {
+    setVerifying(true);
+    setVerificationResult(null);
+    try {
+      const response = await fetch('/api/dns/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: 'rizzosai.com' })
+      });
+      const data = await response.json();
+      setVerificationResult(data.message);
+    } catch (err) {
+      setVerificationResult('Error checking DNS settings.');
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   // Cloaked affiliate link function
   const handleAffiliateClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -55,11 +75,11 @@ export default function DomainManagement() {
                   <ShieldCheck className="w-4 h-4" /> Recommended Partner
                 </div>
                 <h2 className="text-3xl font-bold text-zinc-900">
-                  Buy your domain on NameSilo
+                  Buy your domain on Namecheap
                 </h2>
                 <p className="text-zinc-600 text-lg leading-relaxed">
                   To launch your website, you need a custom domain name (like <code className="bg-white px-2 py-1 rounded-md border border-blue-200 text-blue-700">yourbusiness.com</code>). 
-                  We highly recommend NameSilo because they are the cheapest, most reliable registrar, and they include free privacy protection forever.
+                  We highly recommend Namecheap because they are reliable and include free privacy protection.
                 </p>
                 
                 <div className="space-y-4 pt-4">
@@ -67,7 +87,7 @@ export default function DomainManagement() {
                     <CheckCircle2 className="w-5 h-5 text-green-500" /> How to get yours:
                   </h3>
                   <ol className="list-decimal list-inside space-y-3 text-zinc-600 ml-2">
-                    <li>Click the button below to go to NameSilo.</li>
+                    <li>Click the button below to go to Namecheap.</li>
                     <li>Search for the name you want (e.g., "MyCoolAIApp.com").</li>
                     <li>Add it to your cart and create a free account.</li>
                     <li>Complete the checkout process.</li>
@@ -76,11 +96,12 @@ export default function DomainManagement() {
 
                 <div className="pt-6">
                   <a
-                    href="#"
-                    onClick={handleAffiliateClick}
+                    href="https://namecheap.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all group shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40"
                   >
-                    Search for a Domain on NameSilo 
+                    Search for a Domain on Namecheap 
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </a>
                   <p className="text-xs text-zinc-400 mt-3">
@@ -114,7 +135,7 @@ export default function DomainManagement() {
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-zinc-900">Connect to your Free Hosting</h2>
-                <p className="text-zinc-500">Link your new NameSilo domain to our servers.</p>
+                <p className="text-zinc-500">Link your new Namecheap domain to our servers.</p>
               </div>
             </div>
 
@@ -123,10 +144,10 @@ export default function DomainManagement() {
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">1</div>
                 <div className="space-y-3 pt-1">
-                  <h3 className="text-lg font-bold text-zinc-900">Log into NameSilo & Find DNS Settings</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">Log into Namecheap & Find DNS Settings</h3>
                   <p className="text-zinc-600">
-                    Go back to NameSilo, log into your account, and go to the <strong>Domain Manager</strong>. 
-                    Click on the blue globe icon (Manage DNS) next to your new domain.
+                    Go back to Namecheap, log into your account, and go to the <strong>Domain List</strong>. 
+                    Click the "Manage" button next to your new domain, then click on the "Advanced DNS" tab.
                   </p>
                 </div>
               </div>
@@ -171,10 +192,22 @@ export default function DomainManagement() {
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">3</div>
                 <div className="space-y-3 pt-1">
-                  <h3 className="text-lg font-bold text-zinc-900">Wait for Propagation</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">Wait for Propagation & Verify</h3>
                   <p className="text-zinc-600">
-                    Click "Submit" in NameSilo to save your records. It can take anywhere from 15 minutes to a few hours for the internet to update and recognize your new domain. Once it's ready, your site will be live!
+                    Click "Save All Changes" in Namecheap. It can take anywhere from 15 minutes to a few hours for the internet to update and recognize your new domain. 
                   </p>
+                  <button
+                    onClick={handleVerify}
+                    disabled={verifying}
+                    className="px-6 py-2.5 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400"
+                  >
+                    {verifying ? 'Verifying...' : 'Verify DNS Settings'}
+                  </button>
+                  {verificationResult && (
+                    <p className={`text-sm font-medium ${verificationResult.includes('correct') ? 'text-green-600' : 'text-red-600'}`}>
+                      {verificationResult}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -186,7 +219,7 @@ export default function DomainManagement() {
             <div>
               <h4 className="font-bold text-zinc-900">Need help?</h4>
               <p className="text-sm text-zinc-600 mt-1">
-                If you get stuck adding these records, NameSilo has a great 24/7 live chat support team. Just tell them: 
+                If you get stuck adding these records, Namecheap has a great 24/7 live chat support team. Just tell them: 
                 <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
                   "I need to point my domain to an external host. Can you help me add an A record pointing to 76.76.21.21 and a CNAME record for 'www' pointing to cname.vercel-dns.com?"
                 </em>

@@ -20,7 +20,7 @@ export default function ChatBot() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'model', content: 'Hello! I am your Rizzo AI assistant. How can I help you today?' }
+    { role: 'model', content: 'Hello! I am your Rizzosai assistant. How can I help you today?' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -42,30 +42,32 @@ export default function ChatBot() {
     setIsLoading(true);
 
     try {
-      const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-      const model = "gemini-3.1-pro-preview";
-      
-      const chat = genAI.chats.create({
-        model: model,
-        config: {
-          systemInstruction: "You are Rizzo AI Assistant, a helpful and professional AI expert for Rizzo AI. Rizzo AI is an all-in-one platform for high-speed NVMe hosting and AI-powered content creation. You help users with questions about hosting, AI content generation, affiliate marketing (70% commission), and building niche sites. Be concise, friendly, and professional.",
-        },
+      const response = await fetch('/api/agent/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userMessage })
       });
-
-      // We send the history to the model
-      // Note: sendMessage only accepts the message parameter, do not use contents.
-      // But we can't easily pass history to sendMessage directly in a simple way without using the chat object properly.
-      // Actually, the chat object maintains history if we keep it in state, but for a simple stateless-like call:
       
-      const response = await chat.sendMessage({ message: userMessage });
-      const text = response.text;
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Server returned ${response.status}: ${errorText}`);
+      }
+      
+      const data = await response.json();
 
-      if (text) {
-        setMessages(prev => [...prev, { role: 'model', content: text }]);
+      if (data.text) {
+        setMessages(prev => [...prev, { role: 'model', content: data.text }]);
+      } else if (data.error) {
+        setMessages(prev => [...prev, { role: 'model', content: `Error: ${data.error}` }]);
+      } else if (data.functionCalls) {
+        // Handle function calls (e.g., list_files, read_file, edit_file)
+        // This is where the agentic loop would continue
+        setMessages(prev => [...prev, { role: 'model', content: `Agent requested function call: ${data.functionCalls[0].name}` }]);
       }
     } catch (error) {
       console.error('Chat Error:', error);
-      setMessages(prev => [...prev, { role: 'model', content: 'Sorry, I encountered an error. Please try again later.' }]);
+      const errorMessage = error instanceof Error ? error.message : 'Sorry, I encountered an error. Please try again later.';
+      setMessages(prev => [...prev, { role: 'model', content: `Chat Error: ${errorMessage}` }]);
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +98,7 @@ export default function ChatBot() {
                   <Bot className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold">Rizzo AI Assistant</h3>
+                  <h3 className="text-sm font-bold">Rizzosai Assistant</h3>
                   <div className="flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
                     <span className="text-[10px] text-zinc-400 uppercase font-bold tracking-wider">Online</span>
@@ -166,12 +168,15 @@ export default function ChatBot() {
                 {/* Input */}
                 <div className="p-4 bg-white border-t border-zinc-100">
                   <div className="relative">
+                    <label htmlFor="chat-input" className="sr-only">Ask Rizzosai anything</label>
                     <input
+                      id="chat-input"
+                      name="chat-input"
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                      placeholder="Ask Rizzo AI anything..."
+                      placeholder="Ask Rizzosai anything..."
                       className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:border-red-500 transition-colors"
                     />
                     <button

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy } from 'firebase/firestore';
-import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download } from 'lucide-react';
+import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
@@ -214,6 +214,14 @@ export default function MyWebsites() {
                   >
                     <Download className="w-4 h-4" /> Export
                   </button>
+                </div>
+                <div className="pt-2">
+                  <Link 
+                    to={`/dashboard/search-console/${auth.currentUser?.uid}/${site.id}`}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-zinc-50 text-zinc-900 text-sm font-bold rounded-lg hover:bg-zinc-100 transition-colors"
+                  >
+                    <Search className="w-4 h-4" /> Search Console
+                  </Link>
                 </div>
               </div>
             </div>

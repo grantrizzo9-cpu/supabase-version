@@ -26,7 +26,7 @@ export default function Affiliates() {
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to={homeLink} className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-            Rizzo AI
+            Rizzosai
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
             <Link to={homeLink} className="hover:text-zinc-900 transition-colors">Home</Link>
@@ -53,7 +53,7 @@ export default function Affiliates() {
             transition={{ duration: 0.6 }}
           >
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 leading-[1.1]">
-              Partner with <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Rizzos Ai</span>
+              Partner with <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Rizzosai</span>
             </h1>
             <p className="text-xl text-zinc-600 mb-12 max-w-2xl mx-auto leading-relaxed">
               Join our affiliate program for free and earn industry-leading commissions by promoting a product your audience will love.

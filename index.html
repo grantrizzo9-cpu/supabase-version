@@ -3,10 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rizzo AI | Affiliate Marketing Empire</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Rizzosai | Affiliate Marketing Empire</title>
   </head>
   <body>
+    <script>
+      // Self-healing script for stale caches
+      (function() {
+        console.log('index.html: Diagnostic check starting...');
+        
+        // Detect if we are stuck on a stale version
+        const lastReset = localStorage.getItem('app_reset_timestamp');
+        const now = Date.now();
+        
+        // If we haven't reset in the last 10 seconds, and we hit an error, we might need a hard refresh
+        window.addEventListener('error', function(e) {
+          if (e.message && (e.message.includes('MIME type') || e.message.includes('Loading chunk'))) {
+            if (!lastReset || (now - parseInt(lastReset)) > 10000) {
+              console.warn('index.html: Stale cache detected. Attempting self-healing reset...');
+              localStorage.setItem('app_reset_timestamp', now.toString());
+              
+              // Clear caches if possible
+              if ('caches' in window) {
+                caches.keys().then(names => {
+                  for (let name of names) caches.delete(name);
+                });
+              }
+              
+              // Unregister service workers if any exist (common cause of MIME errors)
+              if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(registrations => {
+                  for (let registration of registrations) registration.unregister();
+                });
+              }
+
+              // Force a hard reload from the server
+              window.location.reload(true);
+            }
+          }
+        }, true);
+      })();
+    </script>
     <div id="root"></div>
+    <script>
+      console.log('index.html: HTML loaded, script executing...');
+      window.addEventListener('error', function(e) {
+        console.error('Global error caught in index.html:', e.error || e.message);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

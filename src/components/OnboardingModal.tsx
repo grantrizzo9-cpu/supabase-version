@@ -81,7 +81,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
 
   const steps = [
     {
-      title: "Welcome to Rizzo AI",
+      title: "Welcome to Rizzosai",
       desc: "The ultimate infrastructure for affiliate marketers. Let's get you set up for success.",
       icon: Zap,
       color: "text-red-600",

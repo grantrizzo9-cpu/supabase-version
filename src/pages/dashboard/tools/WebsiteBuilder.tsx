@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { generateWebsiteContent } from '../../../services/gemini';
 import { db, auth } from '../../../firebase';
-import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, limit } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, setDoc, limit } from 'firebase/firestore';
 import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WebsiteRenderer from '../../../components/WebsiteRenderer';
@@ -79,6 +79,30 @@ export default function WebsiteBuilder() {
     }
   }, []);
 
+  const testEmail = async () => {
+    console.log('Test Email button clicked');
+    try {
+      const response = await fetch('/api/test-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ to: auth.currentUser?.email }),
+      });
+      console.log('Response status:', response.status);
+      if (response.ok) {
+        alert('Test email sent successfully!');
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to send test email:', errorText);
+        alert('Failed to send test email: ' + errorText);
+      }
+    } catch (err) {
+      console.error('Error sending test email:', err);
+      alert('Error sending test email: ' + err);
+    }
+  };
+
   const toggleKeyword = (keyword: string) => {
     setSelectedKeywords(prev => 
       prev.includes(keyword) 
@@ -125,7 +149,7 @@ export default function WebsiteBuilder() {
     setError(null);
     setGeneratedContent(null);
     try {
-      const allKeywords = userPlan === 'diamond' 
+      const allKeywords = userPlan?.toLowerCase() === 'diamond' 
         ? [...selectedKeywords, ...customKeywords.split(',').map(k => k.trim()).filter(k => k)]
         : [];
       const finalPrompt = allKeywords.length > 0 
@@ -144,19 +168,40 @@ export default function WebsiteBuilder() {
         themeId: selectedThemeId,
         contentJson: content || '{}',
         status: 'Saved',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        sitemap: `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${domainName ? `https://${domainName}` : `${window.location.origin}/site/${auth.currentUser?.uid}/${selectedWebsite?.id || 'new'}`}</loc>
+    <lastmod>${new Date().toISOString()}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>`
       };
 
-      if (userPlan === 'diamond') {
+      if (userPlan?.toLowerCase() === 'diamond') {
         websiteData.keywords = allKeywords;
         websiteData.customKeywords = customKeywords || '';
         websiteData.googleMetaTag = googleMetaTag || '';
       }
 
+      let siteId = selectedWebsite?.id;
+
       if (selectedWebsite) {
         await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedWebsite.id), websiteData);
       } else {
-        await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
+        const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
+        siteId = docRef.id;
+      }
+
+      // Update Domain Mapping
+      if (domainName) {
+        await setDoc(doc(db, 'domain_mappings', domainName), {
+          userId: auth.currentUser.uid,
+          siteId: siteId,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
       }
 
       setGeneratedContent(content);
@@ -211,108 +256,140 @@ export default function WebsiteBuilder() {
           </div>
           <h2 className="text-3xl font-bold text-zinc-900">AI Website Builder</h2>
           <p className="text-zinc-500">Describe the website you want to build. Our AI will generate a complete, professional site tailored to your exact needs.</p>
+          <button onClick={testEmail} className="mt-2 px-4 py-2 bg-zinc-900 text-white text-sm rounded-lg hover:bg-zinc-700 transition-colors">Test SendGrid Email</button>
         </div>
 
-        <div className="space-y-8">
-          <div className="space-y-4">
-            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Customization</label>
-            <input
-              type="text"
-              placeholder="Website Title"
-              value={websiteTitle}
-              onChange={(e) => setWebsiteTitle(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-            />
-            <textarea
-              placeholder="Website Description"
-              value={websiteDescription}
-              onChange={(e) => setWebsiteDescription(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-              rows={3}
-            />
-            <select
-              value={selectedThemeId}
-              onChange={(e) => setSelectedThemeId(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-            >
-              {THEMES.map(theme => (
-                <option key={theme.id} value={theme.id}>{theme.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-4">
-            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Select Keywords</label>
-            <div className="flex flex-wrap gap-2">
-              {KEYWORDS.map(keyword => (
-                <button
-                  key={keyword}
-                  onClick={() => toggleKeyword(keyword)}
-                  className={cn(
-                    "px-4 py-2 rounded-full text-sm font-medium transition-all border",
-                    selectedKeywords.includes(keyword)
-                      ? "bg-red-500 text-white border-red-500 shadow-md shadow-red-500/20"
-                      : "bg-white text-zinc-600 border-zinc-200 hover:border-red-200 hover:bg-red-50"
-                  )}
+          <div className="space-y-8">
+            {/* Basic Section - Always Visible */}
+            <div className="p-8 bg-white border border-zinc-100 rounded-3xl shadow-sm space-y-6">
+              <h3 className="text-xl font-bold text-zinc-900">Basic Website Setup</h3>
+              <div className="space-y-4">
+                <label htmlFor="website-title" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Customization</label>
+                <input
+                  id="website-title"
+                  name="website-title"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Website Title"
+                  value={websiteTitle}
+                  onChange={(e) => setWebsiteTitle(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                />
+                <label htmlFor="website-description" className="sr-only">Website Description</label>
+                <textarea
+                  id="website-description"
+                  name="website-description"
+                  placeholder="Website Description"
+                  value={websiteDescription}
+                  onChange={(e) => setWebsiteDescription(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                  rows={3}
+                />
+                <label htmlFor="website-theme" className="sr-only">Website Theme</label>
+                <select
+                  id="website-theme"
+                  name="website-theme"
+                  value={selectedThemeId}
+                  onChange={(e) => setSelectedThemeId(e.target.value)}
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
                 >
-                  {keyword}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {userPlan === 'diamond' ? (
-            <>
-              <div className="space-y-4">
-                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Custom Keywords</label>
-                <input
-                  type="text"
-                  placeholder="Add your own keywords (comma separated)..."
-                  value={customKeywords}
-                  onChange={(e) => setCustomKeywords(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                />
+                  {THEMES.map(theme => (
+                    <option key={theme.id} value={theme.id}>{theme.name}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-4">
-                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Google Search Console Verification</label>
-                <input
-                  type="text"
-                  placeholder='e.g., <meta name="google-site-verification" content="..." />'
-                  value={googleMetaTag}
-                  onChange={(e) => setGoogleMetaTag(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                <label htmlFor="website-prompt" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Describe Your Website</label>
+                <textarea
+                  id="website-prompt"
+                  name="prompt"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="e.g., A professional website for a carpentry business in Seattle specializing in custom cabinets and furniture..."
+                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900 min-h-[120px] resize-y"
                 />
               </div>
-            </>
-          ) : (
-            <div className="bg-zinc-900 rounded-3xl p-8 text-white space-y-4">
-              <h3 className="text-xl font-bold">Unlock Diamond Features</h3>
-              <p className="text-zinc-400 text-sm">Upgrade to Diamond to access custom keywords and Google Search Console verification.</p>
-              <button 
-                onClick={() => window.location.href = '/dashboard/billing'}
-                className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all"
-              >
-                Upgrade to Diamond
-              </button>
             </div>
-          )}
 
-          <div className="space-y-4">
-            <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Describe Your Website</label>
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g., A professional website for a carpentry business in Seattle specializing in custom cabinets and furniture..."
-              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900 min-h-[120px] resize-y"
-            />
+            {/* Advanced Section - Pro/Diamond Only */}
+            {(userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond') ? (
+              <div className="p-8 bg-white border border-zinc-100 rounded-3xl shadow-sm space-y-6">
+                <h3 className="text-xl font-bold text-zinc-900">Advanced AI Features</h3>
+                <div className="space-y-4">
+                  <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Select Keywords</label>
+                  <div className="flex flex-wrap gap-2">
+                    {KEYWORDS.map(keyword => (
+                      <button
+                        key={keyword}
+                        onClick={() => toggleKeyword(keyword)}
+                        className={cn(
+                          "px-4 py-2 rounded-full text-sm font-medium transition-all border",
+                          selectedKeywords.includes(keyword)
+                            ? "bg-red-500 text-white border-red-500 shadow-md shadow-red-500/20"
+                            : "bg-white text-zinc-600 border-zinc-200 hover:border-red-200 hover:bg-red-50"
+                        )}
+                      >
+                        {keyword}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {userPlan?.toLowerCase() === 'diamond' && (
+                  <>
+                    <div className="space-y-4">
+                      <label htmlFor="custom-keywords" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Custom Keywords</label>
+                      <input
+                        id="custom-keywords"
+                        name="custom-keywords"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Add your own keywords (comma separated)..."
+                        value={customKeywords}
+                        onChange={(e) => setCustomKeywords(e.target.value)}
+                        className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                      />
+                    </div>
+
+                    <div className="space-y-4">
+                      <label htmlFor="google-meta-tag" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Google Search Console Verification</label>
+                      <input
+                        id="google-meta-tag"
+                        name="google-meta-tag"
+                        type="text"
+                        autoComplete="off"
+                        placeholder='e.g., <meta name="google-site-verification" content="..." />'
+                        value={googleMetaTag}
+                        onChange={(e) => setGoogleMetaTag(e.target.value)}
+                        className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="p-8 rounded-3xl bg-zinc-900 text-white space-y-4 opacity-70">
+                <h3 className="text-xl font-bold">Unlock Pro & Diamond Features</h3>
+                <p className="text-zinc-400 text-sm">Upgrade to Pro or Diamond to access advanced AI keyword selection, custom keywords, and Google Search Console verification.</p>
+                <Link 
+                  to="/pricing" 
+                  className="inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all"
+                >
+                  Upgrade Now
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Primary Link (Optional)</label>
+              <label htmlFor="primary-link" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Primary Link (Optional)</label>
               <input
-                type="text"
+                id="primary-link"
+                name="primary-link"
+                type="url"
+                autoComplete="url"
                 placeholder="https://your-booking-link.com"
                 value={affiliateLink}
                 onChange={(e) => setAffiliateLink(e.target.value)}
@@ -321,9 +398,12 @@ export default function WebsiteBuilder() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Name / Domain</label>
+              <label htmlFor="domain-name" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Name / Domain</label>
               <input
+                id="domain-name"
+                name="domain-name"
                 type="text"
+                autoComplete="off"
                 placeholder="Seattle Custom Carpentry"
                 value={domainName}
                 onChange={(e) => setDomainName(e.target.value)}
@@ -332,11 +412,13 @@ export default function WebsiteBuilder() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+              <label htmlFor="color-theme" className="text-sm font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
                 <Palette className="w-4 h-4" />
                 Color Theme
               </label>
               <select
+                id="color-theme"
+                name="color-theme"
                 value={selectedThemeId}
                 onChange={(e) => setSelectedThemeId(e.target.value)}
                 className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900 appearance-none"
@@ -386,9 +468,7 @@ export default function WebsiteBuilder() {
               </div>
             </motion.div>
           )}
-        </div>
-      </section>
-
+          </section>
       {/* Generated Websites List */}
       <section className="space-y-8 pt-10 border-t border-zinc-100">
         <div className="flex items-center justify-between">

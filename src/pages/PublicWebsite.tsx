@@ -9,11 +9,13 @@ import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHand
 export default function PublicWebsite() {
   const { userId, siteId } = useParams<{ userId: string; siteId: string }>();
   const [websiteData, setWebsiteData] = useState<any>(null);
+  const [username, setUsername] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchWebsite = async () => {
+      console.log("PublicWebsite: fetchWebsite called with", { userId, siteId });
       if (!userId || !siteId) {
         setError("Invalid URL parameters.");
         setLoading(false);
@@ -23,16 +25,25 @@ export default function PublicWebsite() {
       const path = `users/${userId}/websites/${siteId}`;
       try {
         const docRef = doc(db, 'users', userId, 'websites', siteId);
+        console.log("PublicWebsite: fetching doc at", docRef.path);
         const docSnap = await getDoc(docRef);
+        
+        const userDocRef = doc(db, 'users', userId);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+          setUsername(userDocSnap.data().username || '');
+        }
 
         if (docSnap.exists()) {
           const data = docSnap.data();
+          console.log("PublicWebsite: website found", data);
           if (data.status !== 'Live') {
             setError("This website is not currently published.");
           } else {
             setWebsiteData(data);
           }
         } else {
+          console.log("PublicWebsite: website not found");
           setError("Website not found.");
         }
       } catch (err: any) {
@@ -86,6 +97,7 @@ export default function PublicWebsite() {
         websiteId={siteId}
         ownerId={userId}
         domainName={websiteData.domainName}
+        username={username}
       />
     </div>
   );

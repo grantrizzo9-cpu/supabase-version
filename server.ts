@@ -5,6 +5,56 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import admin from 'firebase-admin';
 import fs from 'fs';
+import crypto from 'crypto';
+import axios from 'axios';
+
+// ... existing imports ...
+
+// OpenSRS Helper Functions
+async function callOpenSRS(action: string, object: string, attributes: any) {
+  const username = process.env.OPENSRS_USERNAME;
+  const apiKey = process.env.OPENSRS_API_KEY;
+  const isLive = process.env.OPENSRS_ENVIRONMENT === 'live';
+  const host = isLive ? 'https://rr-n1-tor.opensrs.net:55443' : 'https://horizon.opensrs.net:55443';
+
+  if (!username || !apiKey) {
+    throw new Error('OpenSRS credentials missing');
+  }
+
+  const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
+<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
+<OPS_envelope>
+<header>
+    <version>0.9</version>
+</header>
+<body>
+<data_block>
+    <dt_assoc>
+        <item key="protocol">XCP</item>
+        <item key="action">${action}</item>
+        <item key="object">${object}</item>
+        <item key="attributes">
+         <dt_assoc>
+                ${Object.entries(attributes).map(([k, v]) => `<item key="${k}">${v}</item>`).join('\n')}
+         </dt_assoc>
+        </item>
+    </dt_assoc>
+</data_block>
+</body>
+</OPS_envelope>`;
+
+  const signature = crypto.createHash('md5').update(crypto.createHash('md5').update(xml + apiKey).digest('hex') + apiKey).digest('hex');
+
+  const response = await axios.post(host, xml, {
+    headers: {
+      'Content-Type': 'text/xml',
+      'X-Username': username,
+      'X-Signature': signature,
+    }
+  });
+
+  return response.data;
+}
 
 dotenv.config();
 
@@ -17,6 +67,7 @@ const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
 
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
+import { GoogleGenAI, FunctionDeclaration, Type } from "@google/genai";
 
 // Initialize Firebase Admin
 let db: any = null;
@@ -25,7 +76,14 @@ let serviceAccount: any = null;
 
 if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
   try {
-    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+    const key = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.trim();
+    if (key.startsWith('{')) {
+      serviceAccount = JSON.parse(key);
+    } else if (key.startsWith('AIza')) {
+      console.warn('FIREBASE_SERVICE_ACCOUNT_KEY appears to be an API Key, not a Service Account JSON. Admin features will be limited.');
+    } else {
+      console.warn('FIREBASE_SERVICE_ACCOUNT_KEY does not appear to be valid JSON. Admin features will be limited.');
+    }
   } catch (err) {
     console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err);
   }
@@ -66,7 +124,7 @@ if (db) {
   db.settings({ preferRest: true });
 }
 
-import nodemailer from 'nodemailer';
+import sgMail from '@sendgrid/mail';
 import { initializeApp as initializeClientApp } from 'firebase/app';
 import { 
   getFirestore as getClientFirestore, 
@@ -80,47 +138,377 @@ const clientDb = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreD
   ? getClientFirestore(clientApp, firebaseConfig.firestoreDatabaseId)
   : getClientFirestore(clientApp);
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.sendgrid.net',
-  port: 587,
-  auth: {
-    user: 'apikey',
-    pass: process.env.SENDGRID_API_KEY,
-  },
-});
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+}
 
 async function sendEmail(to: string, subject: string, html: string) {
   if (!process.env.SENDGRID_API_KEY) {
     console.log('SENDGRID_API_KEY not set, skipping email:', { to, subject });
     return;
   }
+  const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
+  console.log(`Attempting to send email from: ${fromAddress}`);
   try {
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM || 'noreply@rizzoai.com',
+    await sgMail.send({
+      from: fromAddress,
       to,
       subject,
       html,
     });
+    console.log('Email sent successfully');
   } catch (err) {
-    console.error('Error sending email:', err);
+    console.error(`Error sending email from ${fromAddress}:`, err);
+    throw err;
   }
 }
 
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+console.log('GEMINI_API_KEY defined:', !!process.env.GEMINI_API_KEY);
+
+// Agent Tools
+const listFilesTool: FunctionDeclaration = {
+  name: "list_files",
+  description: "List files in the project directory.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      directory: { type: Type.STRING, description: "The directory to list (e.g., './src')." }
+    },
+    required: ["directory"]
+  }
+};
+
+const readFileTool: FunctionDeclaration = {
+  name: "read_file",
+  description: "Read the content of a file.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      filePath: { type: Type.STRING, description: "The path to the file." }
+    },
+    required: ["filePath"]
+  }
+};
+
+const editFileTool: FunctionDeclaration = {
+  name: "edit_file",
+  description: "Edit a file.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      filePath: { type: Type.STRING, description: "The path to the file." },
+      targetContent: { type: Type.STRING, description: "The exact content to replace." },
+      replacementContent: { type: Type.STRING, description: "The new content." }
+    },
+    required: ["filePath", "targetContent", "replacementContent"]
+  }
+};
+
 async function startServer() {
   const app = express();
+  console.log('--- Server Startup Environment Check ---');
+  console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
+  console.log('PAYPAL_CLIENT_SECRET exists:', !!process.env.PAYPAL_CLIENT_SECRET);
+  console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
+  console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
   console.log(`Starting server on port ${PORT}...`);
 
+  // Log public IP for Namecheap whitelisting
+  try {
+    const response = await fetch('https://api.ipify.org');
+    const publicIp = await response.text();
+    console.log('--- YOUR PUBLIC IP IS: ---', publicIp);
+  } catch (err) {
+    console.error('Could not fetch public IP for Namecheap whitelisting');
+  }
+
+  const isProduction = process.env.NODE_ENV === 'production';
+  const distPath = path.join(process.cwd(), 'dist');
+  const distExists = fs.existsSync(distPath);
+
+  let vite: any;
+  if (!isProduction || !distExists) {
+    if (isProduction) {
+      console.warn('NODE_ENV is production but dist/ is missing. Falling back to Vite middleware mode.');
+      process.env.NODE_ENV = 'development';
+    }
+    
+    console.log('Starting Vite in middleware mode...');
+    vite = await createViteServer({
+      root: process.cwd(),
+      server: { 
+        middlewareMode: true,
+        hmr: false,
+        fs: {
+          allow: [process.cwd()]
+        }
+      },
+      appType: 'spa',
+    });
+    
+  }
+
   app.use(express.json());
+
+  // Agent Chat Endpoint
+  app.post('/api/agent/chat', async (req, res) => {
+    console.log('Received agent chat request:', req.body);
+    try {
+      const { message } = req.body;
+      if (!message) {
+        return res.status(400).json({ error: 'Message is required' });
+      }
+      
+      console.log('Calling Gemini API...');
+      const response = await ai.models.generateContent({
+        model: "gemini-3.1-pro-preview",
+        contents: message,
+      });
+      console.log('Gemini API response received.');
+
+      res.json({ text: response.text || '' });
+    } catch (error) {
+      console.error('Agent Chat Error:', error);
+      res.status(500).json({ error: 'Internal Server Error: ' + (error instanceof Error ? error.message : String(error)) });
+    }
+  });
+
+  app.use((req, res, next) => {
+    if (!req.path.startsWith('/src/')) {
+      console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+    }
+    
+    // Force HTTPS and trailing slash for the root
+    const host = req.get('host');
+    if (process.env.NODE_ENV === 'production') {
+      const isHttps = req.headers['x-forwarded-proto'] === 'https';
+      if (!isHttps) {
+        return res.redirect(301, `https://${host}${req.originalUrl}`);
+      }
+    }
+    next();
+  });
+
+  // File Management Routes
+  const PROJECTS_DIR = path.join(process.cwd(), 'user-projects');
+  if (!fs.existsSync(PROJECTS_DIR)) {
+    fs.mkdirSync(PROJECTS_DIR);
+  }
+
+  app.get('/api/files/list', (req, res) => {
+    const files = fs.readdirSync(PROJECTS_DIR);
+    res.json({ files });
+  });
+
+  app.get('/api/files/read', (req, res) => {
+    const { filePath } = req.query;
+    if (!filePath || typeof filePath !== 'string') return res.status(400).json({ error: 'Missing filePath' });
+    
+    // Security: Prevent directory traversal
+    const safePath = path.join(PROJECTS_DIR, path.normalize(filePath).replace(/^(\.\.(\/|\\|$))+/, ''));
+    if (!safePath.startsWith(PROJECTS_DIR)) return res.status(403).json({ error: 'Forbidden' });
+    
+    if (!fs.existsSync(safePath)) return res.status(404).json({ error: 'File not found' });
+    
+    const content = fs.readFileSync(safePath, 'utf8');
+    res.json({ content });
+  });
+
+  app.post('/api/files/write', (req, res) => {
+    const { filePath, content } = req.body;
+    if (!filePath || typeof filePath !== 'string' || content === undefined) return res.status(400).json({ error: 'Missing filePath or content' });
+    
+    // Security: Prevent directory traversal
+    const safePath = path.join(PROJECTS_DIR, path.normalize(filePath).replace(/^(\.\.(\/|\\|$))+/, ''));
+    if (!safePath.startsWith(PROJECTS_DIR)) return res.status(403).json({ error: 'Forbidden' });
+    
+    fs.writeFileSync(safePath, content, 'utf8');
+    res.json({ success: true });
+  });
+
+  // Sitemap Generation Endpoint
+  app.get('/sitemap/:userId/:websiteId/sitemap.xml', async (req, res) => {
+    const { userId, websiteId } = req.params;
+    if (!db) return res.status(500).json({ error: 'Database not initialized' });
+
+    try {
+      const websiteDoc = await db.collection('users').doc(userId).collection('websites').doc(websiteId).get();
+      if (!websiteDoc.exists) return res.status(404).send('Website not found');
+
+      const websiteData = websiteDoc.data();
+      const content = JSON.parse(websiteData.contentJson);
+      const domain = `${process.env.APP_URL}/site/${userId}/${websiteId}`;
+
+      let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      sitemap += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+      
+      const pages = ['', 'privacy', 'terms', 'disclaimer', 'contact', 'blog'];
+      pages.forEach(page => {
+        sitemap += `  <url>\n    <loc>${domain}${page ? '/' + page : ''}</loc>\n  </url>\n`;
+      });
+
+      if (content.blogs) {
+        content.blogs.forEach((blog: any) => {
+          sitemap += `  <url>\n    <loc>${domain}/blog/${blog.id}</loc>\n  </url>\n`;
+        });
+      }
+
+      sitemap += '</urlset>';
+
+      res.header('Content-Type', 'application/xml');
+      res.send(sitemap);
+    } catch (err) {
+      console.error('Sitemap generation error:', err);
+      res.status(500).send('Error generating sitemap');
+    }
+  });
 
   // Affiliate Redirects
   app.get('/go/aweber', (req, res) => {
     res.redirect('https://www.aweber.com/easy-email.htm?id=560462');
   });
 
+  // Dynamic Affiliate Link Cloaking
+  app.get('/r/:leadId', async (req, res) => {
+    try {
+      const { leadId } = req.params;
+      const leadDoc = await db.collection('leads').doc(leadId).get();
+      if (!leadDoc.exists) return res.status(404).send('Lead not found');
+      
+      const lead = leadDoc.data()!;
+      const referrer = lead.referrer;
+      
+      // Construct affiliate link (assuming a standard structure for now)
+      const affiliateLink = `${process.env.APP_URL}/affiliates/${referrer}`;
+      
+      res.redirect(affiliateLink);
+    } catch (err) {
+      console.error('Redirect error:', err);
+      res.status(500).send('Redirect error');
+    }
+  });
+
+  // Dynamic Downloadable Guide
+  app.get('/api/guides/download/:leadId', async (req, res) => {
+    try {
+      const { leadId } = req.params;
+      const leadDoc = await db.collection('leads').doc(leadId).get();
+      if (!leadDoc.exists) return res.status(404).send('Lead not found');
+      
+      const lead = leadDoc.data()!;
+      const referrer = lead.referrer;
+      const affiliateLink = `${process.env.APP_URL}/r/${leadId}`;
+      
+      const guideContent = `
+        YOUR PROFIT GUIDE
+        -----------------
+        Hi ${lead.name || 'there'},
+        
+        Thank you for joining! Here is your guide to profiting with our affiliate program.
+        
+        Your unique affiliate link: ${affiliateLink}
+        
+        Follow the steps in the guide to start earning!
+      `;
+      
+      res.setHeader('Content-Type', 'text/plain');
+      res.setHeader('Content-Disposition', `attachment; filename=profit-guide-${leadId}.txt`);
+      res.send(guideContent);
+    } catch (err) {
+      console.error('Guide download error:', err);
+      res.status(500).send('Guide download error');
+    }
+  });
+
+  // Domain Management Routes
+  app.post('/api/domains/purchase', async (req, res) => {
+    try {
+      const { domain } = req.body;
+      // In a real scenario, you'd validate payment here first
+      const result = await callOpenSRS('SW_REGISTER', 'DOMAIN', { domain });
+      res.json({ success: true, result });
+    } catch (err) {
+      console.error('Domain Purchase Error:', err);
+      res.status(500).json({ error: 'Failed to purchase domain' });
+    }
+  });
+
+  // Sitemap Route
+  app.get('/sitemap.xml', async (req, res) => {
+    const host = req.get('host');
+    
+    // Check if it's a custom domain
+    if (host && host !== process.env.APP_URL?.replace(/^https?:\/\//, '')) {
+      const mappingDoc = await db.collection('domain_mappings').doc(host).get();
+      if (mappingDoc.exists) {
+        const { userId, siteId } = mappingDoc.data()!;
+        const siteDoc = await db.collection('users').doc(userId).collection('websites').doc(siteId).get();
+        if (siteDoc.exists) {
+          const sitemap = siteDoc.data()?.sitemap;
+          if (sitemap) {
+            res.header('Content-Type', 'application/xml');
+            return res.send(sitemap);
+          }
+        }
+      }
+    }
+
+    // Default sitemap
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${process.env.APP_URL}/</loc>
+    <lastmod>${new Date().toISOString()}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${process.env.APP_URL}/pricing</loc>
+    <lastmod>${new Date().toISOString()}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>`;
+    res.header('Content-Type', 'application/xml');
+    res.send(sitemap);
+  });
+
+  app.get('/site/:userId/:siteId/sitemap.xml', async (req, res) => {
+    const { userId, siteId } = req.params;
+    if (!db) {
+      return res.status(500).send('Database not initialized');
+    }
+    const siteDoc = await db.collection('users').doc(userId).collection('websites').doc(siteId).get();
+    if (!siteDoc.exists) {
+      return res.status(404).send('Not found');
+    }
+    const sitemap = siteDoc.data()?.sitemap;
+    if (!sitemap) {
+      return res.status(404).send('Sitemap not found');
+    }
+    res.header('Content-Type', 'application/xml');
+    res.send(sitemap);
+  });
+
   // API Routes
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  app.post('/api/test-email', async (req, res) => {
+    try {
+      const { to } = req.body;
+      if (!to) {
+        return res.status(400).json({ error: 'Missing recipient email' });
+      }
+      await sendEmail(to, 'Test Email from RizzoSAI', '<p>This is a test email to verify your SendGrid integration.</p>');
+      res.json({ success: true, message: 'Test email sent successfully' });
+    } catch (err) {
+      console.error('Test Email Error:', err);
+      res.status(500).json({ error: 'Failed to send test email' });
+    }
   });
 
   // Email Notification Endpoint (Internal or triggered by webhooks/actions)
@@ -133,6 +521,85 @@ async function startServer() {
 
     await sendEmail(to, subject, html);
     res.json({ success: true });
+  });
+
+  // DNS Verification Endpoint
+  app.post('/api/dns/verify', async (req, res) => {
+    const { domain } = req.body;
+    if (!domain) return res.status(400).json({ error: 'Domain is required' });
+
+    try {
+      const dns = await import('dns/promises');
+      
+      // Check A record
+      const aRecords = await dns.resolve4(domain);
+      const aRecordValid = aRecords.includes('76.76.21.21');
+
+      // Check CNAME record
+      let cnameRecordValid = false;
+      try {
+        const cnameRecords = await dns.resolveCname(`www.${domain}`);
+        cnameRecordValid = cnameRecords.includes('cname.vercel-dns.com');
+      } catch (e) {
+        // CNAME might not exist or be different
+      }
+
+      res.json({
+        success: true,
+        aRecordValid,
+        cnameRecordValid,
+        message: (aRecordValid && cnameRecordValid) ? 'DNS settings are correct!' : 'DNS settings are not fully propagated yet.'
+      });
+    } catch (err) {
+      res.json({ success: false, message: 'DNS not yet propagated or incorrect.' });
+    }
+  });
+
+  // Get Public IP Endpoint
+  app.get('/api/get-my-ip', async (req, res) => {
+    try {
+      const response = await fetch('https://api.ipify.org');
+      const publicIp = await response.text();
+      res.json({ publicIp });
+    } catch (err) {
+      res.status(500).json({ error: 'Could not fetch public IP' });
+    }
+  });
+
+  // Namecheap API Proxy
+  app.post('/api/namecheap/proxy', async (req, res) => {
+    const { command, params } = req.body;
+    const apiKey = process.env.NAMECHEAP_API_KEY;
+    
+    // Using secrets from environment variables
+    const apiUser = process.env.NAMECHEAP_USERNAME; 
+    const clientIp = process.env.NAMECHEAP_IP; 
+    const isSandbox = process.env.NAMECHEAP_SANDBOX === 'true';
+    
+    if (!apiKey || !apiUser || !clientIp) {
+      return res.status(500).json({ error: 'Namecheap API credentials (KEY, USERNAME, IP) not set on server' });
+    }
+
+    const baseUrl = isSandbox 
+      ? 'https://api.sandbox.namecheap.com/xml.response'
+      : 'https://api.namecheap.com/xml.response';
+    const url = new URL(baseUrl);
+    
+    url.searchParams.append('ApiUser', apiUser);
+    url.searchParams.append('ApiKey', apiKey);
+    url.searchParams.append('Command', command);
+    url.searchParams.append('ClientIp', clientIp);
+    
+    Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
+
+    try {
+      const response = await fetch(url.toString());
+      const data = await response.text();
+      res.send(data);
+    } catch (err) {
+      console.error('Namecheap Proxy Error:', err);
+      res.status(500).json({ error: 'Failed to call Namecheap API' });
+    }
   });
 
   // Lead Subscription Endpoint
@@ -156,17 +623,27 @@ async function startServer() {
         }
       }
       
+      // Referral Logic: First 2 referrals go to admin
+      let referrerUid = null;
       if (referrer && db) {
         // Try to find the UID for the referrer username
         const usernameSnapshot = await db.collection('usernames').doc(referrer.toLowerCase()).get();
         if (usernameSnapshot.exists) {
-          ownerId = usernameSnapshot.data().uid;
+          referrerUid = usernameSnapshot.data().uid;
+          
+          const referralsSnapshot = await db.collection('leads')
+            .where('referrer', '==', referrer)
+            .get();
+          
+          if (referralsSnapshot.size >= 2) {
+            ownerId = referrerUid;
+          }
         }
       }
 
       // 1. Store lead in Firestore using Client SDK (uses API Key)
       console.log('Attempting to store lead in Firestore...');
-      await addDoc(clientCollection(clientDb, 'leads'), {
+      const leadRef = await addDoc(clientCollection(clientDb, 'leads'), {
         name,
         email,
         source: 'free_gift_guide',
@@ -174,18 +651,18 @@ async function startServer() {
         ownerId: ownerId,
         createdAt: serverTimestamp(),
       });
-      console.log('Lead stored successfully in Firestore.');
+      console.log('Lead stored successfully in Firestore. Lead ID:', leadRef.id);
 
       // 2. Send the "Free Gift" email
       const subject = 'Your Free Guide: Build a High-Traffic Niche Site';
       const html = `
-        <h1>Welcome to Rizzo AI, ${name || 'Friend'}!</h1>
+        <h1>Welcome to Rizzosai, ${name || 'Friend'}!</h1>
         <p>Thanks for requesting our guide: <strong>"The 5-Step Guide to Building a High-Traffic Niche Site"</strong>.</p>
-        <p>You can download your guide here: <a href="https://rizzoai.com/guides/niche-site-guide.pdf">Download Guide</a></p>
+        <p>You can download your guide here: <a href="${process.env.APP_URL}/api/guides/download/${leadRef.id}">Download Guide</a></p>
         <p>We're excited to help you build your online empire!</p>
         <br/>
         <p>Best regards,</p>
-        <p>The Rizzo AI Team</p>
+        <p>The Rizzosai Team</p>
       `;
 
       console.log('Attempting to send free gift email...');
@@ -204,47 +681,143 @@ async function startServer() {
     }
   });
 
-  // Admin Broadcast Endpoint
-  app.post('/api/admin/broadcast', async (req, res) => {
+  // Upgrade Plan Endpoint
+  app.post('/api/upgrade', async (req, res) => {
     if (!db) {
       return res.status(500).json({ error: 'Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.' });
     }
-    const { subject, html, secret } = req.body;
-    
-    // Basic security check
-    if (secret !== process.env.INTERNAL_SECRET && process.env.NODE_ENV === 'production') {
-      // In a real app, we'd check admin auth session
-    }
+    const { planName, userUid, referrer, cycle } = req.body;
+    if (!planName || !userUid) return res.status(400).json({ error: 'Missing required fields' });
 
     try {
-      const leadsSnapshot = await db.collection('leads').get();
-      const leads = leadsSnapshot.docs.map(doc => doc.data());
+      console.log('Processing upgrade for:', userUid, 'Plan:', planName, 'Cycle:', cycle, 'Referrer:', referrer);
+
+      // 1. Update user plan
+      await db.collection('users').doc(userUid).set({
+        plan: planName,
+        billingCycle: cycle || 'monthly',
+        isPaid: true
+      }, { merge: true });
       
-      console.log(`Starting broadcast to ${leads.length} leads...`);
+      // 2. Update affiliate profile plan
+      await db.collection('affiliateProfiles').doc(userUid).set({
+        plan: planName,
+        billingCycle: cycle || 'monthly'
+      }, { merge: true });
+
+      // 3. Handle commission logic
+      const plans = [
+        { name: 'Weekly', price: 9.99 },
+        { name: 'Starter', price: 49 },
+        { name: 'Pro', price: 99 },
+        { name: 'Diamond', price: 199 }
+      ];
       
-      const sendPromises = leads.map(lead => 
-        sendEmail(lead.email, subject, html.replace('{{name}}', lead.name || 'there'))
-      );
+      let normalizedPlanName = planName;
+      if (planName === 'Professional AI Website Builder') {
+        normalizedPlanName = 'Pro';
+      }
       
-      await Promise.all(sendPromises);
+      const plan = plans.find(p => p.name === normalizedPlanName);
+      let price = plan ? plan.price : 0;
+      if (cycle === 'weekly') {
+        price = price / 4;
+      }
       
-      res.json({ success: true, count: leads.length });
+      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+
+      // Handle commission for referrer
+      if (referrer) {
+        console.log('Referrer found:', referrer);
+        const usernameDoc = await db.collection('usernames').doc(referrer.toLowerCase()).get();
+        if (usernameDoc.exists) {
+          const referrerUid = usernameDoc.data().uid;
+          console.log('Referrer UID:', referrerUid);
+          const referrerProfileDoc = await db.collection('affiliateProfiles').doc(referrerUid).get();
+          
+          if (referrerProfileDoc.exists) {
+            const referrerProfile = referrerProfileDoc.data();
+            console.log('Referrer profile:', referrerProfile);
+            
+            if (referrerUid === adminUid) {
+              console.log('Admin is referrer, giving 100%');
+              // Admin gets 100%
+              await db.collection('affiliateProfiles').doc(adminUid).update({
+                totalEarningsAud: FieldValue.increment(price)
+              });
+            } else {
+              console.log('Referrer is not admin, splitting commission');
+              // Admin gets 30%
+              if (adminUid) {
+                console.log('Giving admin 30% cut');
+                await db.collection('affiliateProfiles').doc(adminUid).update({
+                  totalEarningsAud: FieldValue.increment(price * 0.30)
+                });
+              }
+
+              // Referrer gets commission (70% or 75% if > 10 referrals)
+              const referralCount = referrerProfile?.totalReferralsCount || 0;
+              console.log('Referral count:', referralCount);
+              const commissionRate = referralCount >= 10 ? 75 : 70;
+              const commission = price * (commissionRate / 100);
+              console.log('Referrer commission:', commission, 'Rate:', commissionRate);
+
+              await db.collection('affiliateProfiles').doc(referrerUid).update({
+                totalEarningsAud: FieldValue.increment(commission)
+              });
+
+              await db.collection('affiliateProfiles').doc(referrerUid).collection('referrals').doc(userUid).set({
+                status: 'Paid',
+                lastCommission: commission,
+                lastCommissionAt: new Date().toISOString()
+              }, { merge: true });
+              
+              // Increment totalReferralsCount
+              await db.collection('affiliateProfiles').doc(referrerUid).update({
+                totalReferralsCount: FieldValue.increment(1)
+              });
+            }
+          } else {
+            console.log('Referrer profile not found');
+          }
+        } else {
+          console.log('Referrer username not found');
+        }
+      } else if (adminUid) {
+        console.log('No referrer, giving admin 100%');
+        // No referrer, admin gets 100%
+        await db.collection('affiliateProfiles').doc(adminUid).update({
+          totalEarningsAud: FieldValue.increment(price)
+        });
+      }
+
+      res.json({ success: true });
     } catch (err: any) {
-      console.error('Broadcast error:', err);
-      res.status(500).json({ error: 'Failed to send broadcast' });
+      console.error('Upgrade error:', err);
+      res.status(500).json({ error: 'Failed to process upgrade', details: err.message });
     }
   });
 
   // Campaign Logic (10-Email Sequence)
   const CAMPAIGN_EMAILS = [
     {
-      day: 1,
-      subject: "The Secret to 0.5s Load Times ⚡",
-      content: (name: string) => `
-        <p>Hey ${name},</p>
-        <p>Yesterday you grabbed our guide. Today, I want to talk about the #1 ranking factor most people ignore: <strong>Speed.</strong></p>
-        <p>Google loves fast sites. At Rizzo AI, we use enterprise NVMe storage to ensure your site loads in a blink. This isn't just "tech talk"—it's the difference between Page 1 and Page 10.</p>
-        <p>Ready to see the speed? <a href="${process.env.APP_URL}/pricing">Check our hosting plans here.</a></p>
+      day: 0,
+      subject: "Welcome! Here is your guide to profiting with our affiliate program 💰",
+      content: (name: string, leadId: string) => `
+        <p>Hi ${name},</p>
+        <p>Welcome to Rizzosai! You've taken the first step toward building your online empire.</p>
+        <p><strong>Want to start profiting immediately?</strong></p>
+        <p>Our affiliate program is one of the easiest ways to start earning. You get a <strong>70% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
+        <p><strong>Here is your guide to profiting:</strong></p>
+        <ul>
+          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${process.env.APP_URL}/r/${leadId}">Your Cloaked Link</a></li>
+          <li><strong>Step 2:</strong> Share it on social media, your blog, or with friends who want to build websites.</li>
+          <li><strong>Step 3:</strong> When they sign up, you get paid 70% of their plan cost, every single month they stay!</li>
+        </ul>
+        <p><strong>Download your guide:</strong> <a href="${process.env.APP_URL}/api/guides/download/${leadId}">Download Guide</a></p>
+        <p>If you join any paid plan in the next 24 hours, I'll personally review your first niche site and give you feedback.</p>
+        <p>Just reply to this email once you've signed up!</p>
       `
     },
     {
@@ -272,7 +845,7 @@ async function startServer() {
       subject: "The 70% Partner Program (Your Passive Income) 💸",
       content: (name: string) => `
         <p>Hi ${name},</p>
-        <p>Did you know you can earn with Rizzo AI without even building a site?</p>
+        <p>Did you know you can earn with Rizzosai without even building a site?</p>
         <p>Our affiliate program pays a <strong>70% recurring commission</strong>. That means if you refer someone, you get paid every single month they stay with us.</p>
         <p><a href="${process.env.APP_URL}/affiliates">Join the Affiliate Program for free.</a></p>
       `
@@ -297,7 +870,7 @@ async function startServer() {
     },
     {
       day: 13,
-      subject: "Rizzo AI vs. The 'Big Guys' 🥊",
+      subject: "Rizzosai vs. The 'Big Guys' 🥊",
       content: (name: string) => `
         <p>Hey ${name},</p>
         <p>Why choose us over Bluehost or SiteGround? Because they just give you a server. We give you a <strong>Growth Engine</strong>. Integrated AI, better support, and higher commissions.</p>
@@ -308,7 +881,7 @@ async function startServer() {
       subject: "Is the technical stuff holding you back? 🛠️",
       content: (name: string) => `
         <p>Hi ${name},</p>
-        <p>DNS, SSL, NVMe... it sounds complicated. But with Rizzo AI, it's all automated. We handle the tech, you handle the Rizz.</p>
+        <p>DNS, SSL, NVMe... it sounds complicated. But with Rizzosai, it's all automated. We handle the tech, you handle the Rizz.</p>
       `
     },
     {
@@ -344,6 +917,10 @@ async function startServer() {
 
       for (const leadDoc of leadsSnapshot.docs) {
         const lead = leadDoc.data();
+        if (!lead.createdAt || typeof lead.createdAt.toDate !== 'function') {
+          console.warn(`Skipping lead ${leadDoc.id} due to missing or invalid createdAt.`);
+          continue;
+        }
         const createdAt = lead.createdAt.toDate();
         const daysSinceJoined = Math.floor((now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
         
@@ -354,7 +931,7 @@ async function startServer() {
           const emailDef = CAMPAIGN_EMAILS[i];
           if (daysSinceJoined >= emailDef.day && !sentEmails.includes(i)) {
             console.log(`Sending campaign email ${i} to ${lead.email}`);
-            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there'));
+            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id));
             
             // Mark as sent
             await leadDoc.ref.update({
@@ -368,8 +945,8 @@ async function startServer() {
     }
   }
 
-  // Run every 4 hours
-  setInterval(processCampaigns, 1000 * 60 * 60 * 4);
+  // Run every 24 hours
+  setInterval(processCampaigns, 1000 * 60 * 60 * 24);
   // Run once on startup after a short delay
   setTimeout(processCampaigns, 1000 * 10);
 
@@ -385,12 +962,121 @@ async function startServer() {
         // ... update user logic ...
 
         // Send payment success email
-        // await sendEmail(userEmail, 'Payment Successful - Rizzo AI', '<h1>Welcome!</h1><p>Your subscription is now active.</p>');
+        // await sendEmail(userEmail, 'Payment Successful - Rizzosai', '<h1>Welcome!</h1><p>Your subscription is now active.</p>');
       }
       res.status(200).send('OK');
     } catch (err) {
       console.error('Webhook error:', err);
       res.status(500).send('Webhook Error');
+    }
+  });
+
+  // Managed DNS Purchase Endpoint
+  app.post('/api/managed-dns/purchase', async (req, res) => {
+    if (!db) {
+      return res.status(500).json({ error: 'Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.' });
+    }
+    const { userUid, domain, practiceMode } = req.body;
+    if (!userUid || !domain) return res.status(400).json({ error: 'Missing required fields' });
+
+    try {
+      console.log(`Processing Managed DNS for: ${userUid}, Domain: ${domain}, PracticeMode: ${practiceMode}`);
+
+      if (practiceMode) {
+        console.log('--- PRACTICE MODE: Simulating DNS setup ---');
+        console.log('Simulating Firebase Hosting Site creation for:', domain);
+        console.log('Simulating DNS record retrieval...');
+        const mockRecords = [
+          { type: 'A', host: '@', value: '192.0.2.1' },
+          { type: 'TXT', host: '@', value: 'firebase=verification-code' }
+        ];
+        console.log('Simulating NameSilo API call for records:', mockRecords);
+        console.log('--- PRACTICE MODE: Simulation complete ---');
+        return res.json({ success: true, message: 'Practice DNS setup complete (Check logs)' });
+      }
+
+      // 1. Create Firebase Hosting Site
+      // Note: This requires the Firebase Hosting API to be enabled and the service account to have permissions.
+      // We will use the Firebase Admin SDK to interact with the Hosting API.
+      const projectId = firebaseConfig.projectId;
+      const hostingApiUrl = `https://firebasehosting.googleapis.com/v1beta1/projects/${projectId}/sites`;
+      
+      const token = await admin.credential.cert(serviceAccount).getAccessToken();
+      
+      const siteResponse = await fetch(hostingApiUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          siteId: domain.replace(/\./g, '-') // Site ID must be valid
+        })
+      });
+      
+      if (!siteResponse.ok) {
+        const errorData = await siteResponse.json();
+        throw new Error(`Failed to create site: ${errorData.error.message}`);
+      }
+      
+      const site = await siteResponse.json();
+      console.log('Site created:', site);
+      
+      // 2. Get DNS Records from Firebase
+      // Firebase Hosting automatically provides the required DNS records when you add a domain.
+      // We need to add the domain to the site first.
+      const domainApiUrl = `https://firebasehosting.googleapis.com/v1beta1/projects/${projectId}/sites/${site.name.split('/').pop()}/domains`;
+      
+      const domainResponse = await fetch(domainApiUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          domainName: domain
+        })
+      });
+      
+      if (!domainResponse.ok) {
+        const errorData = await domainResponse.json();
+        throw new Error(`Failed to add domain: ${errorData.error.message}`);
+      }
+      
+      const domainData = await domainResponse.json();
+      console.log('Domain added:', domainData);
+      
+      // The domainData will contain the required DNS records (A and TXT)
+      const requiredRecords = domainData.requiredDnsUpdates;
+      console.log('Required DNS records:', requiredRecords);
+      
+      // 3. Call Namecheap API to update DNS
+      const namecheapApiKey = process.env.NAMECHEAP_API_KEY;
+      const namecheapUsername = process.env.NAMECHEAP_USERNAME;
+      const namecheapIp = process.env.NAMECHEAP_IP;
+      const isSandbox = process.env.NAMECHEAP_SANDBOX === 'true';
+
+      if (!namecheapApiKey || !namecheapUsername || !namecheapIp) {
+        throw new Error('Namecheap API credentials not set');
+      }
+
+      console.log('--- Namecheap DNS Setup ---');
+      console.log('Domain:', domain);
+      console.log('Required DNS records:', requiredRecords);
+      console.log('Please add these records to your Namecheap DNS settings manually for now:');
+      for (const record of requiredRecords) {
+        console.log(`Type: ${record.type}, Host: ${record.host}, Value: ${record.value}`);
+      }
+      console.log('--- Namecheap DNS Setup Complete (Manual) ---');
+
+      res.json({ 
+        success: true, 
+        message: 'Managed DNS setup initiated. Please add the required DNS records to Namecheap manually.',
+        requiredRecords 
+      });
+    } catch (err: any) {
+      console.error('Managed DNS error:', err);
+      res.status(500).json({ error: 'Failed to process Managed DNS', details: err.message });
     }
   });
 
@@ -435,7 +1121,7 @@ async function startServer() {
       if (referrerEmail) {
         await sendEmail(
           referrerEmail, 
-          'New Referral Assigned! - Rizzo AI', 
+          'New Referral Assigned! - Rizzosai', 
           `<h1>Great news!</h1><p>A new user has been assigned to you via our silent referral system. Keep up the great work!</p>`
         );
       }
@@ -447,19 +1133,181 @@ async function startServer() {
     }
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+  // PayPal Integration
+  const PAYPAL_API = process.env.PAYPAL_ENVIRONMENT === 'sandbox' 
+    ? 'https://api-m.sandbox.paypal.com' 
+    : 'https://api-m.paypal.com';
+
+  async function getPayPalAccessToken() {
+    console.log('Getting PayPal access token...');
+    console.log('Using PayPal API:', PAYPAL_API);
+    console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
+    console.log('PAYPAL_CLIENT_SECRET exists:', !!process.env.PAYPAL_CLIENT_SECRET);
+    console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
+
+    const clientId = (process.env.PAYPAL_CLIENTID || process.env.PAYPAL_CLIENT_ID)?.trim();
+    const clientSecret = (process.env.PAYPAL_CLIENT_SECRET || process.env.PAYPAL_CLIENTSECRET)?.trim();
+
+    if (!clientId || !clientSecret) {
+      console.error('PayPal Credentials Missing: PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET is not set');
+      throw new Error('PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET is missing');
+    }
+    const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+    
+    console.log(`Requesting token from: ${PAYPAL_API}/v1/oauth2/token`);
+    console.log(`Auth header (first 10 chars): ${auth.substring(0, 10)}...`);
+    
+    const response = await fetch(`${PAYPAL_API}/v1/oauth2/token`, {
+      method: 'POST',
+      body: 'grant_type=client_credentials',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
     });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      console.error('PayPal Token API Error Details:', JSON.stringify(data));
+      throw new Error(`Failed to get PayPal access token: ${data.error_description || data.error || 'Unknown error'}`);
+    }
+    
+    console.log('PayPal access token response: Token received');
+    return data.access_token;
+  }
+
+  app.post('/api/paypal/create-order', async (req, res) => {
+    try {
+      const { planId, amount } = req.body;
+      const accessToken = await getPayPalAccessToken();
+      
+      const response = await fetch(`${PAYPAL_API}/v2/checkout/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          intent: 'CAPTURE',
+          purchase_units: [
+            {
+              amount: {
+                currency_code: 'USD',
+                value: amount,
+              },
+              description: `Rizzosai - ${planId} Plan`,
+            },
+          ],
+        }),
+      });
+
+      const order = await response.json();
+      console.log('PayPal Create Order Response:', JSON.stringify(order, null, 2));
+      
+      if (!response.ok) {
+        console.error('PayPal Create Order API Error:', order);
+        return res.status(response.status).json({ error: 'Failed to create PayPal order', details: order });
+      }
+
+      res.json(order);
+    } catch (err) {
+      console.error('PayPal Create Order Error:', err);
+      res.status(500).json({ error: 'Failed to create PayPal order' });
+    }
+  });
+
+  app.post('/api/paypal/capture-order', async (req, res) => {
+    try {
+      const { orderId } = req.body;
+      console.log('Capturing PayPal order:', orderId);
+      const accessToken = await getPayPalAccessToken();
+      console.log('Access token obtained for capture');
+
+      const response = await fetch(`${PAYPAL_API}/v2/checkout/orders/${orderId}/capture`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      const captureData = await response.json();
+      console.log('PayPal Capture Response:', JSON.stringify(captureData, null, 2));
+      res.json(captureData);
+    } catch (err) {
+      console.error('PayPal Capture Order Error:', err);
+      res.status(500).json({ error: 'Failed to capture PayPal order' });
+    }
+  });
+
+  app.get('/api/config/paypal', (req, res) => {
+    console.log('PayPal config requested');
+    const clientId = process.env.PAYPAL_CLIENTID || process.env.PAYPAL_CLIENT_ID;
+    if (!clientId) {
+      console.error('PayPal Client ID is not set in environment');
+      return res.status(500).json({ error: 'PayPal configuration missing' });
+    }
+    res.json({ clientId: clientId.trim() });
+  });
+
+  app.get('/api/*', (req, res) => {
+    console.log('API route not found:', req.path);
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  if (vite) {
     app.use(vite.middlewares);
+  }
+
+  // SPA Fallback / Static Files
+  if (vite) {
+    // In dev mode, we need to serve index.html through Vite's transform
+    app.get('*', async (req, res, next) => {
+      const url = req.originalUrl;
+      
+      // Skip API routes and files with extensions (Vite middleware should have caught those)
+      if (url.startsWith('/api/') || (url.includes('.') && !url.endsWith('.html'))) {
+        return next();
+      }
+
+      try {
+        let template = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+        template = await vite.transformIndexHtml(url, template);
+        
+        res.status(200).set({ 
+          'Content-Type': 'text/html',
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        }).end(template);
+      } catch (e: any) {
+        vite.ssrFixStacktrace(e);
+        next(e);
+      }
+    });
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    console.log('Serving static files from dist...');
+    app.use(express.static(distPath, {
+      maxAge: '1d',
+      immutable: true,
+      index: false
+    }));
+
     app.get('*', (req, res) => {
+      // If the request looks like a static asset (has an extension) but wasn't found by express.static
+      if (req.path.includes('.') && !req.path.endsWith('.html')) {
+        return res.status(404).send('Asset not found');
+      }
+
+      // For the main HTML file, we want to ensure it's never cached so users always get the latest JS bundle hashes
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);

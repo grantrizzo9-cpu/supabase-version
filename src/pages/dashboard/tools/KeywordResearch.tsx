@@ -32,9 +32,13 @@ export default function KeywordResearch() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row gap-4">
         <div className="flex-1 relative">
+          <label htmlFor="keyword-topic" className="sr-only">Keyword Topic</label>
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
           <input
+            id="keyword-topic"
+            name="topic"
             type="text"
+            autoComplete="off"
             placeholder="Enter a niche or topic..."
             value={topic}
             onChange={(e) => setTopic(e.target.value)}

@@ -13,9 +13,10 @@ function cn(...inputs: ClassValue[]) {
 export default function AdminDashboard() {
   const [users, setUsers] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
+  const [affiliates, setAffiliates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals'>('users');
   const [broadcastSubject, setBroadcastSubject] = useState('');
   const [broadcastHtml, setBroadcastHtml] = useState('');
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
@@ -26,15 +27,18 @@ export default function AdminDashboard() {
       try {
         const usersQuery = query(collection(db, 'users'));
         const leadsQuery = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
+        const affiliatesQuery = query(collection(db, 'affiliateProfiles'));
         
-        const [usersSnapshot, leadsSnapshot] = await Promise.all([
+        const [usersSnapshot, leadsSnapshot, affiliatesSnapshot] = await Promise.all([
           getDocs(usersQuery),
-          getDocs(leadsQuery)
+          getDocs(leadsQuery),
+          getDocs(affiliatesQuery)
         ]);
 
-        console.log(`AdminDashboard: Found ${usersSnapshot.docs.length} users and ${leadsSnapshot.docs.length} leads.`);
+        console.log(`AdminDashboard: Found ${usersSnapshot.docs.length} users, ${leadsSnapshot.docs.length} leads, and ${affiliatesSnapshot.docs.length} affiliates.`);
         setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         setLeads(leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setAffiliates(affiliatesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } catch (err) {
         console.error('Error fetching admin data:', err);
       } finally {
@@ -60,7 +64,7 @@ export default function AdminDashboard() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `rizzo_ai_leads_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    link.setAttribute('download', `rizzosai_leads_${format(new Date(), 'yyyy-MM-dd')}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -184,9 +188,27 @@ export default function AdminDashboard() {
         >
           Send Broadcast
         </button>
+        <button 
+          onClick={() => setActiveTab('commissions')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'commissions' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          Commissions
+        </button>
+        <button 
+          onClick={() => setActiveTab('allReferrals')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'allReferrals' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          All Referrals
+        </button>
       </div>
 
-      {activeTab !== 'broadcast' && (
+      {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -310,6 +332,78 @@ export default function AdminDashboard() {
             </table>
           </div>
         </div>
+      ) : activeTab === 'commissions' ? (
+        <div className="space-y-6">
+          {/* Admin Platform Earnings Card */}
+          {affiliates.find(a => users.find(u => u.id === a.id)?.email === 'rentapog@gmail.com') && (
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg">
+              <div className="text-blue-100 text-sm mb-2">Admin Platform Earnings (30% Cut)</div>
+              <div className="text-4xl font-bold">
+                ${(affiliates.find(a => users.find(u => u.id === a.id)?.email === 'rentapog@gmail.com')?.totalEarningsAud || 0).toFixed(2)}
+              </div>
+              <div className="text-sm text-blue-200 mt-2">Total earnings from platform commissions.</div>
+            </div>
+          )}
+
+          <div className="bg-white border border-zinc-100 rounded-3xl overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                    <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Affiliate</th>
+                    <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Referrals</th>
+                    <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Commission Rate</th>
+                    <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Total Earnings</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {affiliates.map((aff) => {
+                    const user = users.find(u => u.id === aff.id);
+                    return (
+                      <tr key={aff.id} className="hover:bg-zinc-50 transition-colors">
+                        <td className="py-5 px-6">
+                          <div className="font-medium text-zinc-900">{user?.username || 'Unknown'}</div>
+                          <div className="text-xs text-zinc-500">{user?.email || 'N/A'}</div>
+                        </td>
+                        <td className="py-5 px-6 text-sm text-zinc-500">{aff.totalReferralsCount || 0}</td>
+                        <td className="py-5 px-6 text-sm text-zinc-500">{aff.commissionRate || 70}%</td>
+                        <td className="py-5 px-6 text-right font-bold text-zinc-900">${(aff.totalEarningsAud || 0).toFixed(2)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : activeTab === 'allReferrals' ? (
+        <div className="bg-white border border-zinc-100 rounded-3xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">User</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Referrer</th>
+                  <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Joined At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {users.map((user) => (
+                  <tr key={user.id} className="hover:bg-zinc-50 transition-colors">
+                    <td className="py-5 px-6">
+                      <div className="font-medium text-zinc-900">{user.username}</div>
+                      <div className="text-xs text-zinc-500">{user.email}</div>
+                    </td>
+                    <td className="py-5 px-6 text-sm text-zinc-500">{user.referrer || 'None'}</td>
+                    <td className="py-5 px-6 text-sm text-zinc-500">
+                      {user.createdAt ? format(user.createdAt.toDate(), 'MMM d, yyyy') : 'N/A'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : (
         <div className="max-w-4xl mx-auto bg-white border border-zinc-100 rounded-[32px] p-10 shadow-sm">
           <div className="flex items-center gap-4 mb-8">
@@ -321,7 +415,6 @@ export default function AdminDashboard() {
               <p className="text-zinc-500">Send a message to all {leads.length} leads.</p>
             </div>
           </div>
-
           <form onSubmit={handleBroadcast} className="space-y-6">
             <div className="space-y-2">
               <label className="text-sm font-bold text-zinc-700">Subject Line</label>
@@ -330,7 +423,7 @@ export default function AdminDashboard() {
                 required
                 value={broadcastSubject}
                 onChange={(e) => setBroadcastSubject(e.target.value)}
-                placeholder="e.g. Big News from Rizzo AI!"
+                placeholder="e.g. Big News from Rizzosai!"
                 className="w-full bg-zinc-50 border border-zinc-100 rounded-xl p-4 focus:outline-none focus:border-red-500 transition-colors"
               />
             </div>
@@ -346,7 +439,6 @@ export default function AdminDashboard() {
               />
               <p className="text-xs text-zinc-400 italic">Use {"{{name}}"} to insert the subscriber's name.</p>
             </div>
-
             <button 
               type="submit"
               disabled={broadcastStatus === 'sending'}

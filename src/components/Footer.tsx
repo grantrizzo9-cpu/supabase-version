@@ -17,7 +17,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-12">
         <div className="col-span-2 md:col-span-1">
           <Link to={homeLink} className="text-xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-6 block">
-            Rizzo AI
+            Rizzosai
           </Link>
           <p className="text-zinc-500 text-sm">Built for the modern web.</p>
         </div>
@@ -48,10 +48,10 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto mt-20 pt-8 border-t border-zinc-100">
         <div className="text-center space-y-6">
           <p className="text-zinc-500 text-sm max-w-2xl mx-auto leading-relaxed">
-            Rizzo AI is a software-as-a-service (SaaS) platform providing infrastructure for affiliate marketers. We do not guarantee income or financial success. Results depend on individual effort, skill, and market conditions.
+            Rizzosai is a software-as-a-service (SaaS) platform providing infrastructure for affiliate marketers. We do not guarantee income or financial success. Results depend on individual effort, skill, and market conditions.
           </p>
           <p className="text-zinc-400 text-xs">
-            © 2026 rizzoai.com. All rights reserved.
+            © 2026 rizzosai.com. All rights reserved.
           </p>
         </div>
       </div>

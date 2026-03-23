@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
+import { Link } from 'react-router-dom';
 import { generateLegalContent } from '../utils/legalContent';
 import Markdown from 'react-markdown';
 import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download } from 'lucide-react';
@@ -83,6 +84,7 @@ export default function WebsiteRenderer({
   websiteId,
   ownerId,
   domainName = 'My Website',
+  username = '',
   isEditing = false,
   onUpdateContent,
   keywords = [],
@@ -94,6 +96,7 @@ export default function WebsiteRenderer({
   websiteId?: string,
   ownerId?: string,
   domainName?: string,
+  username?: string,
   isEditing?: boolean,
   onUpdateContent?: (newContentJson: string) => void,
   keywords?: string[],
@@ -156,7 +159,7 @@ export default function WebsiteRenderer({
 
     setSubmitting(true);
     try {
-      await addDoc(collection(db, 'leads'), {
+      const leadRef = await addDoc(collection(db, 'leads'), {
         email,
         name,
         websiteId: websiteId || 'preview',
@@ -170,7 +173,9 @@ export default function WebsiteRenderer({
       setName('');
 
       // Generate and download guide
-      // For generated websites, we use the affiliateLink provided in the props
+      const dynamicAffiliateLink = `${window.location.origin}/r/${leadRef.id}`;
+      const dynamicGuideLink = `${window.location.origin}/api/guides/download/${leadRef.id}`;
+      
       const guideContent = `
 ==========================================================
    YOUR EXCLUSIVE GUIDE & RESOURCES
@@ -189,7 +194,7 @@ the best resources to help you hit the ground running.
 If you're looking for the best tool to help you 
 succeed, we highly recommend checking out our 
 primary partner:
-${affiliateLink}
+${dynamicAffiliateLink}
 
 3. STAY CONNECTED
 We'll be sending more tips and tricks to your inbox 
@@ -203,9 +208,9 @@ The ${domainName} Team
       saveAs(blob, `${domainName.replace(/\s+/g, '_')}_Guide.txt`);
 
       // Automatically redirect to the affiliate link (the "guide") after 5 seconds
-      if (affiliateLink && affiliateLink !== '#' && !isEditing) {
+      if (!isEditing) {
         setTimeout(() => {
-          window.location.href = affiliateLink;
+          window.location.href = dynamicAffiliateLink;
         }, 5000);
       }
     } catch (err) {
@@ -316,7 +321,7 @@ The ${domainName} Team
             </div>
 
             <div className="prose prose-lg max-w-none text-zinc-600">
-              <Markdown>{blog.content.replace(/\[(AFFILIATE_LINK|PRIMARY_LINK)\]/g, affiliateLink)}</Markdown>
+              <Markdown>{blog.content.replace(/\[DYNAMIC_AFFILIATE_LINK\]/g, affiliateLink)}</Markdown>
             </div>
 
             <div className="pt-12 border-t border-zinc-100 flex flex-col items-center gap-12">
@@ -333,15 +338,13 @@ The ${domainName} Team
               <div className="bg-zinc-50 p-8 rounded-3xl text-center space-y-6 w-full">
                 <h3 className="text-2xl font-bold">Ready to take the next step?</h3>
                 <p className="text-zinc-500">Join thousands of others and get started today.</p>
-                <a 
-                  href={affiliateLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link 
+                  to={`/signup/${ownerId}/${websiteId}`}
                   className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20"
                   style={{ backgroundColor: theme.primary }}
                 >
                   Get Started
-                </a>
+                </Link>
               </div>
             </div>
           </article>
@@ -434,7 +437,7 @@ The ${domainName} Team
           <h3 className="text-2xl font-bold text-zinc-900">{block.title}</h3>
         </div>
         <div className="prose prose-zinc max-w-none text-zinc-600">
-          <Markdown>{(block.content || '').replace(/\[(AFFILIATE_LINK|PRIMARY_LINK)\]/g, affiliateLink)}</Markdown>
+          <Markdown>{(block.content || '').replace(/\[DYNAMIC_AFFILIATE_LINK\]/g, affiliateLink)}</Markdown>
         </div>
       </div>
     );
@@ -503,15 +506,14 @@ The ${domainName} Team
                     {data.hero.subheadline || 'Discover the best products in this niche.'}
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-                    <a 
-                      href={affiliateLink} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
+                    <Link 
+                      to={`/signup/${ownerId}/${websiteId}`}
+                      onClick={() => console.log("WebsiteRenderer: button clicked", { ownerId, websiteId })}
                       className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
                       style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
                     >
                       {data.hero.cta || 'Get Started Now'}
-                    </a>
+                    </Link>
                   </div>
                 </div>
               </section>
@@ -901,7 +903,7 @@ The ${domainName} Team
           </div>
           <div className="space-y-4">
             <p className="text-sm max-w-2xl mx-auto leading-relaxed">
-              &copy; {new Date().getFullYear()} {data.hero?.headline || domainName}. All rights reserved. 
+              &copy; {new Date().getFullYear()} {data.hero?.headline || domainName}. {username && `Created by ${username}.`} All rights reserved. 
             </p>
           </div>
         </div>

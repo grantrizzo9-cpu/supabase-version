@@ -18,6 +18,7 @@ export default function Referrals() {
   const [copied, setCopied] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncPlatform, setSyncPlatform] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [dbCheckResults, setDbCheckResults] = useState<any[]>([]);
   const [checkingDb, setCheckingDb] = useState(false);
@@ -106,10 +107,68 @@ export default function Referrals() {
     }
   };
 
+  const syncPlatformEarnings = async () => {
+    if (!isAdmin || !auth.currentUser?.uid) return;
+    setSyncPlatform(true);
+    setSyncMessage('Scanning for missing platform earnings (30% cut)...');
+    
+    try {
+      // Query all paid users where platform cut hasn't been processed
+      const usersQuery = query(collection(db, 'users'), where('isPaid', '==', true));
+      const usersSnapshot = await getDocs(usersQuery);
+      
+      let fixedCount = 0;
+      let earningsAdded = 0;
+
+      for (const userDoc of usersSnapshot.docs) {
+        const userData = userDoc.data();
+        if (userData.platformCutProcessed) continue;
+
+        const planName = userData.plan || 'Free';
+        let price = 0;
+        if (planName === 'Starter') price = 49;
+        else if (planName === 'Pro') price = 99;
+        else if (planName === 'Diamond') price = 199;
+
+        if (price > 0) {
+          const ownerCut = price * 0.30;
+          
+          // Update admin earnings
+          await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
+            totalEarningsAud: increment(ownerCut)
+          });
+          
+          // Mark as processed
+          await updateDoc(doc(db, 'users', userDoc.id), {
+            platformCutProcessed: true
+          });
+          
+          earningsAdded += ownerCut;
+          fixedCount++;
+        }
+      }
+      
+      if (fixedCount > 0) {
+        setSyncMessage(`Success! Added $${earningsAdded.toFixed(2)} in missing platform cuts from ${fixedCount} users.`);
+        // Refresh data
+        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+        setUserData(prev => ({ ...prev, ...affDoc.data() }));
+      } else {
+        setSyncMessage('All platform earnings are up to date.');
+      }
+    } catch (err: any) {
+      console.error('Platform sync error:', err);
+      setSyncMessage('Error during platform sync. Check console.');
+    } finally {
+      setSyncPlatform(false);
+      setTimeout(() => setSyncMessage(''), 5000);
+    }
+  };
+
   const syncReferrals = async () => {
     if (!auth.currentUser?.uid || !userData?.username) return;
     setSyncing(true);
-    setSyncMessage('Scanning for missing referrals...');
+    setSyncMessage('Scanning for missing referrals and earnings...');
     
     try {
       // Query users collection for anyone referred by this user
@@ -117,37 +176,103 @@ export default function Referrals() {
       const usersSnapshot = await getDocs(usersQuery);
       
       let fixedCount = 0;
+      let earningsAdded = 0;
+
       for (const userDoc of usersSnapshot.docs) {
         const referredUser = userDoc.data();
+        const referredUid = userDoc.id;
+        
         // Check if they are already in the referrals subcollection
-        const refDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals', userDoc.id));
+        const refDocRef = doc(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals', referredUid);
+        const refDoc = await getDoc(refDocRef);
+        
+        const isPaid = referredUser.isPaid === true;
+        const planName = referredUser.plan || 'Free';
         
         if (!refDoc.exists()) {
           // Add missing referral record
-          await setDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals', userDoc.id), {
-            referredUid: userDoc.id,
+          const status = isPaid ? 'Paid' : 'Active';
+          await setDoc(refDocRef, {
+            referredUid: referredUid,
             referredUsername: referredUser.username || 'unknown',
-            status: 'Active',
+            status: status,
             joinedAt: referredUser.createdAt || serverTimestamp()
           });
           
-          // Increment counts if not already counted (this is a bit tricky, but we'll assume they weren't)
+          // Increment counts
           await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
             activeReferralsCount: increment(1),
             totalReferralsCount: increment(1)
           });
+          
           fixedCount++;
+
+          // If they are paid, add commission
+          if (isPaid) {
+            const commissionRate = userData.commissionRate || 70;
+            let price = 0;
+            if (planName === 'Starter') price = 49;
+            else if (planName === 'Pro') price = 99;
+            else if (planName === 'Diamond') price = 199;
+            
+            if (price > 0) {
+              const commission = price * (commissionRate / 100);
+              await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
+                totalEarningsAud: increment(commission)
+              });
+              earningsAdded += commission;
+              
+              // Update status with commission info
+              await updateDoc(refDocRef, {
+                status: 'Paid',
+                lastCommission: commission,
+                lastCommissionAt: new Date().toISOString()
+              });
+            }
+          }
+        } else {
+          // Record exists, check if status needs update to 'Paid'
+          const refData = refDoc.data();
+          if (isPaid && refData.status !== 'Paid') {
+            const commissionRate = userData.commissionRate || 70;
+            let price = 0;
+            if (planName === 'Starter') price = 49;
+            else if (planName === 'Pro') price = 99;
+            else if (planName === 'Diamond') price = 199;
+
+            if (price > 0) {
+              const commission = price * (commissionRate / 100);
+              await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
+                totalEarningsAud: increment(commission)
+              });
+              earningsAdded += commission;
+
+              await updateDoc(refDocRef, {
+                status: 'Paid',
+                lastCommission: commission,
+                lastCommissionAt: new Date().toISOString()
+              });
+            }
+          }
         }
       }
       
-      if (fixedCount > 0) {
-        setSyncMessage(`Success! Found and added ${fixedCount} missing referrals.`);
-        // Refresh referrals list
+      if (fixedCount > 0 || earningsAdded > 0) {
+        let msg = 'Success! ';
+        if (fixedCount > 0) msg += `Found ${fixedCount} missing referrals. `;
+        if (earningsAdded > 0) msg += `Added $${earningsAdded.toFixed(2)} in missing commissions.`;
+        setSyncMessage(msg);
+        
+        // Refresh data
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+        setUserData({ ...userDoc.data(), ...affDoc.data() });
+
         const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
         const snapshot = await getDocs(referralsQuery);
         setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } else {
-        setSyncMessage('No missing referrals found.');
+        setSyncMessage('No missing referrals or earnings found.');
       }
     } catch (err: any) {
       console.error('Sync error:', err);
@@ -165,6 +290,14 @@ export default function Referrals() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const referralCount = referrals.length;
+  const commissionRate = referralCount >= 10 ? 75 : 70;
+
+  // Admin specific earnings calculation
+  const adminPlatformEarnings = userData?.totalEarningsAud || 0; // This needs to be the 30% cut
+  const adminReferralEarnings = 0; // This needs to be the 70% cut from their own referrals
+  const totalEarnings = adminPlatformEarnings + adminReferralEarnings;
+
   if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
 
   return (
@@ -181,14 +314,22 @@ export default function Referrals() {
               <span className="text-sm font-bold text-zinc-900">{userData.referrer}</span>
             </div>
           )}
+          <button
+            onClick={syncReferrals}
+            disabled={syncing}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold border border-blue-100 hover:bg-blue-100 transition-all disabled:opacity-50"
+          >
+            <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
+            {syncing ? 'Syncing...' : 'Sync Missing Referrals'}
+          </button>
           {isAdmin && (
             <button
-              onClick={syncReferrals}
-              disabled={syncing}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold border border-blue-100 hover:bg-blue-100 transition-all disabled:opacity-50"
+              onClick={syncPlatformEarnings}
+              disabled={syncPlatform}
+              className="flex items-center gap-2 px-4 py-2 bg-purple-50 text-purple-600 rounded-xl text-sm font-bold border border-purple-100 hover:bg-purple-100 transition-all disabled:opacity-50"
             >
-              <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
-              {syncing ? 'Syncing...' : 'Sync Missing Referrals'}
+              <RefreshCw className={cn("w-4 h-4", syncPlatform && "animate-spin")} />
+              {syncPlatform ? 'Syncing Platform...' : 'Sync Platform Earnings (30%)'}
             </button>
           )}
         </div>
@@ -205,35 +346,40 @@ export default function Referrals() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-2xl bg-red-50 text-red-600">
-              <TrendingUp className="w-6 h-6" />
+      {isAdmin ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Platform Earnings (30%)</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">${adminPlatformEarnings.toFixed(2)}</div>
+          </div>
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Referral Earnings (70%)</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">${adminReferralEarnings.toFixed(2)}</div>
+          </div>
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Total Earnings (Whole Lot)</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">${totalEarnings.toFixed(2)}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Referral Earnings</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">${userData?.totalEarningsAud || 0}</div>
+          </div>
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Active Referrals</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">{referralCount}</div>
+          </div>
+          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+            <div className="text-zinc-400 text-sm mb-2">Commission Rate</div>
+            <div className="text-2xl font-bold mb-1 text-zinc-900">{commissionRate}%</div>
+            <div className="text-xs text-zinc-400">
+              {referralCount < 10 ? `${10 - referralCount} more for 75%` : 'You have reached 75%!'}
             </div>
           </div>
-          <div className="text-2xl font-bold mb-1 text-zinc-900">${userData?.totalEarningsAud || 0}</div>
-          <div className="text-sm text-zinc-500">Total Earnings (AUD)</div>
         </div>
-        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-2xl bg-blue-50 text-blue-600">
-              <Users className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold mb-1 text-zinc-900">{referrals.length}</div>
-          <div className="text-sm text-zinc-500">Active Referrals</div>
-        </div>
-        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-2xl bg-purple-50 text-purple-600">
-              <LinkIcon className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold mb-1 text-zinc-900">70%</div>
-          <div className="text-sm text-zinc-500">Commission Rate</div>
-        </div>
-      </div>
+      )}
 
       {/* Admin Database Checker */}
       {isAdmin && (

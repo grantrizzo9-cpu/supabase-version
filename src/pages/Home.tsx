@@ -59,11 +59,12 @@ export default function Home() {
       // Generate and download guide
       const guideContent = generateGuide(referrer);
       const blob = new Blob([guideContent], { type: 'text/plain;charset=utf-8' });
-      saveAs(blob, 'RizzoAI_Affiliate_Blueprint.txt');
+      saveAs(blob, 'Rizzosai_Affiliate_Blueprint.txt');
 
       setStatus('success');
       setEmail('');
     } catch (error) {
+      console.error('Lead capture error:', error);
       setStatus('error');
       setErrorMessage('Something went wrong. Please try again.');
     }
@@ -78,8 +79,8 @@ export default function Home() {
   };
 
   const faqs = FAQS.map(faq => ({
-    q: faq.q.replace(/\[DOMAIN\]/g, 'RizzoAI'),
-    a: faq.a.replace(/\[DOMAIN\]/g, 'RizzoAI')
+    q: faq.q.replace(/\[DOMAIN\]/g, 'Rizzosai'),
+    a: faq.a.replace(/\[DOMAIN\]/g, 'Rizzosai')
   }));
 
   return (
@@ -88,7 +89,7 @@ export default function Home() {
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to={homeLink} className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-            Rizzo AI
+            Rizzosai
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
             <Link to={pricingLink} className="hover:text-zinc-900 transition-colors">Pricing</Link>
@@ -250,6 +251,8 @@ export default function Home() {
               </div>
             ) : (
               <form 
+                id="guide-form"
+                name="guide-form"
                 className="space-y-4" 
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -257,7 +260,12 @@ export default function Home() {
                   const formData = new FormData(e.currentTarget);
                   const name = formData.get('name') as string;
                   const email = formData.get('email') as string;
-                  const referrer = localStorage.getItem('affiliateRef');
+                  let referrer = 'none';
+                  try {
+                    referrer = localStorage.getItem('affiliateRef') || 'none';
+                  } catch (e) {
+                    console.warn('LocalStorage access denied in form:', e);
+                  }
                   
                   try {
                     const res = await fetch('/api/leads/subscribe', {
@@ -291,10 +299,12 @@ export default function Home() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-sm font-bold mb-2">First Name</label>
+                  <label htmlFor="guide-name" className="block text-sm font-bold mb-2">First Name</label>
                   <input 
+                    id="guide-name"
                     name="name"
                     type="text" 
+                    autoComplete="given-name"
                     placeholder="Your Name" 
                     required
                     disabled={status === 'loading'}
@@ -302,10 +312,12 @@ export default function Home() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold mb-2">Email Address</label>
+                  <label htmlFor="guide-email" className="block text-sm font-bold mb-2">Email Address</label>
                   <input 
+                    id="guide-email"
                     name="email"
                     type="email" 
+                    autoComplete="email"
                     placeholder="you@example.com" 
                     required
                     disabled={status === 'loading'}
@@ -500,15 +512,24 @@ export default function Home() {
           </div>
           <h2 className="text-4xl md:text-5xl font-bold mb-6">Get the Ultimate AI Affiliate Blueprint</h2>
           <p className="text-zinc-600 text-lg mb-12 max-w-2xl mx-auto">
-            Enter your email below to instantly download our exclusive guide on how to build a 6-figure affiliate business using AI and RizzoAI's high-performance infrastructure.
+            Enter your email below to instantly download our exclusive guide on how to build a 6-figure affiliate business using AI and Rizzosai's high-performance infrastructure.
           </p>
           
-          <form onSubmit={handleLeadCapture} className="max-w-md mx-auto">
+          <form 
+            id="lead-capture-form"
+            name="lead-capture-form"
+            onSubmit={handleLeadCapture} 
+            className="max-w-md mx-auto"
+          >
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 relative">
+                <label htmlFor="lead-email" className="sr-only">Email Address</label>
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
                 <input 
+                  id="lead-email"
+                  name="email"
                   type="email" 
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email" 

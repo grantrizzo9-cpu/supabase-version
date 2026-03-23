@@ -12,6 +12,8 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
+
   useEffect(() => {
     const fetchData = async () => {
       if (!auth.currentUser?.uid) return;
@@ -59,92 +61,131 @@ export default function Settings() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
         {/* Sidebar Nav */}
         <div className="space-y-2">
-          <button className="w-full flex items-center gap-3 px-4 py-3 bg-red-500/10 text-red-600 rounded-xl font-medium">
+          <button 
+            onClick={() => setActiveTab('profile')}
+            className={cn(
+              "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all",
+              activeTab === 'profile' ? "bg-red-500/10 text-red-600" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50"
+            )}
+          >
             <User className="w-5 h-5" /> Profile & Payouts
           </button>
-          <button className="w-full flex items-center gap-3 px-4 py-3 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 rounded-xl font-medium transition-all">
+          <button 
+            onClick={() => setActiveTab('security')}
+            className={cn(
+              "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all",
+              activeTab === 'security' ? "bg-red-500/10 text-red-600" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50"
+            )}
+          >
             <Shield className="w-5 h-5" /> Security
-          </button>
-          <button className="w-full flex items-center gap-3 px-4 py-3 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 rounded-xl font-medium transition-all">
-            <CreditCard className="w-5 h-5" /> Subscription
           </button>
         </div>
 
-        {/* Main Settings Form */}
+        {/* Main Settings Content */}
         <div className="md:col-span-2 space-y-8">
-          <form onSubmit={handleSave} className="space-y-8">
-            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Payout Information</h3>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">PayPal Email Address</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
-                  <input
-                    type="email"
-                    placeholder="your-paypal@email.com"
-                    value={paypalEmail}
-                    onChange={(e) => setPaypalEmail(e.target.value)}
-                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                    required
-                  />
-                </div>
-                <p className="text-xs text-zinc-400">Commissions are paid manually to this address on the 1st of every month.</p>
-              </div>
-            </div>
-
-            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Profile Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {activeTab === 'profile' && (
+            <form onSubmit={handleSave} className="space-y-8">
+              <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+                <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Payout Information</h3>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Username</label>
-                  <input
-                    type="text"
-                    value={userData?.username}
-                    disabled
-                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Email</label>
-                  <input
-                    type="text"
-                    value={userData?.email}
-                    disabled
-                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
-                  />
+                  <label htmlFor="paypal-email" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">PayPal Email Address</label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+                    <input
+                      id="paypal-email"
+                      name="paypal-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="your-paypal@email.com"
+                      value={paypalEmail}
+                      onChange={(e) => setPaypalEmail(e.target.value)}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                      required
+                    />
+                  </div>
+                  <p className="text-xs text-zinc-400">Commissions are paid manually to this address on the 1st of every month.</p>
                 </div>
               </div>
-              <div className="space-y-2 pt-4 border-t border-zinc-100">
-                <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Default Affiliate Link</label>
-                <input
-                  type="url"
-                  placeholder="https://your-affiliate-link.com/ref=123"
-                  value={defaultAffiliateLink}
-                  onChange={(e) => setDefaultAffiliateLink(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                />
-                <p className="text-xs text-zinc-400">This link will be automatically used when generating new websites.</p>
-              </div>
-            </div>
 
-            <div className="flex items-center justify-between">
-              {success && (
-                <div className="flex items-center gap-2 text-green-600 text-sm font-bold animate-in fade-in slide-in-from-left-2">
-                  <CheckCircle2 className="w-5 h-5" /> Settings Saved!
+              <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+                <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Profile Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label htmlFor="settings-username" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Username</label>
+                    <input
+                      id="settings-username"
+                      name="username"
+                      type="text"
+                      value={userData?.username}
+                      disabled
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="settings-email" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Email</label>
+                    <input
+                      id="settings-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={userData?.email}
+                      disabled
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 text-zinc-400 cursor-not-allowed"
+                    />
+                  </div>
                 </div>
-              )}
-              <button
-                type="submit"
-                disabled={saving}
-                className="ml-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 disabled:opacity-50"
+                <div className="space-y-2 pt-4 border-t border-zinc-100">
+                  <label htmlFor="default-affiliate-link" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Default Affiliate Link</label>
+                  <input
+                    id="default-affiliate-link"
+                    name="default-affiliate-link"
+                    type="url"
+                    autoComplete="url"
+                    placeholder="https://your-affiliate-link.com/ref=123"
+                    value={defaultAffiliateLink}
+                    onChange={(e) => setDefaultAffiliateLink(e.target.value)}
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                  />
+                  <p className="text-xs text-zinc-400">This link will be automatically used when generating new websites.</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                {success && (
+                  <div className="flex items-center gap-2 text-green-600 text-sm font-bold animate-in fade-in slide-in-from-left-2">
+                    <CheckCircle2 className="w-5 h-5" /> Settings Saved!
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="ml-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Save className="w-5 h-5" />
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {activeTab === 'security' && (
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Security Settings</h3>
+              <p className="text-zinc-500">Password management and two-factor authentication are handled via your Google account.</p>
+              <button 
+                onClick={() => window.open('https://myaccount.google.com/security', '_blank')}
+                className="px-6 py-3 bg-zinc-100 text-zinc-900 font-bold rounded-xl hover:bg-zinc-200 transition-all"
               >
-                <Save className="w-5 h-5" />
-                {saving ? 'Saving...' : 'Save Changes'}
+                Manage Google Security
               </button>
             </div>
-          </form>
+          )}
         </div>
       </div>
     </div>
   );
+}
+
+function cn(...inputs: any[]) {
+  return inputs.filter(Boolean).join(' ');
 }

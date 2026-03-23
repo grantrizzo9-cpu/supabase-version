@@ -45,8 +45,12 @@ export default function BlogGenerator() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row gap-4">
+        <label htmlFor="blog-topic" className="sr-only">Blog Topic</label>
         <input
+          id="blog-topic"
+          name="topic"
           type="text"
+          autoComplete="off"
           placeholder="Enter a topic (e.g., Best AI Tools for Marketers 2026)"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}

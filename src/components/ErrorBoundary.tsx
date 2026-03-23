@@ -53,12 +53,35 @@ export default class ErrorBoundary extends Component<Props, State> {
                 {errorDetails}
               </pre>
             )}
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
-            >
-              Reload Application
-            </button>
+            <div className="flex flex-col gap-3 pt-4">
+              <button
+                onClick={() => window.location.reload()}
+                className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all shadow-lg shadow-zinc-900/10"
+              >
+                Reload Application
+              </button>
+              <button
+                onClick={() => {
+                  try {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    // Clear cookies
+                    document.cookie.split(";").forEach((c) => {
+                      document.cookie = c
+                        .replace(/^ +/, "")
+                        .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+                    });
+                    window.location.href = window.location.origin;
+                  } catch (e) {
+                    console.error('Failed to clear storage:', e);
+                    window.location.reload();
+                  }
+                }}
+                className="w-full py-4 bg-white text-red-600 font-bold rounded-xl border border-red-100 hover:bg-red-50 transition-all"
+              >
+                Clear All Data & Reset
+              </button>
+            </div>
           </div>
         </div>
       );

@@ -1,8 +1,8 @@
 
 export function generateGuide(referrer: string | null) {
   const referrerLink = referrer 
-    ? `https://rizzoai.com/?ref=${referrer}` 
-    : `https://rizzoai.com/`;
+    ? `https://rizzosai.com/?ref=${referrer}` 
+    : `https://rizzosai.com/`;
 
   return `
 ==========================================================
@@ -20,13 +20,13 @@ performance to dominate your niche.
 In 2026, speed is everything. Google's algorithms 
 now prioritize user experience above all else. If 
 your site takes more than 1 second to load, you're 
-losing 50% of your potential traffic. RizzoAI's 
+losing 50% of your potential traffic. Rizzosai's 
 NVMe infrastructure ensures you're always in the 
 green.
 
 2. AI CONTENT VELOCITY
 The biggest bottleneck in affiliate marketing is 
-content creation. With RizzoAI's Content Studio, 
+content creation. With Rizzosai's Content Studio, 
 you can generate:
 - SEO-optimized blog posts in seconds.
 - High-converting ad copy.
@@ -42,14 +42,14 @@ special advantage:
 ${referrerLink}
 
 4. NEXT STEPS
-- Sign up for a RizzoAI account.
+- Sign up for a Rizzosai account.
 - Use the AI Website Builder to launch your first site.
 - Connect your domain and start generating content.
 
 The internet is moving fast. Don't get left behind.
 
 To your success,
-The RizzoAI Team
+The Rizzosai Team
 ==========================================================
 `;
 }

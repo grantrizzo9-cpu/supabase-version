@@ -40,7 +40,7 @@ export const keywordResearch = async (topic: string) => {
 
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: `Perform keyword research for the topic: ${topic}. Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated).`,
+    contents: `Perform keyword research for the topic: ${topic}. Focus on finding a mix of high-volume keywords and specific, long-tail keywords to help with ranking. Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated).`,
     config: {
       responseMimeType: "application/json",
       responseSchema: {
@@ -106,15 +106,15 @@ WORD COUNT REQUIREMENT: The total word count of the generated content (excluding
 STRUCTURE:
 1. "seo": title (max 60 chars), description (max 160 chars).
 2. "design": colors (primary, secondary, background, text - use hex codes), fonts (heading, body - choose from popular Google Fonts like Inter, Playfair Display, Space Grotesk, etc.).
-3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/{detailed_image_description}?width=1200&height=800&nologo=true).
+3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/{hero_image_description}?width=1200&height=800&nologo=true).
 4. "about": title, content (Detailed but concise, approx 200 words, explaining the business/service).
 5. "features": Array of 6 objects with title and description (Concise, punchy descriptions of services/features).
 6. "howItWorks": Array of 3 steps (title, description).
 7. "testimonials": Array of 3 objects with name, role, and quote.
-8. "blogs": Array of 6 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{detailed_image_description}?width=1200&height=800&nologo=true), category.
+8. "blogs": Array of 6 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{blog_post_topic}?width=1200&height=800&nologo=true), category.
 9. "cta": title, description, buttonText
 
-CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [PRIMARY_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format. This will be replaced by the user's primary call-to-action link.
+CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [DYNAMIC_AFFILIATE_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format. This will be replaced by the user's dynamic affiliate link.
 
 Return ONLY valid JSON.`,
     config: {
