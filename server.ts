@@ -523,35 +523,155 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  // Vercel Domain Management
+  app.post('/api/domains/add', async (req, res) => {
+    const { domain } = req.body;
+    const token = process.env.VERCEL_API_TOKEN;
+    const projectId = process.env.VERCEL_PROJECT_ID;
+
+    if (!token || !projectId) {
+      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
+    }
+
+    try {
+      // 1. Add domain to Vercel project
+      const addResponse = await axios.post(
+        `https://api.vercel.com/v9/projects/${projectId}/domains`,
+        { name: domain },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      // 2. Verify domain
+      const verifyResponse = await axios.post(
+        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}/verify`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      res.json({ success: true, add: addResponse.data, verify: verifyResponse.data });
+    } catch (err: any) {
+      console.error('Vercel Domain Add Error:', err.response?.data || err.message);
+      res.status(500).json({ 
+        error: 'Failed to add domain to Vercel', 
+        details: err.response?.data || err.message 
+      });
+    }
+  });
+
+  app.get('/api/domains/check/:domain', async (req, res) => {
+    const { domain } = req.params;
+    const token = process.env.VERCEL_API_TOKEN;
+    const projectId = process.env.VERCEL_PROJECT_ID;
+
+    if (!token || !projectId) {
+      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
+    }
+
+    try {
+      const response = await axios.get(
+        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      res.json(response.data);
+    } catch (err: any) {
+      console.error('Vercel Domain Check Error:', err.response?.data || err.message);
+      res.status(500).json({ 
+        error: 'Failed to check domain status on Vercel', 
+        details: err.response?.data || err.message 
+      });
+    }
+  });
+
+  app.delete('/api/domains/remove/:domain', async (req, res) => {
+    const { domain } = req.params;
+    const token = process.env.VERCEL_API_TOKEN;
+    const projectId = process.env.VERCEL_PROJECT_ID;
+
+    if (!token || !projectId) {
+      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
+    }
+
+    try {
+      const response = await axios.delete(
+        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      res.json({ success: true, data: response.data });
+    } catch (err: any) {
+      console.error('Vercel Domain Remove Error:', err.response?.data || err.message);
+      res.status(500).json({ 
+        error: 'Failed to remove domain from Vercel', 
+        details: err.response?.data || err.message 
+      });
+    }
+  });
+
   // DNS Verification Endpoint
   app.post('/api/dns/verify', async (req, res) => {
-    const { domain } = req.body;
+    let { domain } = req.body;
     if (!domain) return res.status(400).json({ error: 'Domain is required' });
+
+    // Normalize domain
+    domain = domain.toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split('/')[0];
 
     try {
       const dns = await import('dns/promises');
       
-      // Check A record
-      const aRecords = await dns.resolve4(domain);
-      const aRecordValid = aRecords.includes('76.76.21.21');
-
-      // Check CNAME record
-      let cnameRecordValid = false;
+      // Check A record on root domain
+      let aRecordValid = false;
+      let foundARecords: string[] = [];
       try {
-        const cnameRecords = await dns.resolveCname(`www.${domain}`);
-        cnameRecordValid = cnameRecords.includes('cname.vercel-dns.com');
+        foundARecords = await dns.resolve4(domain);
+        aRecordValid = foundARecords.includes('76.76.21.21');
       } catch (e) {
-        // CNAME might not exist or be different
+        console.warn(`A record check failed for ${domain}:`, e);
       }
+
+      // Check CNAME record on www subdomain
+      let cnameRecordValid = false;
+      let foundCnameRecords: string[] = [];
+      try {
+        foundCnameRecords = await dns.resolveCname(`www.${domain}`);
+        cnameRecordValid = foundCnameRecords.includes('cname.vercel-dns.com');
+      } catch (e) {
+        console.warn(`CNAME record check failed for www.${domain}:`, e);
+      }
+
+      console.log(`DNS Check for ${domain}: A=${aRecordValid} (${foundARecords}), CNAME=${cnameRecordValid} (${foundCnameRecords})`);
 
       res.json({
         success: true,
         aRecordValid,
         cnameRecordValid,
-        message: (aRecordValid && cnameRecordValid) ? 'DNS settings are correct!' : 'DNS settings are not fully propagated yet.'
+        foundARecords,
+        foundCnameRecords,
+        message: (aRecordValid || cnameRecordValid) 
+          ? 'DNS settings look good!' 
+          : 'DNS settings not found yet. Please ensure you have added the A record (76.76.21.21) or CNAME record.'
       });
     } catch (err) {
-      res.json({ success: false, message: 'DNS not yet propagated or incorrect.' });
+      console.error('DNS Verification Error:', err);
+      res.json({ success: false, message: 'DNS check failed. Please try again later.' });
     }
   });
 

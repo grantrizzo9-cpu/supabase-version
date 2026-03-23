@@ -30,6 +30,7 @@ import DomainManagement from './pages/dashboard/DomainManagement';
 import MarketingGuides from './pages/dashboard/MarketingGuides';
 import Referrals from './pages/dashboard/Referrals';
 import Settings from './pages/dashboard/Settings';
+import UsernameWebsite from './pages/UsernameWebsite';
 import SearchConsole from './pages/dashboard/SearchConsole';
 import Leads from './pages/dashboard/tools/Leads';
 import GettingStarted from './pages/dashboard/GettingStarted';
@@ -51,6 +52,8 @@ function GlobalTracker() {
   }, [searchParams]);
   return null;
 }
+
+import CustomDomainRouter from './components/CustomDomainRouter';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -80,8 +83,7 @@ export default function App() {
         } else if (currentUser) {
           console.log('App.tsx: User authenticated, fetching doc');
           setUser(currentUser);
-          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-          const adminStatus = userDoc.data()?.isAdmin || currentUser.email === 'rentapog@gmail.com';
+          const adminStatus = currentUser.email === 'rentapog@gmail.com';
           console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
           setIsAdmin(adminStatus);
         } else {
@@ -126,63 +128,66 @@ export default function App() {
   }
 
   return (
-    <Router>
-      <GlobalTracker />
-      <ScrollToTop />
-      <ChatBot />
-      <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<Home />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/blog" element={<Blog />} />
-            <Route path="/blog/:id" element={<BlogPostDetail />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/disclaimer" element={<Disclaimer />} />
-            <Route path="/affiliates" element={<Affiliates />} />
-            <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
-            <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
-            <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
-            <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
+    <CustomDomainRouter>
+      <Router>
+        <GlobalTracker />
+        <ScrollToTop />
+        <ChatBot />
+        <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<Home />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:id" element={<BlogPostDetail />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/disclaimer" element={<Disclaimer />} />
+              <Route path="/affiliates" element={<Affiliates />} />
+              <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
+              <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
+              <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
+              <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
 
-            {/* Protected Dashboard Routes */}
-            <Route
-              path="/dashboard"
-              element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
-            >
-              <Route index element={<MainDashboard />} />
-              <Route 
-                path="ai-studio/*" 
-                element={
-                  user ? (
-                    <AIStudio />
-                  ) : (
-                    <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
-                      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
-                    </div>
-                  )
-                } 
-              />
-              <Route path="my-websites" element={<MyWebsites />} />
-              <Route path="domains" element={<DomainManagement />} />
-              <Route path="guides" element={<MarketingGuides />} />
-              <Route path="referrals" element={<Referrals />} />
-              <Route path="leads" element={<Leads />} />
-              <Route path="settings" element={<Settings />} />
-              <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
-              <Route path="getting-started" element={<GettingStarted />} />
-            </Route>
+              {/* Protected Dashboard Routes */}
+              <Route
+                path="/dashboard"
+                element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
+              >
+                <Route index element={<MainDashboard />} />
+                <Route 
+                  path="ai-studio/*" 
+                  element={
+                    user ? (
+                      <AIStudio />
+                    ) : (
+                      <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
+                        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+                      </div>
+                    )
+                  } 
+                />
+                <Route path="my-websites" element={<MyWebsites />} />
+                <Route path="domains" element={<DomainManagement />} />
+                <Route path="guides" element={<MarketingGuides />} />
+                <Route path="referrals" element={<Referrals />} />
+                <Route path="leads" element={<Leads />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
+                <Route path="getting-started" element={<GettingStarted />} />
+              </Route>
 
-            {/* Admin Routes */}
-            <Route
-              path="/admin"
-              element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
-            >
-              <Route index element={<AdminDashboard />} />
-            </Route>
+              {/* Admin Routes */}
+              <Route
+                path="/admin"
+                element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
+              >
+                <Route index element={<AdminDashboard />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" />} />
-          </Routes>
-        </Router>
+              <Route path="/:username" element={<UsernameWebsite />} />
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
+          </Router>
+    </CustomDomainRouter>
   );
 }

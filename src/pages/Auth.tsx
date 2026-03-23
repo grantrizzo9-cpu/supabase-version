@@ -71,6 +71,18 @@ export default function Auth() {
         // Signup logic
         if (!username) throw new Error('Username is required');
         
+        const reservedUsernames = [
+          'pricing', 'blog', 'terms', 'privacy', 'disclaimer', 
+          'affiliates', 'auth', 'dashboard', 'admin', 'preview', 
+          'site', 'signup', 'api', 'settings', 'leads', 'referrals',
+          'guides', 'domains', 'ai-studio', 'projects', 'keywords',
+          'ads', 'video', 'website', 'email', 'image', 'speech', 'code'
+        ];
+
+        if (reservedUsernames.includes(username.toLowerCase())) {
+          throw new Error('This username is reserved. Please choose another one.');
+        }
+
         // Check if username exists
         const usernameDoc = await getDoc(doc(db, 'usernames', username.toLowerCase()));
         if (usernameDoc.exists()) throw new Error('Username already taken');

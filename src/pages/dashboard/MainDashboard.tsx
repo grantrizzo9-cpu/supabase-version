@@ -175,11 +175,11 @@ export default function MainDashboard() {
           </h3>
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="flex-1 w-full bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono truncate">
-              {window.location.origin}/?ref={userData?.username}
+              {window.location.origin}/{userData?.username}
             </div>
             <button 
               onClick={() => {
-                const link = `${window.location.origin}/?ref=${userData?.username}`;
+                const link = `${window.location.origin}/${userData?.username}`;
                 console.log('Attempting to copy:', link);
                 
                 if (navigator.clipboard && navigator.clipboard.writeText) {

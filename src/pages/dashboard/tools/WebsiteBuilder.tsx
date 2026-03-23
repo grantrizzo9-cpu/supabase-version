@@ -48,6 +48,7 @@ export default function WebsiteBuilder() {
   const [websites, setWebsites] = useState<any[]>([]);
   const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [username, setUsername] = useState<string>('');
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -55,6 +56,7 @@ export default function WebsiteBuilder() {
         const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
         if (userDoc.exists()) {
           const data = userDoc.data();
+          setUsername(data.username || '');
           if (data.defaultAffiliateLink) {
             setAffiliateLink(data.defaultAffiliateLink);
           }
@@ -567,12 +569,12 @@ export default function WebsiteBuilder() {
                       <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
                         <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
                         <a 
-                          href={`${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`}
+                          href={site.domainName ? `https://${site.domainName}` : (username ? `${window.location.origin}/${username}` : `${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-red-600 font-medium truncate block hover:underline"
                         >
-                          {window.location.origin}/site/{auth.currentUser?.uid}/{site.id}
+                          {site.domainName ? site.domainName : (username ? `${window.location.host}/${username}` : `${window.location.host}/site/${auth.currentUser?.uid}/${site.id}`)}
                         </a>
                       </div>
                     )}

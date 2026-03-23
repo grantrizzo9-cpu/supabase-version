@@ -1,24 +1,84 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 export default function DomainManagement() {
   const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('buy');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
+  const [domainToConnect, setDomainToConnect] = useState('karrotsai.com');
 
-  const handleVerify = async () => {
+  const handleVerify = async (force = false) => {
+    if (!domainToConnect) {
+      setVerificationResult('Please enter a domain name.');
+      return;
+    }
     setVerifying(true);
     setVerificationResult(null);
     try {
-      const response = await fetch('/api/dns/verify', {
+      // 1. Check DNS propagation (unless forced)
+      if (!force) {
+        const dnsResponse = await fetch('/api/dns/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domain: domainToConnect })
+        });
+        const dnsData = await dnsResponse.json();
+        
+        if (!dnsData.aRecordValid && !dnsData.cnameRecordValid) {
+          setVerificationResult(
+            `DNS not found yet. We checked ${domainToConnect} (A) and www.${domainToConnect} (CNAME). ` +
+            `Found A records: [${dnsData.foundARecords?.join(', ') || 'none'}]. ` +
+            `If you just updated them, try the "Force Connect" button below.`
+          );
+          setVerifying(false); // Stop here so they can see the force button
+          return;
+        }
+      }
+
+      // 2. Add to Vercel
+      const vercelResponse = await fetch('/api/domains/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: 'rizzosai.com' })
+        body: JSON.stringify({ domain: domainToConnect })
+      });
+      const vercelData = await vercelResponse.json();
+
+      if (vercelData.success) {
+        setVerificationResult('Success! Your domain is now connected and SSL is being provisioned.');
+      } else {
+        // Vercel errors are often nested in vercelData.details.error.message
+        const vError = vercelData.details?.error?.message || vercelData.details?.message || vercelData.error || 'Failed to add domain';
+        const vCode = vercelData.details?.error?.code || '';
+        
+        setVerificationResult(`Vercel Error: ${vError} ${vCode ? `(${vCode})` : ''}. Please check your Vercel API Token and Project ID in Settings.`);
+      }
+    } catch (err) {
+      setVerificationResult('Error connecting domain. Please check your settings.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!domainToConnect) {
+      setVerificationResult('Please enter a domain name to disconnect.');
+      return;
+    }
+    setVerifying(true);
+    setVerificationResult(null);
+    try {
+      const response = await fetch(`/api/domains/remove/${domainToConnect}`, {
+        method: 'DELETE',
       });
       const data = await response.json();
-      setVerificationResult(data.message);
+      if (data.success) {
+        setVerificationResult(`Success! ${domainToConnect} has been disconnected from your hosting.`);
+      } else {
+        const vError = data.details?.error?.message || data.details?.message || data.error || 'Failed to remove domain';
+        setVerificationResult(`Error: ${vError}. This domain might be connected to a different Vercel account.`);
+      }
     } catch (err) {
-      setVerificationResult('Error checking DNS settings.');
+      setVerificationResult('Error disconnecting domain. Please try again.');
     } finally {
       setVerifying(false);
     }
@@ -191,22 +251,73 @@ export default function DomainManagement() {
               {/* Step 3 */}
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">3</div>
-                <div className="space-y-3 pt-1">
-                  <h3 className="text-lg font-bold text-zinc-900">Wait for Propagation & Verify</h3>
+                <div className="space-y-4 pt-1 w-full">
+                  <h3 className="text-lg font-bold text-zinc-900">Enter Domain & Verify</h3>
                   <p className="text-zinc-600">
-                    Click "Save All Changes" in Namecheap. It can take anywhere from 15 minutes to a few hours for the internet to update and recognize your new domain. 
+                    Enter the domain you just configured and click verify. 
                   </p>
-                  <button
-                    onClick={handleVerify}
-                    disabled={verifying}
-                    className="px-6 py-2.5 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400"
-                  >
-                    {verifying ? 'Verifying...' : 'Verify DNS Settings'}
-                  </button>
+                  
+                  <div className="max-w-md space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-zinc-400 uppercase">Your Domain Name</label>
+                      <input 
+                        type="text"
+                        placeholder="example.com"
+                        value={domainToConnect}
+                        onChange={(e) => setDomainToConnect(e.target.value)}
+                        className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-3">
+                      <button
+                        onClick={() => handleVerify(false)}
+                        disabled={verifying}
+                        className="w-full px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2"
+                      >
+                        {verifying ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            Verifying...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-5 h-5" />
+                            Verify DNS Settings
+                          </>
+                        )}
+                      </button>
+
+                      {verificationResult && !verificationResult.includes('Success') && (
+                        <div className="flex flex-col gap-2">
+                          <button
+                            onClick={() => handleVerify(true)}
+                            disabled={verifying}
+                            className="w-full px-6 py-3 bg-white border border-zinc-200 text-zinc-600 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2"
+                          >
+                            <Rocket className="w-5 h-5" />
+                            Force Connect Anyway
+                          </button>
+                          
+                          <button
+                            onClick={handleDisconnect}
+                            disabled={verifying}
+                            className="w-full px-6 py-3 bg-red-50 border border-red-100 text-red-600 font-bold rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                            Disconnect Domain
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   {verificationResult && (
-                    <p className={`text-sm font-medium ${verificationResult.includes('correct') ? 'text-green-600' : 'text-red-600'}`}>
-                      {verificationResult}
-                    </p>
+                    <div className={`p-4 rounded-xl border ${verificationResult.includes('Success') ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'}`}>
+                      <p className="text-sm font-medium">
+                        {verificationResult}
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>

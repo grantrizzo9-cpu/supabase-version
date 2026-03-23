@@ -40,7 +40,7 @@ export default function Referrals() {
         const adminEmail = 'rentapog@gmail.com'.toLowerCase();
         const isSystemAdmin = userEmail === adminEmail;
         
-        setIsAdmin(data?.isAdmin || isSystemAdmin);
+        setIsAdmin(isSystemAdmin);
 
         const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
         const snapshot = await getDocs(referralsQuery);
@@ -284,7 +284,7 @@ export default function Referrals() {
   };
 
   const copyLink = () => {
-    const link = `${window.location.origin}/?ref=${userData?.username}`;
+    const link = `${window.location.origin}/${userData?.username}`;
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -439,7 +439,7 @@ export default function Referrals() {
         </div>
         <div className="flex flex-col md:flex-row items-center gap-4">
           <div className="flex-1 w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 text-zinc-600 font-mono text-sm truncate">
-            {window.location.origin}/?ref={userData?.username}
+            {window.location.origin}/{userData?.username}
           </div>
           <button
             onClick={copyLink}

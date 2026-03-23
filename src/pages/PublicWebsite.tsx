@@ -6,8 +6,10 @@ import WebsiteRenderer from '../components/WebsiteRenderer';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 
-export default function PublicWebsite() {
-  const { userId, siteId } = useParams<{ userId: string; siteId: string }>();
+export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUserId?: string; forcedSiteId?: string }) {
+  const params = useParams<{ userId: string; siteId: string }>();
+  const userId = forcedUserId || params.userId;
+  const siteId = forcedSiteId || params.siteId;
   const [websiteData, setWebsiteData] = useState<any>(null);
   const [username, setUsername] = useState<string>('');
   const [loading, setLoading] = useState(true);

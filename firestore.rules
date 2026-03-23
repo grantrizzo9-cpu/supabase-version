@@ -11,11 +11,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && (
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true) ||
-        request.auth.token.email == "rentapog@gmail.com"
-      );
+      return isAuthenticated() && request.auth.token.email == "rentapog@gmail.com";
     }
 
     // User profiles

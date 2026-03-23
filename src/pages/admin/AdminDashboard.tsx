@@ -97,10 +97,8 @@ export default function AdminDashboard() {
     }
   };
 
-  const toggleAdmin = async (userId: string, currentStatus: boolean) => {
-    await updateDoc(doc(db, 'users', userId), { isAdmin: !currentStatus });
-    setUsers(users.map(u => u.id === userId ? { ...u, isAdmin: !currentStatus } : u));
-  };
+  // Admin status is now strictly email-based (rentapog@gmail.com)
+  // No more manual admin toggling
 
   const filteredUsers = users.filter(u => 
     u.username?.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -265,16 +263,11 @@ export default function AdminDashboard() {
                     </td>
                     <td className="py-5 px-6 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button 
-                          onClick={() => toggleAdmin(user.id, user.isAdmin)}
-                          className={cn(
-                            "p-2 rounded-lg transition-colors",
-                            user.isAdmin ? "bg-purple-500/10 text-purple-600" : "bg-zinc-100 text-zinc-400 hover:text-zinc-900"
-                          )}
-                          title={user.isAdmin ? "Remove Admin" : "Make Admin"}
-                        >
-                          <Star className="w-4 h-4" fill={user.isAdmin ? "currentColor" : "none"} />
-                        </button>
+                        {user.email === 'rentapog@gmail.com' && (
+                          <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600" title="System Administrator">
+                            <Star className="w-4 h-4" fill="currentColor" />
+                          </div>
+                        )}
                         <button className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors">
                           <Trash2 className="w-4 h-4" />
                         </button>

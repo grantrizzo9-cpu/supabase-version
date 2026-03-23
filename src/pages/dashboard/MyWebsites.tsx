@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy } from 'firebase/firestore';
+import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy, getDoc } from 'firebase/firestore';
 import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -20,9 +20,18 @@ export default function MyWebsites() {
   const [domainInput, setDomainInput] = useState('');
   const [isSavingDomain, setIsSavingDomain] = useState(false);
   const [domainSuccess, setDomainSuccess] = useState(false);
+  const [username, setUsername] = useState<string>('');
 
   useEffect(() => {
     if (!auth.currentUser?.uid) return;
+
+    const fetchUsername = async () => {
+      const userDoc = await getDoc(doc(db, 'users', auth.currentUser!.uid));
+      if (userDoc.exists()) {
+        setUsername(userDoc.data().username || '');
+      }
+    };
+    fetchUsername();
 
     const q = query(
       collection(db, 'users', auth.currentUser.uid, 'websites'),
@@ -171,12 +180,12 @@ export default function MyWebsites() {
                   <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
                     <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
                     <a 
-                      href={`${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`}
+                      href={username ? `${window.location.origin}/${username}` : `${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-red-600 font-medium truncate block hover:underline"
                     >
-                      {window.location.origin}/site/{auth.currentUser?.uid}/{site.id}
+                      {window.location.host}/{username || `${auth.currentUser?.uid}/${site.id}`}
                     </a>
                   </div>
                 )}
