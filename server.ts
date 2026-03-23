@@ -90,7 +90,6 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
 } else {
   try {
     // Try to load from file if it exists
-    const fs = await import('fs');
     if (fs.existsSync(serviceAccountPath)) {
       const fileContent = fs.readFileSync(serviceAccountPath, 'utf8');
       serviceAccount = JSON.parse(fileContent);
