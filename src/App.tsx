@@ -154,7 +154,7 @@ export default function App() {
               {/* Protected Dashboard Routes */}
               <Route
                 path="/dashboard"
-                element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
+                element={user ? <DashboardLayout user={user} isAdmin={false} /> : <Navigate to="/auth" />}
               >
                 <Route index element={<MainDashboard />} />
                 <Route 

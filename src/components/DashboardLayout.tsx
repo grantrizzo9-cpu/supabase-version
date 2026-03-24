@@ -99,9 +99,9 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Settings', path: '/dashboard/settings', icon: Settings },
   ];
 
-  // if (isAdmin) {
-  //   navItems.push({ name: 'Admin Panel', path: '/admin871', icon: ShieldCheck });
-  // }
+  if (isAdmin) {
+    navItems.push({ name: 'Admin Panel', path: '/admin871', icon: ShieldCheck });
+  }
 
   return (
     <div className="flex h-screen bg-white text-zinc-900 overflow-hidden">

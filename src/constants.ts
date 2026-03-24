@@ -1,4 +1,4 @@
-export const BASE_URL = 'rizzosai.com';
+export const BASE_URL = 'rizzosai-342562463719.us-west1.run.app';
 
 export const PLAN_QUOTAS = {
   Free: {

@@ -162,7 +162,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 }
 
 async function startServer() {
-  const BASE_DOMAIN = 'rizzosai.com';
+  const BASE_DOMAIN = 'rizzosai-342562463719.us-west1.run.app';
   const app = express();
   console.log('--- Server Startup Environment Check ---');
   console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
