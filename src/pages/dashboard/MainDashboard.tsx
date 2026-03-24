@@ -7,6 +7,7 @@ import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, C
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
+import { BASE_URL } from '../../constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -204,11 +205,11 @@ export default function MainDashboard() {
           </h3>
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="flex-1 w-full bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono truncate">
-              {window.location.origin}/{userData?.username}
+              {BASE_URL}/{userData?.username}
             </div>
             <button 
               onClick={() => {
-                const link = `${window.location.origin}/${userData?.username}`;
+                const link = `https://${BASE_URL}/${userData?.username}`;
                 console.log('Attempting to copy:', link);
                 
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -355,11 +356,11 @@ export default function MainDashboard() {
           </p>
           <div className="flex items-center gap-4">
             <div className="flex-1 bg-zinc-50 border border-zinc-100 rounded-xl px-4 py-3 text-sm font-mono text-zinc-500 truncate">
-              {window.location.origin}/go/aweber
+              {BASE_URL}/go/aweber
             </div>
             <button 
               onClick={() => {
-                navigator.clipboard.writeText(`${window.location.origin}/go/aweber`);
+                navigator.clipboard.writeText(`https://${BASE_URL}/go/aweber`);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}

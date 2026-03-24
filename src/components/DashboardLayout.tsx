@@ -16,7 +16,8 @@ import {
   Menu,
   X,
   Home,
-  Rocket
+  Rocket,
+  Lock
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import { clsx, type ClassValue } from 'clsx';
@@ -84,13 +85,15 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     navigate('/');
   };
 
+  const isFree = userPlan === 'Free';
+
   const navItems = [
     { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles },
-    { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe },
-    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users },
-    { name: 'Domains', path: '/dashboard/domains', icon: Globe },
+    { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles, locked: isFree },
+    { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
+    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
+    { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree },
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen },
     { name: 'Referrals', path: '/dashboard/referrals', icon: Users },
     { name: 'Settings', path: '/dashboard/settings', icon: Settings },
@@ -119,9 +122,28 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
             Back to Home
           </Link>
           <div className="h-px bg-zinc-100 mx-4 mb-4" />
-          {navItems.map((item) => {
+          {navItems.map((item: any) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
+            
+            if (item.locked) {
+              return (
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl text-zinc-400 cursor-not-allowed group relative"
+                >
+                  <div className="flex items-center">
+                    <Icon className="w-5 h-5 mr-3 opacity-50" />
+                    {item.name}
+                  </div>
+                  <Lock className="w-4 h-4" />
+                  <div className="absolute left-full ml-2 px-2 py-1 bg-zinc-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none">
+                    Upgrade to unlock
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <Link
                 key={item.name}
@@ -173,9 +195,25 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
               Back to Home
             </Link>
             <div className="h-px bg-zinc-100 mx-4 mb-4" />
-            {navItems.map((item) => {
+            {navItems.map((item: any) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
+              
+              if (item.locked) {
+                return (
+                  <div
+                    key={item.name}
+                    className="flex items-center justify-between px-4 py-4 text-lg font-medium text-zinc-300 rounded-xl"
+                  >
+                    <div className="flex items-center">
+                      <Icon className="w-6 h-6 mr-4 opacity-50" />
+                      {item.name}
+                    </div>
+                    <Lock className="w-5 h-5" />
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={item.name}

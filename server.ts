@@ -162,6 +162,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 }
 
 async function startServer() {
+  const BASE_DOMAIN = 'rizzosai.com';
   const app = express();
   console.log('--- Server Startup Environment Check ---');
   console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
@@ -568,8 +569,12 @@ async function startServer() {
       let foundCnameRecords: string[] = [];
       try {
         foundCnameRecords = await dns.resolveCname(`www.${domain}`);
-        // CNAME should point to the firebaseapp.com domain
-        cnameRecordValid = foundCnameRecords.some(target => target.includes('firebaseapp.com') || target.includes('web.app'));
+        // CNAME should point to the firebaseapp.com domain or our main domain
+        cnameRecordValid = foundCnameRecords.some(target => 
+          target.includes('firebaseapp.com') || 
+          target.includes('web.app') || 
+          target.includes(BASE_DOMAIN)
+        );
       } catch (e) {
         console.warn(`CNAME record check failed for www.${domain}:`, e);
       }
@@ -583,7 +588,7 @@ async function startServer() {
         foundARecords,
         foundCnameRecords,
         recommendedARecords: FIREBASE_IPS,
-        recommendedCname: `${process.env.FIREBASE_PROJECT_ID || 'your-project'}.firebaseapp.com`,
+        recommendedCname: 'E8oackSzYpV2K5lKEw0t.firebaseapp.com',
         message: (aRecordValid || cnameRecordValid) 
           ? 'DNS settings look good!' 
           : 'DNS settings not found yet. Please ensure you have added the A records or CNAME record pointing to Firebase Hosting.'
@@ -655,7 +660,7 @@ async function startServer() {
         message: 'Domain connected successfully to Firebase Hosting.',
         instructions: {
           aRecords: ['199.36.158.100', '151.101.1.195'],
-          cname: `${process.env.FIREBASE_PROJECT_ID || 'your-project'}.firebaseapp.com`
+          cname: BASE_DOMAIN
         }
       });
     } catch (error) {

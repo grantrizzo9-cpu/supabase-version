@@ -9,6 +9,8 @@ import { twMerge } from 'tailwind-merge';
 import WebsiteRenderer from '../../components/WebsiteRenderer';
 import { exportWebsiteToZip } from '../../utils/exportWebsite';
 
+import { BASE_URL } from '../../constants';
+
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -180,12 +182,12 @@ export default function MyWebsites() {
                   <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
                     <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
                     <a 
-                      href={username ? `${window.location.origin}/${username}` : `${window.location.origin}/site/${auth.currentUser?.uid}/${site.id}`}
+                      href={username ? `https://${BASE_URL}/${username}` : `https://${BASE_URL}/site/${auth.currentUser?.uid}/${site.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-red-600 font-medium truncate block hover:underline"
                     >
-                      {window.location.host}/{username || `${auth.currentUser?.uid}/${site.id}`}
+                      {BASE_URL}/{username || `${auth.currentUser?.uid}/${site.id}`}
                     </a>
                   </div>
                 )}
@@ -285,31 +287,33 @@ export default function MyWebsites() {
                 </p>
                 
                 <div className="space-y-3">
-                  <div className="p-3 bg-white border border-zinc-200 rounded-xl">
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1 uppercase tracking-wider">
-                      <span>Type</span>
-                      <span>Name</span>
-                      <span>Value</span>
+                  {[
+                    { type: 'A', name: '@', value: '199.36.158.100' },
+                    { type: 'A', name: '@', value: '151.101.1.195' },
+                    { type: 'CNAME', name: 'www', value: 'E8oackSzYpV2K5lKEw0t.firebaseapp.com' },
+                    { type: 'MX', name: '@', value: 'smtp.google.com (Priority 1)' },
+                    { type: 'CNAME', name: '60947450', value: 'sendgrid.net.' },
+                    { type: 'CNAME', name: 'em8889', value: 'u60947450.wl201.sendgrid.net.' },
+                    { type: 'CNAME', name: 's1._domainkey', value: 's1.domainkey.u60947450.wl201.sendgrid.net.' },
+                    { type: 'CNAME', name: 's2._domainkey', value: 's2.domainkey.u60947450.wl201.sendgrid.net.' },
+                    { type: 'CNAME', name: 'url1660', value: 'sendgrid.net.' },
+                    { type: 'TXT', name: '@', value: 'hosting-site=gen-lang-client-0406469660' },
+                    { type: 'TXT', name: '@', value: 'google-site-verification=KItVU2TxnE5Vwc-PLE-9IwzSmc0OBh_5Q9dMLtIbQ6M' },
+                    { type: 'TXT', name: '_dmarc', value: 'v=DMARC1; p=none;' }
+                  ].map((record, i) => (
+                    <div key={i} className="p-3 bg-white border border-zinc-200 rounded-xl">
+                      <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1 uppercase tracking-wider">
+                        <span>Type</span>
+                        <span>Name</span>
+                        <span>Value</span>
+                      </div>
+                      <div className="flex justify-between text-sm font-mono text-zinc-900">
+                        <span className="text-red-600 font-bold">{record.type}</span>
+                        <span>{record.name}</span>
+                        <span className="select-all">{record.value}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between text-sm font-mono text-zinc-900">
-                      <span>A</span>
-                      <span>@</span>
-                      <span>151.101.1.195</span>
-                    </div>
-                  </div>
-                  
-                  <div className="p-3 bg-white border border-zinc-200 rounded-xl">
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1 uppercase tracking-wider">
-                      <span>Type</span>
-                      <span>Name</span>
-                      <span>Value</span>
-                    </div>
-                    <div className="flex justify-between text-sm font-mono text-zinc-900">
-                      <span>CNAME</span>
-                      <span>www</span>
-                      <span>{window.location.host}</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
                 
                 <p className="text-xs text-zinc-500">

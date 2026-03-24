@@ -59,12 +59,29 @@ export default function Pricing() {
   }, []);
 
   const planHierarchy: Record<string, number> = {
-    'Starter': 0,
-    'Pro': 1,
-    'Diamond': 2
+    'Free': 0,
+    'Starter': 1,
+    'Pro': 2,
+    'Diamond': 3
   };
 
   const plans = [
+    {
+      name: 'Free',
+      monthlyPrice: 0,
+      weeklyPrice: 0,
+      desc: 'Become an affiliate for free and start earning commissions.',
+      features: [
+        '70% Affiliate Commission',
+        'Referral Dashboard',
+        'Marketing Guides',
+        'No Tool Access',
+        'Standard Support'
+      ],
+      color: 'zinc',
+      cta: 'Current Plan',
+      isFree: true
+    },
     {
       name: 'Starter',
       monthlyPrice: 49,
@@ -245,7 +262,11 @@ export default function Pricing() {
                       ))}
                     </ul>
 
-                    {successPlan === plan.name ? (
+                    {plan.isFree ? (
+                      <div className="block w-full py-4 text-center font-bold rounded-xl bg-zinc-100 text-zinc-400">
+                        {userPlan === 'Free' ? 'Current Plan' : 'Included'}
+                      </div>
+                    ) : successPlan === plan.name ? (
                       <div className={cn(
                         "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
                         "bg-emerald-500 text-white"

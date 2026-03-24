@@ -1,8 +1,10 @@
+export const BASE_URL = 'rizzosai.com';
+
 export const PLAN_QUOTAS = {
   Free: {
     blogs: 0,
-    keywords: 5,
-    ads: 2,
+    keywords: 0,
+    ads: 0,
     videos: 0,
     websites: 0,
   },

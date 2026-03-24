@@ -4,6 +4,8 @@ import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } fro
 import { db } from '../../firebase';
 import { User } from 'firebase/auth';
 
+import { BASE_URL } from '../../constants';
+
 interface DomainManagementProps {
   user: User;
 }
@@ -312,7 +314,52 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                         <tr>
                           <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
                           <td className="px-6 py-4 text-zinc-900">www</td>
-                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{configStatus?.projectId || 'your-project'}.firebaseapp.com</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">E8oackSzYpV2K5lKEw0t.firebaseapp.com</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">MX</td>
+                          <td className="px-6 py-4 text-zinc-900">@</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">smtp.google.com (Priority 1)</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">60947450</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">sendgrid.net.</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">em8889</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">u60947450.wl201.sendgrid.net.</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">s1._domainkey</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">s1.domainkey.u60947450.wl201.sendgrid.net.</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">s2._domainkey</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">s2.domainkey.u60947450.wl201.sendgrid.net.</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
+                          <td className="px-6 py-4 text-zinc-900">url1660</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">sendgrid.net.</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">TXT</td>
+                          <td className="px-6 py-4 text-zinc-900">@</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">hosting-site=gen-lang-client-0406469660</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">TXT</td>
+                          <td className="px-6 py-4 text-zinc-900">@</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">google-site-verification=KItVU2TxnE5Vwc-PLE-9IwzSmc0OBh_5Q9dMLtIbQ6M</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">TXT</td>
+                          <td className="px-6 py-4 text-zinc-900">_dmarc</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">v=DMARC1; p=none;</td>
                         </tr>
                       </tbody>
                     </table>
@@ -434,7 +481,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               <p className="text-sm text-zinc-600 mt-1">
                 If you get stuck adding these records, Namecheap has a great 24/7 live chat support team. Just tell them: 
                 <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                  "I need to point my domain to an external host. Can you help me add two A records pointing to 199.36.158.100 and 151.101.1.195, and a CNAME record for 'www' pointing to {configStatus?.projectId || 'your-project'}.firebaseapp.com?"
+                  "I need to point my domain to an external host. Can you help me add two A records pointing to 199.36.158.100 and 151.101.1.195, and a CNAME record for 'www' pointing to {BASE_URL}?"
                 </em>
               </p>
             </div>
