@@ -1,17 +1,71 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { User } from 'firebase/auth';
 
-export default function DomainManagement() {
+interface DomainManagementProps {
+  user: User;
+}
+
+export default function DomainManagement({ user }: DomainManagementProps) {
   const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('buy');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
   const [domainToConnect, setDomainToConnect] = useState('karrotsai.com');
+  const [websites, setWebsites] = useState<any[]>([]);
+  const [selectedSiteId, setSelectedSiteId] = useState<string>('');
+  const [loadingWebsites, setLoadingWebsites] = useState(true);
+  const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
+
+  useEffect(() => {
+    const fetchWebsites = async () => {
+      if (!user) return;
+      try {
+        const websitesRef = collection(db, 'users', user.uid, 'websites');
+        const q = query(websitesRef, where('status', '==', 'Live'));
+        const querySnapshot = await getDocs(q);
+        const sites = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setWebsites(sites);
+        if (sites.length > 0) {
+          setSelectedSiteId(sites[0].id);
+        }
+      } catch (error) {
+        console.error('Error fetching websites:', error);
+      } finally {
+        setLoadingWebsites(false);
+      }
+    };
+
+    fetchWebsites();
+  }, [user]);
+
+  useEffect(() => {
+    const checkConfig = async () => {
+      try {
+        const res = await fetch('/api/domains/config-status');
+        const data = await res.json();
+        setConfigStatus(data);
+      } catch (err) {
+        console.error('Failed to check config status:', err);
+      }
+    };
+    checkConfig();
+  }, []);
 
   const handleVerify = async (force = false) => {
     if (!domainToConnect) {
       setVerificationResult('Please enter a domain name.');
       return;
     }
+    if (!selectedSiteId) {
+      setVerificationResult('Please select a website to connect.');
+      return;
+    }
+
     setVerifying(true);
     setVerificationResult(null);
     try {
@@ -35,25 +89,26 @@ export default function DomainManagement() {
         }
       }
 
-      // 2. Add to Vercel
-      const vercelResponse = await fetch('/api/domains/add', {
+      // 2. Add to Firebase Hosting
+      const response = await fetch('/api/domains/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: domainToConnect })
+        body: JSON.stringify({ 
+          domain: domainToConnect,
+          userId: user.uid,
+          siteId: selectedSiteId
+        })
       });
-      const vercelData = await vercelResponse.json();
+      const data = await response.json();
 
-      if (vercelData.success) {
-        setVerificationResult('Success! Your domain is now connected and SSL is being provisioned.');
+      if (data.success) {
+        setVerificationResult('Success! Your domain is now connected to our Firebase Hosting network. SSL will be provisioned automatically.');
       } else {
-        // Vercel errors are often nested in vercelData.details.error.message
-        const vError = vercelData.details?.error?.message || vercelData.details?.message || vercelData.error || 'Failed to add domain';
-        const vCode = vercelData.details?.error?.code || '';
-        
-        setVerificationResult(`Vercel Error: ${vError} ${vCode ? `(${vCode})` : ''}. Please check your Vercel API Token and Project ID in Settings.`);
+        setVerificationResult(`Error: ${data.error || 'Failed to connect domain'}. Please check your plan limits.`);
       }
     } catch (err) {
-      setVerificationResult('Error connecting domain. Please check your settings.');
+      console.error('Error connecting domain:', err);
+      setVerificationResult('Error connecting domain. Please check your network connection.');
     } finally {
       setVerifying(false);
     }
@@ -71,12 +126,11 @@ export default function DomainManagement() {
         method: 'DELETE',
       });
       const data = await response.json();
-      if (data.success) {
-        setVerificationResult(`Success! ${domainToConnect} has been disconnected from your hosting.`);
-      } else {
-        const vError = data.details?.error?.message || data.details?.message || data.error || 'Failed to remove domain';
-        setVerificationResult(`Error: ${vError}. This domain might be connected to a different Vercel account.`);
-      }
+        if (data.success) {
+          setVerificationResult(`Success! ${domainToConnect} has been disconnected from your hosting.`);
+        } else {
+          setVerificationResult(`Error: ${data.error || 'Failed to remove domain'}.`);
+        }
     } catch (err) {
       setVerificationResult('Error disconnecting domain. Please try again.');
     } finally {
@@ -100,6 +154,19 @@ export default function DomainManagement() {
         <p className="text-zinc-500 text-lg">
           Get your custom domain and connect it to your free Rizzo AI hosting.
         </p>
+        
+        {configStatus && (
+          <div className="mt-4 flex gap-4">
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${configStatus.hasFirebase ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
+              <div className={`w-2 h-2 rounded-full ${configStatus.hasFirebase ? 'bg-green-500' : 'bg-red-500'}`} />
+              Hosting Provider: {configStatus.hasFirebase ? 'Firebase' : 'Not Configured'}
+            </div>
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${configStatus.hasFirebase ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
+              <div className={`w-2 h-2 rounded-full ${configStatus.hasFirebase ? 'bg-green-500' : 'bg-red-500'}`} />
+              Project ID: {configStatus.projectId || 'Not Set'}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Tabs */}
@@ -235,12 +302,17 @@ export default function DomainManagement() {
                         <tr>
                           <td className="px-6 py-4 text-red-600 font-bold">A</td>
                           <td className="px-6 py-4 text-zinc-900">@ <span className="text-xs text-zinc-400 font-sans ml-1">(or leave blank)</span></td>
-                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">76.76.21.21</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">199.36.158.100</td>
+                        </tr>
+                        <tr>
+                          <td className="px-6 py-4 text-red-600 font-bold">A</td>
+                          <td className="px-6 py-4 text-zinc-900">@ <span className="text-xs text-zinc-400 font-sans ml-1">(or leave blank)</span></td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">151.101.1.195</td>
                         </tr>
                         <tr>
                           <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
                           <td className="px-6 py-4 text-zinc-900">www</td>
-                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">cname.vercel-dns.com</td>
+                          <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{configStatus?.projectId || 'your-project'}.firebaseapp.com</td>
                         </tr>
                       </tbody>
                     </table>
@@ -252,12 +324,42 @@ export default function DomainManagement() {
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">3</div>
                 <div className="space-y-4 pt-1 w-full">
-                  <h3 className="text-lg font-bold text-zinc-900">Enter Domain & Verify</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">Select Website & Enter Domain</h3>
                   <p className="text-zinc-600">
-                    Enter the domain you just configured and click verify. 
+                    Choose which website you want to point your domain to, then enter the domain name.
                   </p>
                   
                   <div className="max-w-md space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-zinc-400 uppercase">Select Website</label>
+                      <div className="relative">
+                        <select
+                          value={selectedSiteId}
+                          onChange={(e) => setSelectedSiteId(e.target.value)}
+                          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors appearance-none"
+                          disabled={loadingWebsites}
+                        >
+                          {loadingWebsites ? (
+                            <option>Loading your websites...</option>
+                          ) : websites.length === 0 ? (
+                            <option>No live websites found</option>
+                          ) : (
+                            websites.map((site) => (
+                              <option key={site.id} value={site.id}>
+                                {site.websiteName || site.id}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                        <ChevronDown className="w-5 h-5 text-zinc-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+                      {websites.length === 0 && !loadingWebsites && (
+                        <p className="text-xs text-red-500 mt-1">
+                          You need to publish a website first before you can connect a domain.
+                        </p>
+                      )}
+                    </div>
+
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-zinc-400 uppercase">Your Domain Name</label>
                       <input 
@@ -332,7 +434,7 @@ export default function DomainManagement() {
               <p className="text-sm text-zinc-600 mt-1">
                 If you get stuck adding these records, Namecheap has a great 24/7 live chat support team. Just tell them: 
                 <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                  "I need to point my domain to an external host. Can you help me add an A record pointing to 76.76.21.21 and a CNAME record for 'www' pointing to cname.vercel-dns.com?"
+                  "I need to point my domain to an external host. Can you help me add two A records pointing to 199.36.158.100 and 151.101.1.195, and a CNAME record for 'www' pointing to {configStatus?.projectId || 'your-project'}.firebaseapp.com?"
                 </em>
               </p>
             </div>

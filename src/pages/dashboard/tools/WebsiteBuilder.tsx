@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { THEMES } from '../../../constants/themes';
+import { PLAN_QUOTAS, PlanType } from '../../../constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -36,7 +37,7 @@ export default function WebsiteBuilder() {
   const [domainName, setDomainName] = useState('');
   const [websiteTitle, setWebsiteTitle] = useState('');
   const [websiteDescription, setWebsiteDescription] = useState('');
-  const [userPlan, setUserPlan] = useState<string | null>(null);
+  const [userPlan, setUserPlan] = useState<PlanType>('Free');
   const [selectedThemeId, setSelectedThemeId] = useState(THEMES[0].id);
   const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
   const [customKeywords, setCustomKeywords] = useState('');
@@ -46,6 +47,7 @@ export default function WebsiteBuilder() {
   const [error, setError] = useState<string | null>(null);
   const [generatedContent, setGeneratedContent] = useState<string | null>(null);
   const [websites, setWebsites] = useState<any[]>([]);
+  const [totalWebsitesCount, setTotalWebsitesCount] = useState(0);
   const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [username, setUsername] = useState<string>('');
@@ -61,7 +63,7 @@ export default function WebsiteBuilder() {
             setAffiliateLink(data.defaultAffiliateLink);
           }
           if (data.plan) {
-            setUserPlan(data.plan);
+            setUserPlan(data.plan as PlanType);
           }
         }
       }
@@ -69,6 +71,12 @@ export default function WebsiteBuilder() {
     fetchUserData();
 
     if (auth.currentUser?.uid) {
+      // Listen for all websites to get the count
+      const qAll = query(collection(db, 'users', auth.currentUser.uid, 'websites'));
+      const unsubscribeAll = onSnapshot(qAll, (snapshot) => {
+        setTotalWebsitesCount(snapshot.size);
+      });
+
       const q = query(
         collection(db, 'users', auth.currentUser.uid, 'websites'),
         orderBy('createdAt', 'desc'),
@@ -77,7 +85,10 @@ export default function WebsiteBuilder() {
       const unsubscribe = onSnapshot(q, (snapshot) => {
         setWebsites(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       });
-      return () => unsubscribe();
+      return () => {
+        unsubscribeAll();
+        unsubscribe();
+      };
     }
   }, []);
 
@@ -146,6 +157,15 @@ export default function WebsiteBuilder() {
       return;
     }
     if (!auth.currentUser?.uid) return;
+
+    // Check plan limits
+    const quota = PLAN_QUOTAS[userPlan] || PLAN_QUOTAS.Free;
+    if (!selectedWebsite && totalWebsitesCount >= quota.websites) {
+      setError(`You have reached the limit of ${quota.websites} website(s) for your ${userPlan} plan. Please upgrade to build more.`);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setSuccess(false);
     setError(null);

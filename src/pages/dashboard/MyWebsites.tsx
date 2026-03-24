@@ -294,7 +294,7 @@ export default function MyWebsites() {
                     <div className="flex justify-between text-sm font-mono text-zinc-900">
                       <span>A</span>
                       <span>@</span>
-                      <span>76.76.21.21</span>
+                      <span>151.101.1.195</span>
                     </div>
                   </div>
                   
@@ -307,7 +307,7 @@ export default function MyWebsites() {
                     <div className="flex justify-between text-sm font-mono text-zinc-900">
                       <span>CNAME</span>
                       <span>www</span>
-                      <span>cname.vercel-dns.com</span>
+                      <span>{window.location.host}</span>
                     </div>
                   </div>
                 </div>

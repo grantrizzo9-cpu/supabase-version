@@ -4,6 +4,7 @@ import { Loader2, Search, TrendingUp, Save } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -14,13 +15,23 @@ export default function KeywordResearch() {
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [quotaError, setQuotaError] = useState('');
 
   const handleSearch = async () => {
     if (!topic) return;
+    setQuotaError('');
+    
+    const quota = await checkQuota('keywords');
+    if (!quota.allowed) {
+      setQuotaError(`You've reached your monthly limit for keyword research. Upgrade your plan for more.`);
+      return;
+    }
+
     setLoading(true);
     try {
       const data = await keywordResearch(topic);
       setResults(data);
+      await incrementUsage('keywords');
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,6 +65,12 @@ export default function KeywordResearch() {
           Analyze Keywords
         </button>
       </div>
+
+      {quotaError && (
+        <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-600 text-sm rounded-xl">
+          {quotaError}
+        </div>
+      )}
 
       {results.length > 0 && (
         <div className="space-y-6">

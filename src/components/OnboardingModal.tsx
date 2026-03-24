@@ -13,6 +13,57 @@ import {
 import { db, auth } from '../firebase';
 import { doc, updateDoc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 
+enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId: string | undefined;
+    email: string | null | undefined;
+    emailVerified: boolean | undefined;
+    isAnonymous: boolean | undefined;
+    tenantId: string | null | undefined;
+    providerInfo: {
+      providerId: string;
+      displayName: string | null;
+      email: string | null;
+      photoUrl: string | null;
+    }[];
+  }
+}
+
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo: auth.currentUser?.providerData.map(provider => ({
+        providerId: provider.providerId,
+        displayName: provider.displayName,
+        email: provider.email,
+        photoUrl: provider.photoURL
+      })) || []
+    },
+    operationType,
+    path
+  }
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
 interface OnboardingModalProps {
   onComplete: () => void;
 }
@@ -28,11 +79,15 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   useEffect(() => {
     const fetchUser = async () => {
       if (auth.currentUser) {
-        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          setUsername(data.username || '');
-          setOriginalUsername(data.username || '');
+        try {
+          const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            setUsername(data.username || '');
+            setOriginalUsername(data.username || '');
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, `users/${auth.currentUser.uid}`);
         }
       }
     };
@@ -40,7 +95,9 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   }, []);
 
   const handleComplete = async () => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser) {
+      return;
+    }
     setLoading(true);
 
     try {
@@ -53,31 +110,49 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
           return;
         }
 
-        // Update username
+      // Update username
+      try {
         await updateDoc(doc(db, 'users', auth.currentUser?.uid), {
           username: username.toLowerCase()
         });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser?.uid}`);
+      }
 
-        // Reserve new username
+      // Reserve new username
+      try {
         await setDoc(doc(db, 'usernames', username.toLowerCase()), {
           uid: auth.currentUser?.uid
         });
-
-        // Delete old username
-        if (originalUsername) {
-          await deleteDoc(doc(db, 'usernames', originalUsername.toLowerCase()));
-        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `usernames/${username.toLowerCase()}`);
       }
 
+      // Delete old username
+      if (originalUsername) {
+        try {
+          await deleteDoc(doc(db, 'usernames', originalUsername.toLowerCase()));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `usernames/${originalUsername.toLowerCase()}`);
+        }
+      }
+    }
+
+    try {
       await updateDoc(doc(db, 'users', auth.currentUser?.uid), {
         hasCompletedOnboarding: true
       });
+      console.log('OnboardingModal.tsx: Onboarding completed, calling onComplete');
       onComplete();
-    } catch (err: any) {
-      setUsernameError(err.message);
-      setLoading(false);
+    } catch (err) {
+      console.error('OnboardingModal.tsx: Error updating onboarding status', err);
+      handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser?.uid}`);
     }
-  };
+  } catch (err: any) {
+    setUsernameError(err.message);
+    setLoading(false);
+  }
+};
 
   const steps = [
     {

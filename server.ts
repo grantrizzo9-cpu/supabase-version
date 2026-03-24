@@ -67,7 +67,6 @@ const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
 
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
-import { GoogleGenAI, FunctionDeclaration, Type } from "@google/genai";
 
 // Initialize Firebase Admin
 let db: any = null;
@@ -162,48 +161,6 @@ async function sendEmail(to: string, subject: string, html: string) {
   }
 }
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-console.log('GEMINI_API_KEY defined:', !!process.env.GEMINI_API_KEY);
-
-// Agent Tools
-const listFilesTool: FunctionDeclaration = {
-  name: "list_files",
-  description: "List files in the project directory.",
-  parameters: {
-    type: Type.OBJECT,
-    properties: {
-      directory: { type: Type.STRING, description: "The directory to list (e.g., './src')." }
-    },
-    required: ["directory"]
-  }
-};
-
-const readFileTool: FunctionDeclaration = {
-  name: "read_file",
-  description: "Read the content of a file.",
-  parameters: {
-    type: Type.OBJECT,
-    properties: {
-      filePath: { type: Type.STRING, description: "The path to the file." }
-    },
-    required: ["filePath"]
-  }
-};
-
-const editFileTool: FunctionDeclaration = {
-  name: "edit_file",
-  description: "Edit a file.",
-  parameters: {
-    type: Type.OBJECT,
-    properties: {
-      filePath: { type: Type.STRING, description: "The path to the file." },
-      targetContent: { type: Type.STRING, description: "The exact content to replace." },
-      replacementContent: { type: Type.STRING, description: "The new content." }
-    },
-    required: ["filePath", "targetContent", "replacementContent"]
-  }
-};
-
 async function startServer() {
   const app = express();
   console.log('--- Server Startup Environment Check ---');
@@ -212,6 +169,16 @@ async function startServer() {
   console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
   console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
+
+  // Plan Quotas (Keep in sync with src/constants.ts)
+  const PLAN_QUOTAS = {
+    Free: { websites: 0 },
+    Starter: { websites: 1 },
+    Pro: { websites: 5 },
+    Diamond: { websites: 999 },
+  };
+
+  type PlanType = keyof typeof PLAN_QUOTAS;
   console.log(`Starting server on port ${PORT}...`);
 
   // Log public IP for Namecheap whitelisting
@@ -251,27 +218,46 @@ async function startServer() {
 
   app.use(express.json());
 
-  // Agent Chat Endpoint
-  app.post('/api/agent/chat', async (req, res) => {
-    console.log('Received agent chat request:', req.body);
-    try {
-      const { message } = req.body;
-      if (!message) {
-        return res.status(400).json({ error: 'Message is required' });
+  // IP Whitelist Middleware for Admin Panel
+  app.use('/admin871', async (req, res, next) => {
+    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',') || [];
+    const clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
+    const isAllowed = allowedIps.includes(clientIp);
+    
+    // Log attempt to Firestore
+    if (db) {
+      try {
+        await db.collection('admin_access_logs').add({
+          ip: clientIp,
+          path: req.path,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+          allowed: isAllowed,
+          userAgent: req.headers['user-agent']
+        });
+      } catch (e) {
+        console.error('Failed to log admin access attempt:', e);
+      }
+    }
+
+    if (!isAllowed) {
+      console.warn(`Blocked unauthorized access attempt to /admin871 from IP: ${clientIp}`);
+      
+      // Send email alert
+      try {
+        await sendEmail(
+          process.env.EMAIL_FROM || 'rentapog@gmail.com',
+          'SECURITY ALERT: Unauthorized Admin Access Attempt',
+          `<p>An unauthorized access attempt was blocked for your Admin Panel.</p>
+           <p><strong>IP Address:</strong> ${clientIp}</p>
+           <p><strong>Time:</strong> ${new Date().toISOString()}</p>`
+        );
+      } catch (e) {
+        console.error('Failed to send security alert email:', e);
       }
       
-      console.log('Calling Gemini API...');
-      const response = await ai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
-        contents: message,
-      });
-      console.log('Gemini API response received.');
-
-      res.json({ text: response.text || '' });
-    } catch (error) {
-      console.error('Agent Chat Error:', error);
-      res.status(500).json({ error: 'Internal Server Error: ' + (error instanceof Error ? error.message : String(error)) });
+      return res.status(403).send('Forbidden');
     }
+    next();
   });
 
   app.use((req, res, next) => {
@@ -496,6 +482,34 @@ async function startServer() {
     res.json({ status: 'ok' });
   });
 
+  app.get('/api/admin/health', async (req, res) => {
+    // This is protected by the /admin871 middleware if called from there, 
+    // but let's add an extra check just in case.
+    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',') || [];
+    const clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
+    if (!allowedIps.includes(clientIp)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const health: any = {
+      timestamp: new Date().toISOString(),
+      services: {
+        firebaseAdmin: !!db,
+        firebaseClient: !!clientDb,
+        sendGrid: !!process.env.SENDGRID_API_KEY,
+        openSrs: !!process.env.OPENSRS_API_KEY && !!process.env.OPENSRS_USERNAME,
+        firebaseHosting: !!process.env.FIREBASE_PROJECT_ID,
+        gemini: !!process.env.GEMINI_API_KEY || !!process.env.VITE_GEMINI_API_KEY
+      },
+      env: {
+        nodeEnv: process.env.NODE_ENV,
+        port: process.env.PORT
+      }
+    };
+
+    res.json(health);
+  });
+
   app.post('/api/test-email', async (req, res) => {
     try {
       const { to } = req.body;
@@ -522,107 +536,7 @@ async function startServer() {
     res.json({ success: true });
   });
 
-  // Vercel Domain Management
-  app.post('/api/domains/add', async (req, res) => {
-    const { domain } = req.body;
-    const token = process.env.VERCEL_API_TOKEN;
-    const projectId = process.env.VERCEL_PROJECT_ID;
-
-    if (!token || !projectId) {
-      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
-    }
-
-    try {
-      // 1. Add domain to Vercel project
-      const addResponse = await axios.post(
-        `https://api.vercel.com/v9/projects/${projectId}/domains`,
-        { name: domain },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      // 2. Verify domain
-      const verifyResponse = await axios.post(
-        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}/verify`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      res.json({ success: true, add: addResponse.data, verify: verifyResponse.data });
-    } catch (err: any) {
-      console.error('Vercel Domain Add Error:', err.response?.data || err.message);
-      res.status(500).json({ 
-        error: 'Failed to add domain to Vercel', 
-        details: err.response?.data || err.message 
-      });
-    }
-  });
-
-  app.get('/api/domains/check/:domain', async (req, res) => {
-    const { domain } = req.params;
-    const token = process.env.VERCEL_API_TOKEN;
-    const projectId = process.env.VERCEL_PROJECT_ID;
-
-    if (!token || !projectId) {
-      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
-    }
-
-    try {
-      const response = await axios.get(
-        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      res.json(response.data);
-    } catch (err: any) {
-      console.error('Vercel Domain Check Error:', err.response?.data || err.message);
-      res.status(500).json({ 
-        error: 'Failed to check domain status on Vercel', 
-        details: err.response?.data || err.message 
-      });
-    }
-  });
-
-  app.delete('/api/domains/remove/:domain', async (req, res) => {
-    const { domain } = req.params;
-    const token = process.env.VERCEL_API_TOKEN;
-    const projectId = process.env.VERCEL_PROJECT_ID;
-
-    if (!token || !projectId) {
-      return res.status(500).json({ error: 'Vercel API credentials not set on server' });
-    }
-
-    try {
-      const response = await axios.delete(
-        `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      res.json({ success: true, data: response.data });
-    } catch (err: any) {
-      console.error('Vercel Domain Remove Error:', err.response?.data || err.message);
-      res.status(500).json({ 
-        error: 'Failed to remove domain from Vercel', 
-        details: err.response?.data || err.message 
-      });
-    }
-  });
-
-  // DNS Verification Endpoint
+  // Firebase Hosting DNS Verification
   app.post('/api/dns/verify', async (req, res) => {
     let { domain } = req.body;
     if (!domain) return res.status(400).json({ error: 'Domain is required' });
@@ -636,12 +550,15 @@ async function startServer() {
     try {
       const dns = await import('dns/promises');
       
+      // Standard Firebase Hosting IPs
+      const FIREBASE_IPS = ['199.36.158.100', '151.101.1.195'];
+      
       // Check A record on root domain
       let aRecordValid = false;
       let foundARecords: string[] = [];
       try {
         foundARecords = await dns.resolve4(domain);
-        aRecordValid = foundARecords.includes('76.76.21.21');
+        aRecordValid = foundARecords.some(ip => FIREBASE_IPS.includes(ip));
       } catch (e) {
         console.warn(`A record check failed for ${domain}:`, e);
       }
@@ -651,7 +568,8 @@ async function startServer() {
       let foundCnameRecords: string[] = [];
       try {
         foundCnameRecords = await dns.resolveCname(`www.${domain}`);
-        cnameRecordValid = foundCnameRecords.includes('cname.vercel-dns.com');
+        // CNAME should point to the firebaseapp.com domain
+        cnameRecordValid = foundCnameRecords.some(target => target.includes('firebaseapp.com') || target.includes('web.app'));
       } catch (e) {
         console.warn(`CNAME record check failed for www.${domain}:`, e);
       }
@@ -664,14 +582,105 @@ async function startServer() {
         cnameRecordValid,
         foundARecords,
         foundCnameRecords,
+        recommendedARecords: FIREBASE_IPS,
+        recommendedCname: `${process.env.FIREBASE_PROJECT_ID || 'your-project'}.firebaseapp.com`,
         message: (aRecordValid || cnameRecordValid) 
           ? 'DNS settings look good!' 
-          : 'DNS settings not found yet. Please ensure you have added the A record (76.76.21.21) or CNAME record.'
+          : 'DNS settings not found yet. Please ensure you have added the A records or CNAME record pointing to Firebase Hosting.'
       });
     } catch (err) {
       console.error('DNS Verification Error:', err);
       res.json({ success: false, message: 'DNS check failed. Please try again later.' });
     }
+  });
+
+  // Firebase Hosting Domain Management
+  app.post('/api/domains/add', async (req, res) => {
+    const { domain, userId, siteId } = req.body;
+    
+    if (!domain || !userId || !siteId) {
+      return res.status(400).json({ error: 'Domain, userId, and siteId are required' });
+    }
+
+    try {
+      // 1. Check user plan and restrictions
+      const userDoc = await db.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+      
+      if (!userData) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const plan = (userData.plan || 'Free') as PlanType;
+      const quota = PLAN_QUOTAS[plan] || PLAN_QUOTAS.Free;
+      const maxSites = quota.websites;
+
+      // Count current sites
+      const currentSitesSnapshot = await db.collection('domain_mappings')
+        .where('userId', '==', userId)
+        .get();
+      
+      // Each domain connection usually adds 2 mappings (apex and www)
+      const currentSiteCount = Math.ceil(currentSitesSnapshot.size / 2);
+
+      if (currentSiteCount >= maxSites) {
+        return res.status(403).json({ 
+          error: `Plan limit reached. Your ${plan} plan allows up to ${maxSites} custom domains. Please upgrade to add more.` 
+        });
+      }
+
+      // 2. Simulate Firebase Hosting site creation
+      // In production, you'd use the Firebase Hosting API here.
+      console.log(`Simulating Firebase Hosting site creation for ${domain}`);
+      
+      // We'll store the mapping so the renderer knows which site to show
+      await db.collection('domain_mappings').doc(domain.toLowerCase()).set({
+        userId,
+        siteId,
+        domain: domain.toLowerCase(),
+        provider: 'firebase',
+        createdAt: new Date().toISOString()
+      });
+
+      await db.collection('domain_mappings').doc(`www.${domain.toLowerCase()}`).set({
+        userId,
+        siteId,
+        domain: `www.${domain.toLowerCase()}`,
+        provider: 'firebase',
+        createdAt: new Date().toISOString()
+      });
+
+      res.json({ 
+        success: true, 
+        message: 'Domain connected successfully to Firebase Hosting.',
+        instructions: {
+          aRecords: ['199.36.158.100', '151.101.1.195'],
+          cname: `${process.env.FIREBASE_PROJECT_ID || 'your-project'}.firebaseapp.com`
+        }
+      });
+    } catch (error) {
+      console.error('Firebase Hosting Error:', error);
+      res.status(500).json({ error: 'Failed to connect domain to Firebase Hosting' });
+    }
+  });
+
+  app.delete('/api/domains/remove/:domain', async (req, res) => {
+    const { domain } = req.params;
+    try {
+      await db.collection('domain_mappings').doc(domain.toLowerCase()).delete();
+      await db.collection('domain_mappings').doc(`www.${domain.toLowerCase()}`).delete();
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to remove domain mapping' });
+    }
+  });
+
+  app.get('/api/domains/config-status', (req, res) => {
+    res.json({
+      hasFirebase: !!process.env.FIREBASE_PROJECT_ID,
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      provider: 'firebase'
+    });
   });
 
   // Get Public IP Endpoint

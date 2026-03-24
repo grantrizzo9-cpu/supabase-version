@@ -37,6 +37,7 @@ import GettingStarted from './pages/dashboard/GettingStarted';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminGuard from './components/AdminGuard';
 
 function GlobalTracker() {
   const [searchParams] = useSearchParams();
@@ -74,18 +75,20 @@ export default function App() {
     testConnection();
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      console.log('App.tsx: onAuthStateChanged triggered', { uid: currentUser?.uid });
+      console.log('App.tsx: onAuthStateChanged triggered', { uid: currentUser?.uid, email: currentUser?.email });
       try {
         if (currentUser && !currentUser.emailVerified && currentUser.providerData.some(p => p.providerId === 'password')) {
           console.log('App.tsx: User not verified, logging out');
           setUser(null);
           setIsAdmin(false);
         } else if (currentUser) {
-          console.log('App.tsx: User authenticated, fetching doc');
-          setUser(currentUser);
-          const adminStatus = currentUser.email === 'rentapog@gmail.com';
-          console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
-          setIsAdmin(adminStatus);
+          if (user?.uid !== currentUser?.uid) {
+            console.log('App.tsx: User changed, updating state');
+            setUser(currentUser);
+            const adminStatus = currentUser.email === 'rentapog@gmail.com';
+            console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
+            setIsAdmin(adminStatus);
+          }
         } else {
           console.log('App.tsx: No user session found');
           setUser(null);
@@ -167,7 +170,7 @@ export default function App() {
                   } 
                 />
                 <Route path="my-websites" element={<MyWebsites />} />
-                <Route path="domains" element={<DomainManagement />} />
+                <Route path="domains" element={<DomainManagement user={user} />} />
                 <Route path="guides" element={<MarketingGuides />} />
                 <Route path="referrals" element={<Referrals />} />
                 <Route path="leads" element={<Leads />} />
@@ -178,10 +181,10 @@ export default function App() {
 
               {/* Admin Routes */}
               <Route
-                path="/admin"
+                path="/admin871"
                 element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
               >
-                <Route index element={<AdminDashboard />} />
+                <Route index element={<AdminGuard><AdminDashboard /></AdminGuard>} />
               </Route>
 
               <Route path="/:username" element={<UsernameWebsite />} />

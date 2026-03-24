@@ -1,8 +1,9 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { auth, db } from '../firebase';
 import { signOut, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { 
   LayoutDashboard, 
   Sparkles, 
@@ -31,6 +32,7 @@ interface DashboardLayoutProps {
 }
 
 export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps) {
+  console.log('DashboardLayout: Rendering', { userUid: user?.uid });
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -38,24 +40,38 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const [userPlan, setUserPlan] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log('DashboardLayout.tsx: useEffect running', { userUid: user?.uid });
     const checkOnboarding = async () => {
       if (user) {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          setUserPlan(data.plan || 'Free');
-          if (!data.hasCompletedOnboarding) {
-            setShowOnboarding(true);
-          }
-          
-          // Ensure username is reserved (safety check for older accounts)
-          if (data.username) {
-            const usernameRef = doc(db, 'usernames', data.username.toLowerCase());
-            const usernameDoc = await getDoc(usernameRef);
-            if (!usernameDoc.exists()) {
-              const { setDoc } = await import('firebase/firestore');
-              await setDoc(usernameRef, { uid: user.uid });
+        try {
+          console.log('DashboardLayout.tsx: Checking onboarding for', user.uid);
+          const userDoc = await getDocFromServer(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            console.log('DashboardLayout.tsx: User data', data);
+            setUserPlan(data.plan || 'Free');
+            if (!data.hasCompletedOnboarding) {
+              console.log('DashboardLayout.tsx: Onboarding not completed, showing modal');
+              setShowOnboarding(true);
+            } else {
+              console.log('DashboardLayout.tsx: Onboarding already completed');
+              setShowOnboarding(false);
             }
+            
+            // Ensure username is reserved (safety check for older accounts)
+            if (data.username) {
+              const usernameRef = doc(db, 'usernames', data.username.toLowerCase());
+              const usernameDoc = await getDoc(usernameRef);
+              if (!usernameDoc.exists()) {
+                const { setDoc } = await import('firebase/firestore');
+                await setDoc(usernameRef, { uid: user.uid });
+              }
+            }
+          }
+        } catch (error: any) {
+          console.error('Error fetching user data in DashboardLayout:', error);
+          if (error.code === 'permission-denied') {
+            handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
           }
         }
       }
@@ -80,9 +96,9 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Settings', path: '/dashboard/settings', icon: Settings },
   ];
 
-  if (isAdmin) {
-    navItems.push({ name: 'Admin Panel', path: '/admin', icon: ShieldCheck });
-  }
+  // if (isAdmin) {
+  //   navItems.push({ name: 'Admin Panel', path: '/admin871', icon: ShieldCheck });
+  // }
 
   return (
     <div className="flex h-screen bg-white text-zinc-900 overflow-hidden">

@@ -55,24 +55,53 @@ export default function MainDashboard() {
       if (!auth.currentUser?.uid) return;
       
       try {
-        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
-        
-        const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-        const referralsSnapshot = await getDocs(referralsQuery);
-        
-        const projectsQuery = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
-        const projectsSnapshot = await getDocs(projectsQuery);
-        
-        setUserData(userDoc.data());
-        setAffiliateData(affDoc.data());
-        setReferralCount(referralsSnapshot.size);
-        setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      } catch (err: any) {
-        if (err.code === 'permission-denied') {
-          handleFirestoreError(err, OperationType.GET, 'dashboard-data');
+        let userDocData = null;
+        try {
+          const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+          userDocData = userDoc.data();
+          setUserData(userDocData);
+        } catch (err: any) {
+          console.error("Error fetching user doc:", err);
+          if (err.code === 'permission-denied') {
+            handleFirestoreError(err, OperationType.GET, `users/${auth.currentUser.uid}`);
+          }
         }
-        console.error(err);
+
+        let affDocData = null;
+        try {
+          const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
+          affDocData = affDoc.data();
+          setAffiliateData(affDocData);
+        } catch (err: any) {
+          console.error("Error fetching affiliate doc:", err);
+          if (err.code === 'permission-denied') {
+            handleFirestoreError(err, OperationType.GET, `affiliateProfiles/${auth.currentUser.uid}`);
+          }
+        }
+        
+        try {
+          const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
+          const referralsSnapshot = await getDocs(referralsQuery);
+          setReferralCount(referralsSnapshot.size);
+        } catch (err: any) {
+          console.error("Error fetching referrals:", err);
+          if (err.code === 'permission-denied') {
+            handleFirestoreError(err, OperationType.GET, `affiliateProfiles/${auth.currentUser.uid}/referrals`);
+          }
+        }
+        
+        try {
+          const projectsQuery = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+          const projectsSnapshot = await getDocs(projectsQuery);
+          setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        } catch (err: any) {
+          console.error("Error fetching projects:", err);
+          if (err.code === 'permission-denied') {
+            handleFirestoreError(err, OperationType.GET, 'contentProjects');
+          }
+        }
+      } catch (err: any) {
+        console.error("General dashboard fetch error:", err);
       } finally {
         setLoading(false);
       }

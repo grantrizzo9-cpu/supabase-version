@@ -34,7 +34,7 @@ export default function Home() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [email, setEmail] = useState('');
-  const authLink = useAffiliateLink('/auth');
+  const authLink = useAffiliateLink('/signup');
   const pricingLink = useAffiliateLink('/pricing');
   const blogLink = useAffiliateLink('/blog');
   const homeLink = useAffiliateLink('/');
@@ -91,9 +91,12 @@ export default function Home() {
           <Link to={homeLink} className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
             Rizzosai
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-500">
             <Link to={pricingLink} className="hover:text-zinc-900 transition-colors">Pricing</Link>
             <Link to={blogLink} className="hover:text-zinc-900 transition-colors">Blog</Link>
+            {/* Dashboard link for logged-in users */}
+            {/* Note: This is a simplified check, assuming auth state is available */}
+            <Link to="/dashboard" className="hover:text-zinc-900 transition-colors">Dashboard</Link>
             <Link to={authLink} className="px-5 py-2.5 bg-zinc-900 text-white rounded-full hover:bg-zinc-800 transition-colors">Get Started</Link>
           </div>
         </div>

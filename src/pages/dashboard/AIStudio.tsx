@@ -54,7 +54,7 @@ export default function AIStudio() {
   const isRoot = location.pathname === '/dashboard/ai-studio' || location.pathname === '/dashboard/ai-studio/';
   const isProjectDetail = location.pathname.includes('/project/');
 
-  const isUpgraded = userPlan === 'Pro' || userPlan === 'Diamond' || userPlan === 'Professional AI Website Builder';
+  const isUpgraded = userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
 
   return (
     <div className="space-y-8">

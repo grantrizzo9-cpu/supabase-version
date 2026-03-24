@@ -6,15 +6,16 @@ import {
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword,
   sendEmailVerification,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  signOut
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, ArrowRight, Github, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut } from 'lucide-react';
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +25,23 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState(auth.currentUser);
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      setCurrentUser(user);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const mode = searchParams.get('mode');
+    if (mode === 'signup') {
+      setIsLogin(false);
+    } else if (mode === 'login') {
+      setIsLogin(true);
+    }
+  }, [searchParams]);
 
   const generateUsernameFromEmail = (emailStr: string) => {
     if (!emailStr) return '';
@@ -31,7 +49,7 @@ export default function Auth() {
     const firstPart = parts[0];
     const domain = parts[1];
     
-    if (firstPart === 'admin' && domain) {
+    if (firstPart === 'admin871' && domain) {
       return domain.split('.')[0];
     }
     return firstPart;
@@ -73,7 +91,7 @@ export default function Auth() {
         
         const reservedUsernames = [
           'pricing', 'blog', 'terms', 'privacy', 'disclaimer', 
-          'affiliates', 'auth', 'dashboard', 'admin', 'preview', 
+          'affiliates', 'auth', 'dashboard', 'admin871', 'preview', 
           'site', 'signup', 'api', 'settings', 'leads', 'referrals',
           'guides', 'domains', 'ai-studio', 'projects', 'keywords',
           'ads', 'video', 'website', 'email', 'image', 'speech', 'code'
@@ -150,10 +168,13 @@ export default function Auth() {
               });
               
               // Increment referral count
-              await updateDoc(doc(db, 'affiliateProfiles', referrerUid), {
+              await setDoc(doc(db, 'affiliateProfiles', referrerUid), {
                 activeReferralsCount: increment(1),
                 totalReferralsCount: increment(1)
-              });
+              }, { merge: true });
+              console.log("Auth: Referral credit given to", referrerUid);
+            } else {
+              console.warn("Auth: Referrer username not found in database:", referrer);
             }
           } catch (e) {
             console.error('Error giving referral credit:', e);
@@ -249,10 +270,13 @@ export default function Auth() {
               });
 
               // Increment referral count
-              await updateDoc(doc(db, 'affiliateProfiles', referrerUid), {
+              await setDoc(doc(db, 'affiliateProfiles', referrerUid), {
                 activeReferralsCount: increment(1),
                 totalReferralsCount: increment(1)
-              });
+              }, { merge: true });
+              console.log("Auth: Google Referral credit given to", referrerUid);
+            } else {
+              console.warn("Auth: Google Referrer username not found in database:", referrer);
             }
           } catch (e) {
             console.error('Error giving referral credit:', e);
@@ -296,6 +320,42 @@ export default function Auth() {
       setLoading(false);
     }
   };
+
+  if (currentUser) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center p-6">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full max-w-md bg-white border border-zinc-100 p-8 rounded-3xl relative z-10 shadow-xl text-center space-y-6"
+        >
+          <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
+            <User className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold">Already Logged In</h2>
+          <p className="text-zinc-500">
+            You are currently signed in as <span className="font-bold text-zinc-900">{currentUser.email}</span>.
+          </p>
+          <div className="space-y-3">
+            <Link 
+              to="/dashboard"
+              className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2"
+            >
+              Go to Dashboard
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <button
+              onClick={() => signOut(auth)}
+              className="w-full py-4 bg-white border border-zinc-200 text-zinc-700 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2"
+            >
+              <LogOut className="w-5 h-5" />
+              Sign Out to Test Referral
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-6">

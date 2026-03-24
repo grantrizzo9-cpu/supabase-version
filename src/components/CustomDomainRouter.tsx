@@ -21,7 +21,6 @@ export default function CustomDomainRouter({ children }: CustomDomainRouterProps
       const platformDomains = [
         'localhost',
         '127.0.0.1',
-        'rizzoai.vercel.app',
         'rizzosai.com', // Main platform domain
         'www.rizzosai.com'
       ];
@@ -29,8 +28,7 @@ export default function CustomDomainRouter({ children }: CustomDomainRouterProps
       // If it's a platform domain or a Cloud Run preview URL, don't treat as custom
       if (
         platformDomains.includes(hostname) || 
-        hostname.endsWith('.run.app') || 
-        hostname.endsWith('.vercel.app')
+        hostname.endsWith('.run.app')
       ) {
         setIsCustomDomain(false);
         setLoading(false);
@@ -38,6 +36,7 @@ export default function CustomDomainRouter({ children }: CustomDomainRouterProps
       }
 
       try {
+        console.log("CustomDomainRouter: Checking domain", hostname);
         // Try to find mapping for the current hostname
         // We check both the full hostname and the root domain (without www)
         const rootDomain = hostname.replace(/^www\./, '');
@@ -48,14 +47,18 @@ export default function CustomDomainRouter({ children }: CustomDomainRouterProps
 
         if (!mappingSnap.exists() && hostname !== rootDomain) {
           // If not found, check the root domain
+          console.log("CustomDomainRouter: Not found for", hostname, "checking", rootDomain);
           mappingRef = doc(db, 'domain_mappings', rootDomain);
           mappingSnap = await getDoc(mappingRef);
         }
 
         if (mappingSnap.exists()) {
-          setMapping(mappingSnap.data() as { userId: string; siteId: string });
+          const data = mappingSnap.data() as { userId: string; siteId: string };
+          console.log("CustomDomainRouter: Mapping found", data);
+          setMapping(data);
           setIsCustomDomain(true);
         } else {
+          console.log("CustomDomainRouter: No mapping found for", hostname);
           setIsCustomDomain(false);
         }
       } catch (error) {

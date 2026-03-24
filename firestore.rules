@@ -1,7 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -11,27 +13,80 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && request.auth.token.email == "rentapog@gmail.com";
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true || 
+         (request.auth.token.email == "rentapog@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 && data.uid.size() < 128 &&
+             data.email is string && data.email.size() < 256 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
+             data.plan in ['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'] &&
+             data.isPaid is bool;
+    }
+
+    function isValidAffiliateProfile(data) {
+      return data.uid is string &&
+             data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 100 &&
+             data.totalEarningsAud is number &&
+             data.activeReferralsCount is int &&
+             data.totalReferralsCount is int;
+    }
+
+    function isValidContentProject(data) {
+      return data.uid is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Test connection - RESTRICTED to authenticated users
+    match /test/connection {
+      allow read: if isAuthenticated();
     }
 
     // User profiles
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow update: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.isAdmin == false;
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.isAdmin == resource.data.isAdmin) || isAdmin();
     }
 
     // Username lookup
     match /usernames/{username} {
       allow read: if true;
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && username.size() >= 3 && username.size() <= 30;
     }
 
     // Affiliate profiles
     match /affiliateProfiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow update: if isOwner(userId) || isAdmin() || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
+      allow create: if isOwner(userId) && isValidAffiliateProfile(request.resource.data);
+      allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified()) || 
+                    isAdmin() || 
+                    (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
     }
 
     match /affiliateProfiles/{userId}/referrals/{referredUserId} {
@@ -41,16 +96,16 @@ service cloud.firestore {
 
     // Content projects
     match /contentProjects/{projectId} {
-      allow read: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
-      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid || isAdmin();
+      allow read: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isAuthenticated() && isValidContentProject(request.resource.data) && request.resource.data.uid == request.auth.uid;
+      allow update: if (isAuthenticated() && resource.data.uid == request.auth.uid && isValidContentProject(request.resource.data) && uidNotModified()) || isAdmin();
+      allow delete: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
     }
 
     match /contentProjects/{projectId}/generatedContents/{contentId} {
-      allow read: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid || isAdmin();
+      allow read: if (isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid) || isAdmin();
       allow create: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid;
-      allow update, delete: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid || isAdmin();
+      allow update, delete: if (isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid) || isAdmin();
     }
 
     // Websites
@@ -60,16 +115,24 @@ service cloud.firestore {
     }
 
     // Domain mappings
-    match /domains/{domainName} {
+    match /domain_mappings/{domainName} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if (isAuthenticated() && request.resource.data.userId == request.auth.uid) || isAdmin();
+      allow delete: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
     }
 
-    // Leads
+    // Leads - RESTRICTED to prevent spam
     match /leads/{leadId} {
       allow read: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
-      allow create: if true; // Allow anyone to submit a lead form
+      // Only allow creation if data is valid and size is limited
+      allow create: if request.resource.data.email is string && request.resource.data.email.size() < 256;
       allow delete: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+    }
+
+    // Admin access logs - ONLY admins can read
+    match /admin_access_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Only server-side (Admin SDK) should write these
     }
   }
 }

@@ -5,6 +5,7 @@ import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Downloa
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import AdminSecurityBot from '../../components/AdminSecurityBot';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -16,10 +17,11 @@ export default function AdminDashboard() {
   const [affiliates, setAffiliates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security'>('users');
   const [broadcastSubject, setBroadcastSubject] = useState('');
   const [broadcastHtml, setBroadcastHtml] = useState('');
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [systemHealth, setSystemHealth] = useState<any>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -39,6 +41,12 @@ export default function AdminDashboard() {
         setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         setLeads(leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         setAffiliates(affiliatesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        
+        // Fetch system health
+        const healthRes = await fetch('/api/admin/health');
+        if (healthRes.ok) {
+          setSystemHealth(await healthRes.json());
+        }
       } catch (err) {
         console.error('Error fetching admin data:', err);
       } finally {
@@ -204,9 +212,18 @@ export default function AdminDashboard() {
         >
           All Referrals
         </button>
+        <button 
+          onClick={() => setActiveTab('security')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'security' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          Security
+        </button>
       </div>
 
-      {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && (
+      {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && activeTab !== 'security' && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -396,6 +413,52 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
+        </div>
+      ) : activeTab === 'security' ? (
+        <div className="space-y-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+              <div className="text-zinc-400 text-sm mb-2">IP Whitelist</div>
+              <div className="text-xl font-bold text-zinc-900">Active</div>
+              <div className="text-xs text-zinc-500 mt-2">Only authorized IPs can access this panel.</div>
+            </div>
+            <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+              <div className="text-zinc-400 text-sm mb-2">Secret Code</div>
+              <div className="text-xl font-bold text-zinc-900">Enabled</div>
+              <div className="text-xs text-zinc-500 mt-2">Secondary authentication layer active.</div>
+            </div>
+            <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+              <div className="text-zinc-400 text-sm mb-2">Security Alerts</div>
+              <div className="text-xl font-bold text-red-600">Live</div>
+              <div className="text-xs text-zinc-500 mt-2">Email notifications sent on blocked attempts.</div>
+            </div>
+          </div>
+
+          {systemHealth && (
+            <div className="p-8 rounded-[32px] bg-zinc-900 text-white shadow-xl">
+              <div className="flex items-center gap-3 mb-6">
+                <Shield className="w-6 h-6 text-red-500" />
+                <h3 className="text-xl font-bold">System Health Overview</h3>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                {Object.entries(systemHealth.services).map(([service, status]) => (
+                  <div key={service} className="p-4 rounded-2xl bg-zinc-800 border border-zinc-700">
+                    <div className="text-[10px] text-zinc-400 uppercase tracking-widest mb-1">{service}</div>
+                    <div className="flex items-center gap-2">
+                      <div className={cn("w-2 h-2 rounded-full", status ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-red-500")} />
+                      <span className="text-xs font-bold">{status ? 'ONLINE' : 'OFFLINE'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 pt-6 border-t border-zinc-800 flex items-center justify-between text-[10px] text-zinc-500">
+                <span>Last Check: {new Date(systemHealth.timestamp).toLocaleString()}</span>
+                <span>Environment: {systemHealth.env.nodeEnv}</span>
+              </div>
+            </div>
+          )}
+          
+          <AdminSecurityBot />
         </div>
       ) : (
         <div className="max-w-4xl mx-auto bg-white border border-zinc-100 rounded-[32px] p-10 shadow-sm">

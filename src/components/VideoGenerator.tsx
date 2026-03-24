@@ -35,7 +35,7 @@ export default function VideoGenerator() {
     setVideoUrl(null);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || process.env.GEMINI_API_KEY || '' });
       
       let operation = await ai.models.generateVideos({
         model: 'veo-3.1-fast-generate-preview',
@@ -57,7 +57,7 @@ export default function VideoGenerator() {
         const response = await fetch(downloadLink, {
           method: 'GET',
           headers: {
-            'x-goog-api-key': process.env.GEMINI_API_KEY || '',
+            'x-goog-api-key': process.env.API_KEY || process.env.GEMINI_API_KEY || '',
           },
         });
         const blob = await response.blob();

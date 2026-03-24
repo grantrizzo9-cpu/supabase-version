@@ -339,7 +339,7 @@ The ${domainName} Team
                 <h3 className="text-2xl font-bold">Ready to take the next step?</h3>
                 <p className="text-zinc-500">Join thousands of others and get started today.</p>
                 <Link 
-                  to={`/signup/${ownerId}/${websiteId}`}
+                  to={`/signup?ref=${username}&mode=signup`}
                   className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20"
                   style={{ backgroundColor: theme.primary }}
                 >
@@ -507,8 +507,8 @@ The ${domainName} Team
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
                     <Link 
-                      to={`/signup/${ownerId}/${websiteId}`}
-                      onClick={() => console.log("WebsiteRenderer: button clicked", { ownerId, websiteId })}
+                      to={`/signup?ref=${username}&mode=signup`}
+                      onClick={() => console.log("WebsiteRenderer: button clicked", { username, websiteId })}
                       className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
                       style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
                     >

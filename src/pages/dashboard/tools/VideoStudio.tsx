@@ -7,6 +7,7 @@ import VideoGenerator from '../../../components/VideoGenerator';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
+import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 export default function VideoStudio() {
   const [topic, setTopic] = useState('');
@@ -14,6 +15,7 @@ export default function VideoStudio() {
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
+  const [quotaError, setQuotaError] = useState('');
 
   useEffect(() => {
     const fetchPlan = async () => {
@@ -26,10 +28,19 @@ export default function VideoStudio() {
 
   const handleGenerate = async () => {
     if (!topic) return;
+    setQuotaError('');
+
+    const quota = await checkQuota('videos');
+    if (!quota.allowed) {
+      setQuotaError(`You've reached your monthly limit for video generation. Upgrade your plan for more.`);
+      return;
+    }
+
     setLoading(true);
     try {
       const script = await generateVideoScript(topic);
       setResult(script || '');
+      await incrementUsage('videos');
     } catch (err) {
       console.error(err);
     } finally {
@@ -80,6 +91,12 @@ export default function VideoStudio() {
           Generate Script
         </button>
       </div>
+
+      {quotaError && (
+        <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-600 text-sm rounded-xl">
+          {quotaError}
+        </div>
+      )}
 
       {result && (
         <div className="space-y-6">

@@ -42,27 +42,18 @@ export default function ChatBot() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/agent/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessage })
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      const response = await ai.models.generateContent({
+        model: "gemini-3.1-pro-preview",
+        contents: userMessage,
       });
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Server returned ${response.status}: ${errorText}`);
-      }
-      
-      const data = await response.json();
+      const text = response.text;
 
-      if (data.text) {
-        setMessages(prev => [...prev, { role: 'model', content: data.text }]);
-      } else if (data.error) {
-        setMessages(prev => [...prev, { role: 'model', content: `Error: ${data.error}` }]);
-      } else if (data.functionCalls) {
-        // Handle function calls (e.g., list_files, read_file, edit_file)
-        // This is where the agentic loop would continue
-        setMessages(prev => [...prev, { role: 'model', content: `Agent requested function call: ${data.functionCalls[0].name}` }]);
+      if (text) {
+        setMessages(prev => [...prev, { role: 'model', content: text }]);
+      } else {
+        throw new Error('No response from AI');
       }
     } catch (error) {
       console.error('Chat Error:', error);

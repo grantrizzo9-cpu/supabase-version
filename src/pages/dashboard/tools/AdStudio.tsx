@@ -3,6 +3,7 @@ import { generateAdCopy } from '../../../services/gemini';
 import { Sparkles, Loader2, Copy, Check, Save } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 export default function AdStudio() {
   const [details, setDetails] = useState('');
@@ -10,13 +11,23 @@ export default function AdStudio() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [quotaError, setQuotaError] = useState('');
 
   const handleGenerate = async () => {
     if (!details) return;
+    setQuotaError('');
+    
+    const quota = await checkQuota('ads');
+    if (!quota.allowed) {
+      setQuotaError(`You've reached your monthly limit for ad copy generation. Upgrade your plan for more.`);
+      return;
+    }
+
     setLoading(true);
     try {
       const ads = await generateAdCopy(details);
       setResult(ads || '');
+      await incrementUsage('ads');
     } catch (err) {
       console.error(err);
     } finally {
@@ -52,6 +63,12 @@ export default function AdStudio() {
           Generate Ad Copy
         </button>
       </div>
+
+      {quotaError && (
+        <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-600 text-sm rounded-xl">
+          {quotaError}
+        </div>
+      )}
 
       {result && (
         <div className="space-y-6">
