@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { auth } from '../firebase';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -23,7 +24,12 @@ export default function ChatBot() {
     { role: 'model', content: 'Hello! I am your Rizzosai assistant. How can I help you today?' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(() => localStorage.getItem('isAdminMode') === 'true');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    localStorage.setItem('isAdminMode', String(isAdminMode));
+  }, [isAdminMode]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -41,19 +47,77 @@ export default function ChatBot() {
     setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
     setIsLoading(true);
 
-    try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-      const response = await ai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
-        contents: userMessage,
-      });
+    // Trigger phrase check (more flexible)
+    if (userMessage.toLowerCase().includes("go and get your rockets ready my lovely ai bot")) {
+      console.log('DEBUG: Trigger phrase detected.');
+      console.log('DEBUG: auth.currentUser:', auth.currentUser);
+      console.log('DEBUG: auth.currentUser?.email:', auth.currentUser?.email);
       
-      const text = response.text;
-
-      if (text) {
-        setMessages(prev => [...prev, { role: 'model', content: text }]);
+      if (auth.currentUser?.email === 'rentapog@gmail.com') {
+        setIsAdminMode(true);
+        setMessages(prev => [...prev, { role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
       } else {
-        throw new Error('No response from AI');
+        setMessages(prev => [...prev, { role: 'model', content: `You are not authorized to activate Admin Mode. Current user: ${auth.currentUser?.email || 'None'}` }]);
+      }
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      console.log('DEBUG: isAdminMode:', isAdminMode, 'userMessage:', userMessage, 'auth.currentUser:', auth.currentUser?.email);
+      if (isAdminMode && userMessage.startsWith('/')) {
+        // Execute Admin Command
+        const commandParts = userMessage.slice(1).split(' ');
+        console.log('Executing admin command:', commandParts[0]);
+        
+        let body;
+        if (commandParts[0] === 'provision_custom_domain') {
+          body = {
+            command: commandParts[0],
+            args: { custom_domain: commandParts[1], project_id: commandParts[2] },
+            userEmail: auth.currentUser?.email
+          };
+        } else {
+          body = {
+            command: commandParts[0],
+            args: { domain: commandParts[1], userId: commandParts[2] },
+            userEmail: auth.currentUser?.email
+          };
+        }
+
+        try {
+          const response = await fetch('/api/admin/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            setMessages(prev => [...prev, { role: 'model', content: `Error: ${data.error || 'Unknown error'}` }]);
+          } else {
+            setMessages(prev => [...prev, { role: 'model', content: JSON.stringify(data) }]);
+          }
+        } catch (error) {
+          console.error('Admin command error:', error);
+          setMessages(prev => [...prev, { role: 'model', content: 'Error executing admin command.' }]);
+        } finally {
+          setIsLoading(false);
+        }
+      } else {
+        // Normal Chat (or conversational admin request)
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+        const response = await ai.models.generateContent({
+          model: "gemini-3.1-pro-preview",
+          contents: userMessage,
+        });
+        
+        const text = response.text;
+
+        if (text) {
+          setMessages(prev => [...prev, { role: 'model', content: text }]);
+        } else {
+          throw new Error('No response from AI');
+        }
       }
     } catch (error) {
       console.error('Chat Error:', error);

@@ -688,6 +688,61 @@ async function startServer() {
     });
   });
 
+  // Admin Command Endpoint
+  app.post('/api/admin/command', async (req, res) => {
+    const { command, args } = req.body;
+    const userEmail = req.body.userEmail;
+
+    if (userEmail !== 'rentapog@gmail.com') {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+
+    const projectId = firebaseConfig.projectId;
+    const credential = admin.credential.cert(serviceAccount);
+    const token = await credential.getAccessToken();
+
+    try {
+      console.log(`Executing ${command} for domain ${args.domain} on site ${args.userId}`);
+      
+      switch (command) {
+        case 'provision_custom_domain':
+          // Call Firebase Hosting API to add domain
+          // The URL format is projects/{projectId}/sites/{siteId}/domains
+          // The project ID should be the identifier, not 'projects/...'
+          const provisionUrl = `https://firebasehosting.googleapis.com/v1beta1/projects/${args.project_id}/sites/${args.project_id}/domains`;
+          console.log(`Calling Firebase API: ${provisionUrl}`);
+          
+          const provisionResponse = await axios.post(
+            provisionUrl,
+            { domainName: args.custom_domain },
+            {
+              headers: {
+                Authorization: `Bearer ${token.access_token}`,
+                'Content-Type': 'application/json',
+              },
+            }
+          );
+          console.log('Firebase API response:', provisionResponse.data);
+          res.json({ success: true, dnsRecords: provisionResponse.data.requiredDnsRecords });
+          break;
+        case 'check_subscription':
+          // Implementation for subscription check
+          res.json({ success: true, status: 'Active' });
+          break;
+        case 'view_logs':
+          // Implementation for logs
+          res.json({ success: true, logs: ['Log 1', 'Log 2'] });
+          break;
+        default:
+          res.status(400).json({ error: 'Unknown command' });
+      }
+    } catch (error: any) {
+      const errorMessage = error.response?.data ? JSON.stringify(error.response.data) : error.message;
+      console.error('Admin command error:', errorMessage);
+      res.status(500).json({ error: errorMessage || 'Command execution failed' });
+    }
+  });
+
   // Get Public IP Endpoint
   app.get('/api/get-my-ip', async (req, res) => {
     try {

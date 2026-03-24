@@ -92,21 +92,23 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       }
 
       // 2. Add to Firebase Hosting
-      const response = await fetch('/api/domains/add', {
+      const response = await fetch('/api/domains/provision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           domain: domainToConnect,
-          userId: user.uid,
           siteId: selectedSiteId
         })
       });
       const data = await response.json();
 
       if (data.success) {
-        setVerificationResult('Success! Your domain is now connected to our Firebase Hosting network. SSL will be provisioned automatically.');
+        setVerificationResult(
+          `Success! Your domain ${domainToConnect} has been provisioned. ` +
+          `Required DNS records: ${JSON.stringify(data.dnsRecords)}`
+        );
       } else {
-        setVerificationResult(`Error: ${data.error || 'Failed to connect domain'}. Please check your plan limits.`);
+        setVerificationResult(`Error: ${data.error || 'Failed to provision domain'}.`);
       }
     } catch (err) {
       console.error('Error connecting domain:', err);
