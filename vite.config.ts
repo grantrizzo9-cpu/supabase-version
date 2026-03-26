@@ -20,6 +20,15 @@ export default defineConfig(({mode}) => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
+      allowedHosts: [
+        'rizzosai-342562463719.us-west1.run.app',
+        'rizzosai.com',
+        'karrotsai.com',
+        '.run.app',
+        '.web.app',
+        '.firebaseapp.com',
+        '.hosted.app'
+      ]
     },
   };
 });

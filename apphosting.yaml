@@ -1,0 +1,36 @@
+# apphosting.yaml
+# This file configures Firebase App Hosting to pull secrets from Google Secret Manager.
+# For each secret listed here, you must ensure the secret exists in Google Secret Manager
+# and that the App Hosting service account has permission to read it.
+
+env:
+  - variable: PAYPAL_CLIENT_ID
+    secret: PAYPAL_CLIENT_ID
+  - variable: PAYPAL_CLIENT_SECRET
+    secret: PAYPAL_CLIENT_SECRET
+  - variable: FIREBASE_SERVICE_ACCOUNT_KEY
+    secret: FIREBASE_SERVICE_ACCOUNT_KEY
+  - variable: NAMECHEAP_API_KEY
+    secret: NAMECHEAP_API_KEY
+  - variable: NAMECHEAP_USERNAME
+    secret: NAMECHEAP_USERNAME
+  - variable: NAMECHEAP_IP
+    secret: NAMECHEAP_IP
+  - variable: OPENSRS_API_KEY
+    secret: OPENSRS_API_KEY
+  - variable: OPENSRS_USERNAME
+    secret: OPENSRS_USERNAME
+  - variable: SENDGRID_API_KEY
+    secret: SENDGRID_API_KEY
+  - variable: VERCEL_API_TOKEN
+    secret: VERCEL_API_TOKEN
+  - variable: VERCEL_PROJECT_ID
+    secret: VERCEL_PROJECT_ID
+  - variable: AWEBER_CLIENT_ID
+    secret: AWEBER_CLIENT_ID
+  - variable: AWEBER_CLIENT_SECRET
+    secret: AWEBER_CLIENT_SECRET
+  - variable: ADMIN_ALLOWED_IPS
+    secret: ADMIN_ALLOWED_IPS
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
