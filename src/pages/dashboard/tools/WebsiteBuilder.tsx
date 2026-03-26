@@ -612,6 +612,13 @@ export default function WebsiteBuilder() {
                         <Rocket className="w-4 h-4" />
                         {site.status === 'Live' ? 'Unpublish' : 'Publish Site'}
                       </button>
+                      <Link
+                        to={`/dashboard/domain-management?siteId=${site.id}`}
+                        className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-zinc-900 text-white hover:bg-zinc-800 transition-all shadow-lg shadow-zinc-900/20"
+                      >
+                        <Globe className="w-4 h-4" />
+                        Connect Domain
+                      </Link>
                     </div>
                   </div>
                 </motion.div>

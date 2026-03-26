@@ -7,6 +7,7 @@ import admin from 'firebase-admin';
 import fs from 'fs';
 import crypto from 'crypto';
 import axios from 'axios';
+import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
 // ... existing imports ...
 
@@ -14,8 +15,8 @@ import axios from 'axios';
 async function callOpenSRS(action: string, object: string, attributes: any) {
   const username = process.env.OPENSRS_USERNAME;
   const apiKey = process.env.OPENSRS_API_KEY;
-  const isLive = process.env.OPENSRS_ENVIRONMENT === 'live';
-  const host = isLive ? 'https://rr-n1-tor.opensrs.net:55443' : 'https://horizon.opensrs.net:55443';
+  const isLive = true; // Force live environment
+  const host = 'https://rr-n1-tor.opensrs.net:55443';
 
   if (!username || !apiKey) {
     throw new Error('OpenSRS credentials missing');
@@ -167,6 +168,8 @@ async function startServer() {
   console.log('--- Server Startup Environment Check ---');
   console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
   console.log('PAYPAL_CLIENT_SECRET exists:', !!process.env.PAYPAL_CLIENT_SECRET);
+  console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
+  console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
   console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
   console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -221,9 +224,39 @@ async function startServer() {
 
   // IP Whitelist Middleware for Admin Panel
   app.use('/admin871', async (req, res, next) => {
-    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',') || [];
-    const clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
+    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',').map(ip => {
+      let ipStr = ip.trim();
+      
+      // Remove labels like "My IPv4:" or "My IPv6:"
+      // The format in the log is "My IPv6:2405:..."
+      // We want to extract "2405:..."
+      
+      // This regex looks for a label at the start, optionally followed by a colon,
+      // and then captures the rest of the string.
+      const labelRegex = /^(My IPv4|My IPv6):?\s*(.*)$/i;
+      const match = ipStr.match(labelRegex);
+      
+      if (match) {
+        return match[2].trim();
+      }
+      
+      return ipStr;
+    }) || [];
+    
+    // Normalize client IP: remove port if present
+    let clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
+    
+    // If it's IPv6, it might have a port like [::1]:1234
+    if (clientIp.startsWith('[') && clientIp.includes(']')) {
+      clientIp = clientIp.split(']')[0].substring(1);
+    } else if (clientIp.includes(':') && clientIp.split(':').length <= 2) {
+      // IPv4 with port
+      clientIp = clientIp.split(':')[0];
+    }
+
     const isAllowed = allowedIps.includes(clientIp);
+    
+    console.log(`DEBUG: Admin access attempt from IP: "${clientIp}". Allowed IPs: ${JSON.stringify(allowedIps)}. Is allowed: ${isAllowed}`);
     
     // Log attempt to Firestore
     if (db) {
@@ -275,6 +308,27 @@ async function startServer() {
       }
     }
     next();
+  });
+
+  // Admin API Routes
+  app.get('/api/admin/check-auth', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userUid = decodedToken.uid;
+      const userDoc = await db.collection('users').doc(userUid).get();
+      if (!userDoc.exists || !userDoc.data()?.isAdmin) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      res.json({ isAdmin: true });
+    } catch (error) {
+      console.error('Error verifying admin auth:', error);
+      res.status(401).json({ error: 'Unauthorized' });
+    }
   });
 
   // File Management Routes
@@ -525,6 +579,20 @@ async function startServer() {
     }
   });
 
+  app.post('/api/ai/generate-emails', async (req, res) => {
+    try {
+      const { websiteContent, niche, affiliateLink } = req.body;
+      if (!websiteContent || !niche || !affiliateLink) {
+        return res.status(400).json({ error: 'Missing websiteContent, niche, or affiliateLink' });
+      }
+      const emails = await generateFollowUpEmails(websiteContent, niche, affiliateLink);
+      res.json({ emails });
+    } catch (err) {
+      console.error('AI Sales Agent Error:', err);
+      res.status(500).json({ error: 'Failed to generate emails' });
+    }
+  });
+
   // Email Notification Endpoint (Internal or triggered by webhooks/actions)
   app.post('/api/notifications/send', async (req, res) => {
     const { to, subject, html, secret } = req.body;
@@ -551,8 +619,8 @@ async function startServer() {
     try {
       const dns = await import('dns/promises');
       
-      // Standard Firebase Hosting IPs
-      const FIREBASE_IPS = ['199.36.158.100', '151.101.1.195'];
+      // Standard Firebase App Hosting IPs
+      const FIREBASE_IPS = ['35.219.200.203'];
       
       // Check A record on root domain
       let aRecordValid = false;
@@ -564,34 +632,66 @@ async function startServer() {
         console.warn(`A record check failed for ${domain}:`, e);
       }
 
+      // Check TXT record for App Hosting verification
+      let txtRecordValid = false;
+      let foundTxtRecords: string[][] = [];
+      try {
+        foundTxtRecords = await dns.resolveTxt(domain);
+        txtRecordValid = foundTxtRecords.some(records => 
+          records.some(record => record.includes('fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d'))
+        );
+      } catch (e) {
+        console.warn(`TXT record check failed for ${domain}:`, e);
+      }
+
+      // Check CNAME record on _acme-challenge subdomain
+      let acmeRecordValid = false;
+      let foundAcmeRecords: string[] = [];
+      try {
+        foundAcmeRecords = await dns.resolveCname(`_acme-challenge.${domain}`);
+        acmeRecordValid = foundAcmeRecords.some(target => 
+          target.includes('certificatemanager.goog')
+        );
+      } catch (e: any) {
+        if (e.code !== 'ENOTFOUND') {
+          console.warn(`ACME record check failed for _acme-challenge.${domain}:`, e);
+        }
+      }
+
       // Check CNAME record on www subdomain
       let cnameRecordValid = false;
       let foundCnameRecords: string[] = [];
       try {
         foundCnameRecords = await dns.resolveCname(`www.${domain}`);
-        // CNAME should point to the firebaseapp.com domain or our main domain
+        // CNAME should point to the hosted.app domain
         cnameRecordValid = foundCnameRecords.some(target => 
-          target.includes('firebaseapp.com') || 
-          target.includes('web.app') || 
+          target.includes('hosted.app') || 
           target.includes(BASE_DOMAIN)
         );
-      } catch (e) {
-        console.warn(`CNAME record check failed for www.${domain}:`, e);
+      } catch (e: any) {
+        if (e.code !== 'ENOTFOUND') {
+          console.warn(`CNAME record check failed for www.${domain}:`, e);
+        }
       }
 
-      console.log(`DNS Check for ${domain}: A=${aRecordValid} (${foundARecords}), CNAME=${cnameRecordValid} (${foundCnameRecords})`);
+      console.log(`DNS Check for ${domain}: A=${aRecordValid} (${foundARecords}), TXT=${txtRecordValid}, ACME=${acmeRecordValid}, CNAME=${cnameRecordValid} (${foundCnameRecords})`);
 
       res.json({
         success: true,
         aRecordValid,
         cnameRecordValid,
+        txtRecordValid,
+        acmeRecordValid,
         foundARecords,
         foundCnameRecords,
+        foundAcmeRecords,
         recommendedARecords: FIREBASE_IPS,
-        recommendedCname: 'E8oackSzYpV2K5lKEw0t.firebaseapp.com',
-        message: (aRecordValid || cnameRecordValid) 
+        recommendedTxt: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d',
+        recommendedCname: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app',
+        recommendedAcme: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.',
+        message: (aRecordValid || cnameRecordValid || txtRecordValid || acmeRecordValid) 
           ? 'DNS settings look good!' 
-          : 'DNS settings not found yet. Please ensure you have added the A records or CNAME record pointing to Firebase Hosting.'
+          : 'DNS settings not found yet. Please ensure you have added the A records, TXT record, or CNAME record pointing to Firebase App Hosting.'
       });
     } catch (err) {
       console.error('DNS Verification Error:', err);
@@ -619,6 +719,7 @@ async function startServer() {
       const plan = (userData.plan || 'Free') as PlanType;
       const quota = PLAN_QUOTAS[plan] || PLAN_QUOTAS.Free;
       const maxSites = quota.websites;
+      const isAdmin = userData.email === 'rentapog@gmail.com';
 
       // Count current sites
       const currentSitesSnapshot = await db.collection('domain_mappings')
@@ -628,7 +729,7 @@ async function startServer() {
       // Each domain connection usually adds 2 mappings (apex and www)
       const currentSiteCount = Math.ceil(currentSitesSnapshot.size / 2);
 
-      if (currentSiteCount >= maxSites) {
+      if (!isAdmin && currentSiteCount >= maxSites) {
         return res.status(403).json({ 
           error: `Plan limit reached. Your ${plan} plan allows up to ${maxSites} custom domains. Please upgrade to add more.` 
         });
@@ -657,10 +758,11 @@ async function startServer() {
 
       res.json({ 
         success: true, 
-        message: 'Domain connected successfully to Firebase Hosting.',
+        message: 'Domain connected successfully to Firebase App Hosting.',
         instructions: {
-          aRecords: ['199.36.158.100', '151.101.1.195'],
-          cname: BASE_DOMAIN
+          aRecords: ['35.219.200.203'],
+          txtRecord: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d',
+          cname: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app'
         }
       });
     } catch (error) {
@@ -866,6 +968,112 @@ async function startServer() {
         stack: err.stack
       });
       res.status(500).json({ error: 'Failed to process subscription', details: err.message });
+    }
+  });
+
+  // Registrar Settings API
+  app.get('/api/registrar/settings/:userId', async (req, res) => {
+    const { userId } = req.params;
+    try {
+      const doc = await db.collection('registrar_settings').doc(userId).get();
+      if (!doc.exists) return res.json({ settings: null });
+      
+      const data = doc.data();
+      // Simple base64 decoding for prototype
+      const settings = {
+        namecheap_username: data?.namecheap_username || '',
+        opensrs_username: data?.opensrs_username || '',
+        namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
+        opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : ''
+      };
+      res.json({ settings });
+    } catch (err) {
+      console.error('Error fetching registrar settings:', err);
+      res.status(500).json({ error: 'Failed to fetch settings' });
+    }
+  });
+
+  app.post('/api/registrar/settings', async (req, res) => {
+    const { userId, settings } = req.body;
+    console.log(`Saving registrar settings for userId: ${userId}`);
+    if (!userId) return res.status(400).json({ error: 'userId is required' });
+    
+    try {
+      const encryptedSettings = {
+        userId,
+        namecheap_username: settings.namecheap_username,
+        opensrs_username: settings.opensrs_username,
+        namecheap_api_key: settings.namecheap_api_key ? Buffer.from(settings.namecheap_api_key, 'utf-8').toString('base64') : '',
+        opensrs_api_key: settings.opensrs_api_key ? Buffer.from(settings.opensrs_api_key, 'utf-8').toString('base64') : ''
+      };
+      
+      console.log(`Saving settings to registrar_settings/${userId}`);
+      await db.collection('registrar_settings').doc(userId).set(encryptedSettings, { merge: true });
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Error saving registrar settings:', err);
+      res.status(500).json({ error: 'Failed to save settings' });
+    }
+  });
+
+  app.post('/api/domains/configure', async (req, res) => {
+    const { userId, domain, registrar } = req.body;
+    if (!userId || !domain || !registrar) return res.status(400).json({ error: 'Missing required fields' });
+    
+    try {
+      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+      if (!adminUid) return res.status(500).json({ error: 'Admin not found' });
+
+      const settingsDoc = await db.collection('registrar_settings').doc(adminUid).get();
+      if (!settingsDoc.exists) {
+        return res.status(404).json({ error: 'Registrar settings not found' });
+      }
+      
+      const adminSettings = settingsDoc.data();
+      const namecheapApiKey = adminSettings.namecheap_api_key ? Buffer.from(adminSettings.namecheap_api_key, 'base64').toString('utf-8') : '';
+      const opensrsApiKey = adminSettings.opensrs_api_key ? Buffer.from(adminSettings.opensrs_api_key, 'base64').toString('utf-8') : '';
+      
+      if (registrar === 'namecheap') {
+        const baseUrl = 'https://api.sandbox.namecheap.com/xml.response';
+        const params = new URLSearchParams({
+          ApiUser: adminSettings.namecheap_username,
+          ApiKey: namecheapApiKey,
+          UserName: adminSettings.namecheap_username,
+          Command: 'namecheap.domains.dns.setHosts',
+          ClientIp: '127.0.0.1',
+          SLD: domain.split('.')[0],
+          TLD: domain.split('.')[1]
+        });
+        console.log(`Calling Namecheap API: ${baseUrl}?${params.toString()}`);
+        await axios.get(`${baseUrl}?${params.toString()}`);
+      } else if (registrar === 'opensrs') {
+        const host = 'https://rr-n1-tor.opensrs.net:55443';
+        const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?><!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'><OPS_envelope><header><version>0.9</version><msg_id>${Date.now()}</msg_id></header><body><data_block><dt_assoc><item key="protocol">XCP</item><item key="action">SET_DNS_ZONE</item><item key="object">DOMAIN</item><item key="attributes"><dt_assoc><item key="domain">${domain}</item><item key="dns_zone"><dt_array><item><dt_assoc><item key="type">A</item><item key="name">@</item><item key="value">35.219.200.199</item></dt_assoc></item><item><dt_assoc><item key="type">TXT</item><item key="name">@</item><item key="value">fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be</item></dt_assoc></item><item><dt_assoc><item key="type">CNAME</item><item key="name">www</item><item key="value">rizzosai--gen-lang-client-0406469660.us-east4.hosted.app</item></dt_assoc></item></dt_array></item></dt_assoc></item></dt_assoc></data_block></body></OPS_envelope>`;
+        const crypto = await import('crypto');
+        
+        const signature = crypto.createHash('md5').update(xml + opensrsApiKey).digest('hex');
+        const finalSignature = crypto.createHash('md5').update(signature + opensrsApiKey).digest('hex');
+        
+        console.log(`Calling OpenSRS API: ${host}`);
+        console.log(`OpenSRS Username: ${adminSettings.opensrs_username}`);
+        
+        const response = await axios.post(host, xml, {
+          headers: {
+            'Content-Type': 'text/xml',
+            'X-Username': adminSettings.opensrs_username,
+            'X-Signature': finalSignature
+          }
+        });
+        // Log the full response data as a string to ensure we see all XML tags
+        console.log('OpenSRS Full Response:', typeof response.data === 'string' ? response.data : JSON.stringify(response.data));
+      }
+      
+      res.json({ success: true, message: `DNS configuration initiated for ${domain}` });
+    } catch (err: any) {
+      console.error('Error configuring DNS:', err);
+      const errorMessage = err.response?.data ? JSON.stringify(err.response.data) : err.message;
+      res.status(500).json({ error: `Failed to configure DNS: ${errorMessage}` });
     }
   });
 
@@ -1269,12 +1477,18 @@ async function startServer() {
   });
 
   // Silent Referral Logic
-  app.post('/api/affiliate/assign-silent', async (req, res) => {
+  app.post(['/api/affiliate/assign-silent', '/api/affiliate/assign-silent/'], async (req, res) => {
+    console.log('DEBUG: Received request to /api/affiliate/assign-silent');
     if (!db) {
+      console.error('DEBUG: Firebase DB not initialized');
       return res.status(500).json({ error: 'Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.' });
     }
     const { uid } = req.body;
-    if (!uid) return res.status(400).json({ error: 'UID required' });
+    console.log('DEBUG: Request body:', req.body);
+    if (!uid) {
+      console.error('DEBUG: UID missing in request body');
+      return res.status(400).json({ error: 'UID required' });
+    }
 
     try {
       // 1. Query all affiliateProfiles

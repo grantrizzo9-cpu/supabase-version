@@ -33,7 +33,7 @@ async function migrate() {
   // Target the specific named database
   const db = getFirestore(app, config.firestoreDatabaseId);
 
-  console.log(`Starting migration: hostproai -> rizzoai for project ${config.projectId}, database ${config.firestoreDatabaseId}`);
+  console.log(`Starting migration: hostproai -> rizzosai for project ${config.projectId}, database ${config.firestoreDatabaseId}`);
   
   const collections = ['users', 'affiliateProfiles', 'contentProjects', 'leads', 'usernames'];
   
@@ -52,7 +52,7 @@ async function migrate() {
           for (const key in obj) {
             if (typeof obj[key] === 'string') {
               if (obj[key].includes('hostproai')) {
-                obj[key] = obj[key].replace(/hostproai/g, 'rizzoai');
+                obj[key] = obj[key].replace(/hostproai/g, 'rizzosai');
                 updated = true;
               }
             } else if (typeof obj[key] === 'object' && obj[key] !== null) {

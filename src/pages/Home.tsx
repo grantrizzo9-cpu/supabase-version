@@ -235,7 +235,7 @@ export default function Home() {
                 
                 <div className="flex flex-col gap-3">
                   <a 
-                    href="https://rizzoai.com/guides/niche-site-guide.pdf"
+                    href="https://rizzosai.com/guides/niche-site-guide.pdf"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-green-600 text-white font-bold rounded-2xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 group"
@@ -282,7 +282,7 @@ export default function Home() {
                       
                       // Automatically redirect to the guide after 3 seconds
                       setTimeout(() => {
-                        window.location.href = 'https://rizzoai.com/guides/niche-site-guide.pdf';
+                        window.location.href = 'https://rizzosai.com/guides/niche-site-guide.pdf';
                       }, 3000);
                     } else {
                       const data = await res.json();

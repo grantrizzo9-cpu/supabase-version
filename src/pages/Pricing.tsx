@@ -86,8 +86,8 @@ export default function Pricing() {
       name: 'Starter',
       monthlyPrice: 49,
       weeklyPrice: 12.25,
-      monthlyPaypalPlanId: 'PLACEHOLDER_MONTHLY_STARTER',
-      weeklyPaypalPlanId: 'PLACEHOLDER_WEEKLY_STARTER',
+      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_STARTER_MONTHLY || 'PLACEHOLDER_MONTHLY_STARTER',
+      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_STARTER_WEEKLY || 'PLACEHOLDER_WEEKLY_STARTER',
       desc: 'Essential tools for launching your affiliate marketing business.',
       features: [
         'Website Builder',
@@ -105,8 +105,8 @@ export default function Pricing() {
       name: 'Pro',
       monthlyPrice: 99,
       weeklyPrice: 24.75,
-      monthlyPaypalPlanId: 'PLACEHOLDER_MONTHLY_PRO',
-      weeklyPaypalPlanId: 'PLACEHOLDER_WEEKLY_PRO',
+      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_PRO_MONTHLY || 'PLACEHOLDER_MONTHLY_PRO',
+      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_PRO_WEEKLY || 'PLACEHOLDER_WEEKLY_PRO',
       desc: 'Unlock the full power of AI video creation to dominate your niche.',
       features: [
         'Everything in Website Builder',
@@ -124,8 +124,8 @@ export default function Pricing() {
       name: 'Diamond',
       monthlyPrice: 199,
       weeklyPrice: 49.75,
-      monthlyPaypalPlanId: 'PLACEHOLDER_MONTHLY_DIAMOND',
-      weeklyPaypalPlanId: 'PLACEHOLDER_WEEKLY_DIAMOND',
+      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_DIAMOND_MONTHLY || 'PLACEHOLDER_MONTHLY_DIAMOND',
+      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_DIAMOND_WEEKLY || 'PLACEHOLDER_WEEKLY_DIAMOND',
       desc: 'The ultimate infrastructure for serious affiliate entrepreneurs.',
       features: [
         'Everything in Pro',

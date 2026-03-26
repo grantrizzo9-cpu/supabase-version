@@ -20,6 +20,7 @@ export default function MyWebsites() {
   const [loading, setLoading] = useState(true);
   const [selectedSite, setSelectedSite] = useState<any | null>(null);
   const [domainInput, setDomainInput] = useState('');
+  const [registrar, setRegistrar] = useState('namecheap');
   const [isSavingDomain, setIsSavingDomain] = useState(false);
   const [domainSuccess, setDomainSuccess] = useState(false);
   const [username, setUsername] = useState<string>('');
@@ -81,9 +82,38 @@ export default function MyWebsites() {
     if (!auth.currentUser?.uid || !selectedSite || !domainInput) return;
     setIsSavingDomain(true);
     try {
+      // 1. Configure DNS via Registrar API (if applicable)
+      const dnsResponse = await fetch('/api/domains/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: auth.currentUser.uid, 
+          domain: domainInput.toLowerCase().trim(),
+          registrar 
+        })
+      });
+      
+      // 2. Register the domain mapping in the system (Crucial for rendering)
+      const addResponse = await fetch('/api/domains/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: auth.currentUser.uid, 
+          siteId: selectedSite.id,
+          domain: domainInput.toLowerCase().trim()
+        })
+      });
+
+      if (!addResponse.ok) {
+        const errData = await addResponse.json();
+        throw new Error(errData.error || 'Failed to register domain mapping');
+      }
+
+      // 3. Save domain to Firestore website document
       await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedSite.id), {
         customDomain: domainInput.toLowerCase().trim()
       });
+      
       setWebsites(websites.map(w => w.id === selectedSite.id ? { ...w, customDomain: domainInput.toLowerCase().trim() } : w));
       setDomainSuccess(true);
       setTimeout(() => {
@@ -93,6 +123,7 @@ export default function MyWebsites() {
       }, 2000);
     } catch (err) {
       console.error(err);
+      alert('Failed to configure domain. Please check your registrar settings or domain name.');
     } finally {
       setIsSavingDomain(false);
     }
@@ -277,7 +308,18 @@ export default function MyWebsites() {
                   placeholder="e.g., mywebsite.com"
                   className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
                 />
-                <p className="text-xs text-zinc-500">Enter the domain you want to connect to this site.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-zinc-900">Registrar</label>
+                <select
+                  value={registrar}
+                  onChange={(e) => setRegistrar(e.target.value)}
+                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
+                >
+                  <option value="namecheap">Namecheap</option>
+                  <option value="opensrs">OpenSRS</option>
+                </select>
               </div>
 
               <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 space-y-4">
@@ -288,18 +330,10 @@ export default function MyWebsites() {
                 
                 <div className="space-y-3">
                   {[
-                    { type: 'A', name: '@', value: '199.36.158.100' },
-                    { type: 'A', name: '@', value: '151.101.1.195' },
-                    { type: 'CNAME', name: 'www', value: 'E8oackSzYpV2K5lKEw0t.firebaseapp.com' },
-                    { type: 'MX', name: '@', value: 'smtp.google.com (Priority 1)' },
-                    { type: 'CNAME', name: '60947450', value: 'sendgrid.net.' },
-                    { type: 'CNAME', name: 'em8889', value: 'u60947450.wl201.sendgrid.net.' },
-                    { type: 'CNAME', name: 's1._domainkey', value: 's1.domainkey.u60947450.wl201.sendgrid.net.' },
-                    { type: 'CNAME', name: 's2._domainkey', value: 's2.domainkey.u60947450.wl201.sendgrid.net.' },
-                    { type: 'CNAME', name: 'url1660', value: 'sendgrid.net.' },
-                    { type: 'TXT', name: '@', value: 'hosting-site=gen-lang-client-0406469660' },
-                    { type: 'TXT', name: '@', value: 'google-site-verification=KItVU2TxnE5Vwc-PLE-9IwzSmc0OBh_5Q9dMLtIbQ6M' },
-                    { type: 'TXT', name: '_dmarc', value: 'v=DMARC1; p=none;' }
+                    { type: 'A', name: '@', value: '35.219.200.203' },
+                    { type: 'TXT', name: '@', value: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d' },
+                    { type: 'CNAME', name: '_acme-challenge_67w7b3voeym4z3gv', value: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.' },
+                    { type: 'CNAME', name: 'www', value: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app' }
                   ].map((record, i) => (
                     <div key={i} className="p-3 bg-white border border-zinc-200 rounded-xl">
                       <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1 uppercase tracking-wider">

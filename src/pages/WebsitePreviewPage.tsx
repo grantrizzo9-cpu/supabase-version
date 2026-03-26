@@ -92,7 +92,7 @@ export default function WebsitePreviewPage() {
           <div>
             <h1 className="font-bold text-zinc-900">{websiteData.niche} Preview</h1>
             <p className="text-xs text-zinc-500">
-              {websiteData.customDomain ? `https://${websiteData.customDomain}` : `https://${websiteId}.staging.rizzoai.com`}
+              {websiteData.customDomain ? `https://${websiteData.customDomain}` : `https://${websiteId}.staging.rizzosai.com`}
             </p>
           </div>
         </div>

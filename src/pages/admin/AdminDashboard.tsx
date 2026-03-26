@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { db } from '../../firebase';
-import { collection, query, getDocs, doc, updateDoc, orderBy } from 'firebase/firestore';
+import { db, auth } from '../../firebase';
+import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import AdminSecurityBot from '../../components/AdminSecurityBot';
+import { useNavigate } from 'react-router-dom';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -22,8 +23,37 @@ export default function AdminDashboard() {
   const [broadcastHtml, setBroadcastHtml] = useState('');
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [systemHealth, setSystemHealth] = useState<any>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
+    const checkAdmin = async () => {
+      console.log('AdminDashboard: checkAdmin called', { currentUser: auth.currentUser?.email });
+      if (!auth.currentUser) {
+        console.log('AdminDashboard: No currentUser, redirecting to /dashboard');
+        navigate('/dashboard');
+        return;
+      }
+      try {
+        const token = await auth.currentUser.getIdToken();
+        console.log('AdminDashboard: Token fetched');
+        const res = await fetch('/api/admin/check-auth', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        console.log('AdminDashboard: API check response', { status: res.status });
+        if (!res.ok) {
+          console.log('AdminDashboard: API check failed, redirecting to /dashboard');
+          navigate('/dashboard');
+          return;
+        }
+        await fetchData();
+      } catch (err) {
+        console.error('Admin check failed:', err);
+        navigate('/dashboard');
+      }
+    };
+
     const fetchData = async () => {
       console.log('AdminDashboard: Fetching data...');
       try {
@@ -47,13 +77,15 @@ export default function AdminDashboard() {
         if (healthRes.ok) {
           setSystemHealth(await healthRes.json());
         }
+        
+        setLoading(false);
       } catch (err) {
         console.error('Error fetching admin data:', err);
-      } finally {
         setLoading(false);
       }
     };
-    fetchData();
+
+    checkAdmin();
   }, []);
 
   const exportLeads = () => {

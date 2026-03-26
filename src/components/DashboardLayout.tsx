@@ -20,6 +20,7 @@ import {
   Lock
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
+import BackButton from './BackButton';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -94,13 +95,14 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree },
+    ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock }] : []),
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen },
     { name: 'Referrals', path: '/dashboard/referrals', icon: Users },
     { name: 'Settings', path: '/dashboard/settings', icon: Settings },
   ];
 
   if (isAdmin) {
-    navItems.push({ name: 'Admin Panel', path: '/admin871', icon: ShieldCheck });
+    navItems.push({ name: 'Admin Panel', path: '/dashboard/admin871', icon: ShieldCheck });
   }
 
   return (
@@ -245,6 +247,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
         <div className="p-6 md:p-10 max-w-7xl mx-auto">
+          <BackButton />
           <Outlet context={{ userPlan }} />
         </div>
       </main>

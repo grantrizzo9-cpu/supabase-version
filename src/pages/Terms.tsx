@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Terms() {
-  const content = generateLegalContent('terms', 'Rizzos Ai', 'https://rizzoai.com');
+  const content = generateLegalContent('terms', 'Rizzosai', 'https://rizzosai.com');
   const homeLink = useAffiliateLink('/');
 
   return (

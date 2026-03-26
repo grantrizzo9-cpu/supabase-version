@@ -100,7 +100,6 @@ export default function Settings() {
                       value={paypalEmail}
                       onChange={(e) => setPaypalEmail(e.target.value)}
                       className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                      required
                     />
                   </div>
                   <p className="text-xs text-zinc-400">Commissions are paid manually to this address on the 1st of every month.</p>
@@ -139,7 +138,7 @@ export default function Settings() {
                   <input
                     id="default-affiliate-link"
                     name="default-affiliate-link"
-                    type="url"
+                    type="text"
                     autoComplete="url"
                     placeholder="https://your-affiliate-link.com/ref=123"
                     value={defaultAffiliateLink}

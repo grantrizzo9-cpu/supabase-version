@@ -14,12 +14,13 @@ export default function ImageGenerator() {
     
     for (let i = 0; i < retries; i++) {
       try {
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY! });
         const response = await ai.models.generateContent({
           model: 'gemini-3.1-flash-image-preview',
-          contents: { parts: [{ text: prompt }] },
+          contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
           config: {
-            imageConfig: { aspectRatio: "1:1", imageSize: "1K" }
+            imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
+            systemInstruction: "Generate an image based on the prompt."
           }
         });
         

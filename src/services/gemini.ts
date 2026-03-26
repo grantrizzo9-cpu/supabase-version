@@ -17,7 +17,7 @@ const setCachedData = (key: string, data: any) => {
 };
 
 export const generateBlog = async (topic: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const cacheKey = `blog_${topic}`;
   const cached = getCachedData(cacheKey);
   if (cached) return cached;
@@ -33,7 +33,7 @@ export const generateBlog = async (topic: string) => {
 };
 
 export const keywordResearch = async (topic: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const cacheKey = `keywords_${topic}`;
   const cached = getCachedData(cacheKey);
   if (cached) return cached;
@@ -65,7 +65,7 @@ export const keywordResearch = async (topic: string) => {
 };
 
 export const generateAdCopy = async (productDetails: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const cacheKey = `ad_${productDetails}`;
   const cached = getCachedData(cacheKey);
   if (cached) return cached;
@@ -81,14 +81,14 @@ export const generateAdCopy = async (productDetails: string) => {
 };
 
 export const generateVideoScript = async (topic: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const cacheKey = `script_${topic}`;
   const cached = getCachedData(cacheKey);
   if (cached) return cached;
 
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: `Generate a video script for a short video about: ${topic}. Include scene descriptions and narration.`,
+    contents: `Generate a detailed, engaging video script for a short video explaining: ${topic}. The script should be in clear, natural English, focusing on explaining what the topic is, why it matters, and how it works. Include detailed scene descriptions for the visuals and clear, informative narration.`,
   });
   
   const text = response.text;
@@ -97,7 +97,7 @@ export const generateVideoScript = async (topic: string) => {
 };
 
 export const generateWebsiteContent = async (prompt: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const response = await ai.models.generateContent({
     model: "gemini-3.1-pro-preview",
     contents: `Generate complete JSON content for a professional, high-converting, single-page website based on the following description: "${prompt}".
@@ -132,7 +132,7 @@ export const regenerateSection = async (
   sectionName: string,
   prompt: string
 ): Promise<string> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
   const response = await ai.models.generateContent({
     model: 'gemini-3-flash-preview',
     contents: `You are an expert web copywriter and designer.

@@ -30,6 +30,7 @@ import DomainManagement from './pages/dashboard/DomainManagement';
 import MarketingGuides from './pages/dashboard/MarketingGuides';
 import Referrals from './pages/dashboard/Referrals';
 import Settings from './pages/dashboard/Settings';
+import RegistrarSettings from './pages/dashboard/RegistrarSettings';
 import UsernameWebsite from './pages/UsernameWebsite';
 import SearchConsole from './pages/dashboard/SearchConsole';
 import Leads from './pages/dashboard/tools/Leads';
@@ -131,8 +132,8 @@ export default function App() {
   }
 
   return (
-    <CustomDomainRouter>
-      <Router>
+    <Router>
+      <CustomDomainRouter>
         <GlobalTracker />
         <ScrollToTop />
         <ChatBot />
@@ -154,7 +155,7 @@ export default function App() {
               {/* Protected Dashboard Routes */}
               <Route
                 path="/dashboard"
-                element={user ? <DashboardLayout user={user} isAdmin={false} /> : <Navigate to="/auth" />}
+                element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
               >
                 <Route index element={<MainDashboard />} />
                 <Route 
@@ -175,22 +176,17 @@ export default function App() {
                 <Route path="referrals" element={<Referrals />} />
                 <Route path="leads" element={<Leads />} />
                 <Route path="settings" element={<Settings />} />
+                <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
                 <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
                 <Route path="getting-started" element={<GettingStarted />} />
-              </Route>
-
-              {/* Admin Routes */}
-              <Route
-                path="/admin871"
-                element={user && isAdmin ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/" />}
-              >
-                <Route index element={<AdminGuard><AdminDashboard /></AdminGuard>} />
+                {/* Admin Routes */}
+                <Route path="admin871" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
               </Route>
 
               <Route path="/:username" element={<UsernameWebsite />} />
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
-          </Router>
-    </CustomDomainRouter>
+      </CustomDomainRouter>
+    </Router>
   );
 }

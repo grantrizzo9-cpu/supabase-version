@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../../firebase';
-import { collection, query, getDocs, where, addDoc, serverTimestamp } from 'firebase/firestore';
-import { FolderOpen, FileText, Search, Plus, Loader2, X } from 'lucide-react';
+import { collection, query, getDocs, where, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
+import { FolderOpen, FileText, Search, Plus, Loader2, X, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { handleFirestoreError, OperationType } from '../../../utils/firestoreErrorHandler';
 
 export default function MyProjects() {
   const [projects, setProjects] = useState<any[]>([]);
@@ -43,6 +44,18 @@ export default function MyProjects() {
     }
   };
 
+  const handleDeleteProject = async (e: React.MouseEvent, projectId: string) => {
+    e.stopPropagation();
+    if (!confirm('Are you sure you want to delete this project?')) return;
+    try {
+      await deleteDoc(doc(db, 'contentProjects', projectId));
+      setProjects(projects.filter(p => p.id !== projectId));
+    } catch (err) {
+      console.error('Delete project error:', err);
+      handleFirestoreError(err, OperationType.DELETE, `contentProjects/${projectId}`);
+    }
+  };
+
   if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
 
   return (
@@ -62,16 +75,26 @@ export default function MyProjects() {
           {projects.map((project) => (
             <div 
               key={project.id} 
-              onClick={() => navigate(`/dashboard/ai-studio/project/${project.id}`)}
-              className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100 hover:border-zinc-200 transition-all group cursor-pointer"
+              className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100 hover:border-zinc-200 transition-all group relative"
             >
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 rounded-xl bg-white text-zinc-400 group-hover:text-red-600 transition-colors border border-zinc-100">
-                  <FolderOpen className="w-6 h-6" />
+              <div 
+                onClick={() => navigate(`/dashboard/ai-studio/project/${project.id}`)}
+                className="cursor-pointer"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 rounded-xl bg-white text-zinc-400 group-hover:text-red-600 transition-colors border border-zinc-100">
+                    <FolderOpen className="w-6 h-6" />
+                  </div>
                 </div>
+                <h3 className="font-bold mb-1 text-zinc-900">{project.name}</h3>
+                <p className="text-xs text-zinc-500">Created recently</p>
               </div>
-              <h3 className="font-bold mb-1 text-zinc-900">{project.name}</h3>
-              <p className="text-xs text-zinc-500">Created recently</p>
+              <button 
+                onClick={(e) => handleDeleteProject(e, project.id)}
+                className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-red-600 rounded-full hover:bg-red-50 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
           ))}
         </div>

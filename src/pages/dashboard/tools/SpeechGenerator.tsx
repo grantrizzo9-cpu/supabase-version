@@ -14,7 +14,7 @@ export default function SpeechGenerator() {
     
     for (let i = 0; i < retries; i++) {
       try {
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
         const response = await ai.models.generateContent({
           model: "gemini-2.5-flash-preview-tts",
           contents: [{ parts: [{ text }] }],
@@ -28,13 +28,45 @@ export default function SpeechGenerator() {
           },
         });
 
-        const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        console.log('Speech Response:', JSON.stringify(response, null, 2));
+
+        // TTS models often return the audio in a different part structure
+        const candidate = response.candidates?.[0];
+        const parts = candidate?.content?.parts;
+        
+        let base64Audio: string | undefined;
+        let mimeType: string | undefined;
+        
+        if (parts) {
+          for (const part of parts) {
+            if (part.inlineData?.data) {
+              base64Audio = part.inlineData.data;
+              mimeType = part.inlineData.mimeType;
+              break;
+            }
+          }
+        }
+
         if (base64Audio) {
-          setAudioUrl(`data:audio/wav;base64,${base64Audio}`);
+          console.log('Base64 audio length:', base64Audio.length);
+          // Convert base64 to Blob
+          const byteCharacters = atob(base64Audio);
+          console.log('Byte characters length:', byteCharacters.length);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], { type: mimeType || 'audio/wav' });
+          console.log('Blob created:', blob.size, 'bytes, type:', blob.type);
+          const url = URL.createObjectURL(blob);
+          console.log('Blob URL:', url);
+          
+          setAudioUrl(url);
           setLoading(false);
           return;
         }
-        throw new Error('No audio data found');
+        throw new Error('No audio data found in response');
       } catch (error) {
         console.error(`Attempt ${i + 1} failed:`, error);
         if (i < retries - 1) {
