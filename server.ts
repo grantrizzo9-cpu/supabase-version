@@ -707,6 +707,10 @@ async function startServer() {
       return res.status(400).json({ error: 'Domain, userId, and siteId are required' });
     }
 
+    if (!db) {
+      return res.status(500).json({ error: 'Database not initialized. Please ensure your Firebase service account is correctly configured in the environment variables.' });
+    }
+
     try {
       // 1. Check user plan and restrictions
       const userDoc = await db.collection('users').doc(userId).get();
