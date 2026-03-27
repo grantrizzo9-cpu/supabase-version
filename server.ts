@@ -699,6 +699,16 @@ async function startServer() {
     }
   });
 
+  // Health Check Endpoint
+  app.get('/api/health', async (req, res) => {
+    res.json({
+      status: 'ok',
+      database: db ? 'initialized' : 'not_initialized',
+      environment: process.env.NODE_ENV,
+      timestamp: new Date().toISOString()
+    });
+  });
+
   // Firebase Hosting Domain Management
   app.post('/api/domains/add', async (req, res) => {
     const { domain, userId, siteId } = req.body;
@@ -771,9 +781,13 @@ async function startServer() {
           acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
         }
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Firebase Hosting Error:', error);
-      res.status(500).json({ error: 'Failed to connect domain to Firebase Hosting' });
+      res.status(500).json({ 
+        error: 'Failed to connect domain to Firebase Hosting',
+        details: error.message,
+        dbInitialized: !!db
+      });
     }
   });
 
@@ -1094,7 +1108,10 @@ async function startServer() {
     } catch (err: any) {
       console.error('Error configuring DNS:', err);
       const errorMessage = err.response?.data ? JSON.stringify(err.response.data) : err.message;
-      res.status(500).json({ error: `Failed to configure DNS: ${errorMessage}` });
+      res.status(500).json({ 
+        error: `Failed to configure DNS: ${errorMessage}`,
+        dbInitialized: !!db
+      });
     }
   });
 
