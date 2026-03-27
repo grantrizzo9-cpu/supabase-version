@@ -974,6 +974,9 @@ async function startServer() {
   // Registrar Settings API
   app.get('/api/registrar/settings/:userId', async (req, res) => {
     const { userId } = req.params;
+    if (!db) {
+      return res.status(500).json({ error: 'Database not initialized' });
+    }
     try {
       const doc = await db.collection('registrar_settings').doc(userId).get();
       if (!doc.exists) return res.json({ settings: null });
@@ -998,6 +1001,10 @@ async function startServer() {
     console.log(`Saving registrar settings for userId: ${userId}`);
     if (!userId) return res.status(400).json({ error: 'userId is required' });
     
+    if (!db) {
+      return res.status(500).json({ error: 'Database not initialized' });
+    }
+
     try {
       const encryptedSettings = {
         userId,
@@ -1020,6 +1027,10 @@ async function startServer() {
     const { userId, domain, registrar } = req.body;
     if (!userId || !domain || !registrar) return res.status(400).json({ error: 'Missing required fields' });
     
+    if (!db) {
+      return res.status(500).json({ error: 'Admin features (Database) not initialized. Please ensure FIREBASE_SERVICE_ACCOUNT_KEY is set in your environment variables.' });
+    }
+
     try {
       const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
       const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
