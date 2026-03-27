@@ -1046,13 +1046,17 @@ async function startServer() {
       const opensrsApiKey = adminSettings.opensrs_api_key ? Buffer.from(adminSettings.opensrs_api_key, 'base64').toString('utf-8') : '';
       
       if (registrar === 'namecheap') {
-        const baseUrl = 'https://api.sandbox.namecheap.com/xml.response';
+        const isSandbox = process.env.NAMECHEAP_SANDBOX === 'true';
+        const baseUrl = isSandbox 
+          ? 'https://api.sandbox.namecheap.com/xml.response' 
+          : 'https://api.namecheap.com/xml.response';
+          
         const params = new URLSearchParams({
           ApiUser: adminSettings.namecheap_username,
           ApiKey: namecheapApiKey,
           UserName: adminSettings.namecheap_username,
           Command: 'namecheap.domains.dns.setHosts',
-          ClientIp: '127.0.0.1',
+          ClientIp: process.env.NAMECHEAP_IP || '127.0.0.1',
           SLD: domain.split('.')[0],
           TLD: domain.split('.')[1]
         });

@@ -82,11 +82,7 @@ export default function CustomDomainRouter({ children }: CustomDomainRouterProps
   }
 
   if (isCustomDomain && mapping) {
-    return (
-      <Router>
-        <PublicWebsite forcedUserId={mapping.userId} forcedSiteId={mapping.siteId} />
-      </Router>
-    );
+    return <PublicWebsite forcedUserId={mapping.userId} forcedSiteId={mapping.siteId} />;
   }
 
   return <>{children}</>;

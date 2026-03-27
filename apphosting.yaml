@@ -16,6 +16,8 @@ env:
     secret: NAMECHEAP_USERNAME
   - variable: NAMECHEAP_IP
     secret: NAMECHEAP_IP
+  - variable: NAMECHEAP_SANDBOX
+    secret: NAMECHEAP_SANDBOX
   - variable: OPENSRS_API_KEY
     secret: OPENSRS_API_KEY
   - variable: OPENSRS_USERNAME
