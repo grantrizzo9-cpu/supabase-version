@@ -1,11 +1,11 @@
 steps:
   # Build the container image
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '-t', 'us-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzosai:$SHORT_SHA', '.']
+    args: ['build', '-t', 'us-east4-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzoai:$SHORT_SHA', '.']
   
   # Push the container image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', 'us-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzosai:$SHORT_SHA']
+    args: ['push', 'us-east4-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzoai:$SHORT_SHA']
   
   # Deploy container image to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -13,11 +13,11 @@ steps:
     args:
       - 'run'
       - 'deploy'
-      - 'rizzosai'
+      - 'rizzoai'
       - '--image'
-      - 'us-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzosai:$SHORT_SHA'
+      - 'us-east4-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/rizzoai:$SHORT_SHA'
       - '--region'
-      - 'us-west1'
+      - 'us-east4'
       - '--platform'
       - 'managed'
       - '--allow-unauthenticated'
