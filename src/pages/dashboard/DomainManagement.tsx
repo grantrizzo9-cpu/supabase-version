@@ -22,6 +22,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [selectedSiteId, setSelectedSiteId] = useState<string>('');
   const [loadingWebsites, setLoadingWebsites] = useState(true);
   const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
+  const [dnsInstructions, setDnsInstructions] = useState<any>(null);
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
 
@@ -145,9 +146,10 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       const data = await response.json();
 
       if (data.success) {
+        setDnsInstructions(data.instructions);
         setVerificationResult(
           `Success! Your domain ${domainToConnect} has been provisioned. ` +
-          `Required DNS records: ${JSON.stringify(data.dnsRecords)}`
+          `Please update your DNS records as shown below.`
         );
       } else {
         setVerificationResult(`Error: ${data.error || 'Failed to provision domain'}.`);
@@ -335,7 +337,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     Then, add these exact records to point your domain to our hosting servers:
                   </p>
                   
-                  <DNSInstructions />
+                  <DNSInstructions instructions={dnsInstructions} />
                 </div>
               </div>
 
@@ -530,7 +532,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <p className="text-sm text-zinc-600 mt-1">
                   If you get stuck adding these records, your domain registrar's support team can help. Just tell them: 
                   <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                    "I need to point my domain to an external host. Can you help me add an A record pointing to 35.219.200.203, a TXT record for 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d', a CNAME record for '_acme-challenge_67w7b3voeym4z3gv' pointing to 9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.', and a CNAME record for 'www' pointing to rizzoai--gen-lang-client-0406469660.us-east4.hosted.app?"
+                    "I need to point my domain to an external host. Can you help me add an A record pointing to {dnsInstructions?.aRecords?.[0] || '35.219.200.203'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge_67w7b3voeym4z3gv'}' pointing to '{dnsInstructions?.acmeTarget || '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app'}?"
                   </em>
                 </p>
               </div>

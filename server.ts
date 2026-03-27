@@ -761,8 +761,10 @@ async function startServer() {
         message: 'Domain connected successfully to Firebase App Hosting.',
         instructions: {
           aRecords: ['35.219.200.203'],
-          txtRecord: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d',
-          cname: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app'
+          txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
+          cname: 'rizzosai.web.app',
+          acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
+          acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
         }
       });
     } catch (error) {

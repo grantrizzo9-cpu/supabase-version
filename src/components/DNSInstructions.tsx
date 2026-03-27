@@ -1,6 +1,22 @@
 import { CheckCircle2 } from 'lucide-react';
 
-export default function DNSInstructions() {
+interface DNSInstructionsProps {
+  instructions?: {
+    aRecords?: string[];
+    txtRecord?: string;
+    cname?: string;
+    acmeCname?: string;
+    acmeTarget?: string;
+  };
+}
+
+export default function DNSInstructions({ instructions }: DNSInstructionsProps) {
+  const aRecord = instructions?.aRecords?.[0] || '35.219.200.203';
+  const txtRecord = instructions?.txtRecord || 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d';
+  const acmeCname = instructions?.acmeCname || '_acme-challenge_67w7b3voeym4z3gv';
+  const acmeTarget = instructions?.acmeTarget || '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.';
+  const wwwCname = instructions?.cname || 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app';
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-bold text-zinc-900">Required DNS Records</h3>
@@ -21,22 +37,22 @@ export default function DNSInstructions() {
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">A</td>
               <td className="px-6 py-4 text-zinc-900">@ <span className="text-xs text-zinc-400 font-sans ml-1">(or leave blank)</span></td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">35.219.200.203</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{aRecord}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">TXT</td>
               <td className="px-6 py-4 text-zinc-900">@</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{txtRecord}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
-              <td className="px-6 py-4 text-zinc-900">_acme-challenge_67w7b3voeym4z3gv</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.</td>
+              <td className="px-6 py-4 text-zinc-900">{acmeCname}</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{acmeTarget}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
               <td className="px-6 py-4 text-zinc-900">www</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">rizzoai--gen-lang-client-0406469660.us-east4.hosted.app</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{wwwCname}</td>
             </tr>
           </tbody>
         </table>

@@ -506,14 +506,25 @@ The ${domainName} Team
                     {data.hero.subheadline || 'Discover the best products in this niche.'}
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-                    <Link 
-                      to={`/signup?ref=${username}&mode=signup`}
-                      onClick={() => console.log("WebsiteRenderer: button clicked", { username, websiteId })}
-                      className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
-                      style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
-                    >
-                      {data.hero.cta || 'Get Started Now'}
-                    </Link>
+                    {affiliateLink.startsWith('http') ? (
+                      <a 
+                        href={affiliateLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
+                        style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
+                      >
+                        {data.hero.cta || 'Get Started Now'}
+                      </a>
+                    ) : (
+                      <Link 
+                        to={`/signup?ref=${username}&mode=signup`}
+                        className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
+                        style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
+                      >
+                        {data.hero.cta || 'Get Started Now'}
+                      </Link>
+                    )}
                   </div>
                 </div>
               </section>
