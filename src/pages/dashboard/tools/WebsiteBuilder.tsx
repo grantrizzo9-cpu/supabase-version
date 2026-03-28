@@ -180,7 +180,7 @@ export default function WebsiteBuilder() {
       const content = await generateWebsiteContent(finalPrompt);
       
       // Save to user's websites
-      const userAffiliateLink = affiliateLink || `https://${BASE_URL}/signup?ref=${username}&mode=signup`;
+      const userAffiliateLink = affiliateLink || `https://${BASE_URL}/auth?mode=signup&ref=${username}`;
       const websiteData: any = {
         niche: domainName || 'Custom Website',
         affiliateLink: userAffiliateLink,

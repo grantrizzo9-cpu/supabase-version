@@ -34,7 +34,7 @@ export default function Home() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [email, setEmail] = useState('');
-  const authLink = useAffiliateLink('/signup');
+  const authLink = useAffiliateLink('/auth?mode=signup');
   const pricingLink = useAffiliateLink('/pricing');
   const blogLink = useAffiliateLink('/blog');
   const homeLink = useAffiliateLink('/');

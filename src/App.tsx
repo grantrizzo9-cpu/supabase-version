@@ -150,6 +150,7 @@ export default function App() {
               <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
               <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
               <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
+              <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />
               <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
 
               {/* Protected Dashboard Routes */}

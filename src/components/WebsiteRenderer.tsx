@@ -339,7 +339,7 @@ The ${domainName} Team
                 <h3 className="text-2xl font-bold">Ready to take the next step?</h3>
                 <p className="text-zinc-500">Join thousands of others and get started today.</p>
                 <Link 
-                  to={`/signup?ref=${username}&mode=signup`}
+                  to={`/auth?mode=signup&ref=${username}`}
                   className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20"
                   style={{ backgroundColor: theme.primary }}
                 >
@@ -518,7 +518,7 @@ The ${domainName} Team
                       </a>
                     ) : (
                       <Link 
-                        to={`/signup?ref=${username}&mode=signup`}
+                        to={`/auth?mode=signup&ref=${username}`}
                         className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
                         style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
                       >
