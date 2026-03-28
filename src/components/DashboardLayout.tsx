@@ -86,12 +86,13 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     navigate('/');
   };
 
-  const isFree = userPlan === 'Free';
+  const isFree = userPlan === 'Free' && !isAdmin;
 
   const navItems = [
     { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles, locked: isFree },
+    { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree },
@@ -248,7 +249,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
         <div className="p-6 md:p-10 max-w-7xl mx-auto">
           <BackButton />
-          <Outlet context={{ userPlan }} />
+          <Outlet context={{ userPlan, isAdmin }} />
         </div>
       </main>
     </div>

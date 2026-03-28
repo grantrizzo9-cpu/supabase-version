@@ -13,7 +13,9 @@ import {
   ChevronRight,
   Mail,
   Image as ImageIcon,
-  Mic
+  Mic,
+  Cpu,
+  Gamepad2
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
 import KeywordResearch from './tools/KeywordResearch';
@@ -26,6 +28,8 @@ import SpeechGenerator from './tools/SpeechGenerator';
 import MyProjects from './tools/MyProjects';
 import ProjectDetail from './tools/ProjectDetail';
 import CodeEditor from './tools/CodeEditor';
+import AIEngine from './tools/AIEngine';
+import Solitaire from './tools/Solitaire';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -35,11 +39,13 @@ function cn(...inputs: ClassValue[]) {
 
 export default function AIStudio() {
   const location = useLocation();
-  const { userPlan } = useOutletContext<{ userPlan: string | null }>();
+  const { userPlan, isAdmin } = useOutletContext<{ userPlan: string | null, isAdmin: boolean }>();
   const [loading, setLoading] = useState(false);
 
   const tools = [
     { name: 'My Projects', path: '/dashboard/ai-studio/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
+    { name: 'Rizzos AI Engine', path: '/dashboard/ai-studio/engine', icon: Cpu, desc: 'High-performance AI processing unit.' },
+    { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-studio/code', icon: Code, desc: 'Full AI-powered IDE for your projects.' },
     { name: 'Blog Generator', path: '/dashboard/ai-studio/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
     { name: 'Keyword Research', path: '/dashboard/ai-studio/keywords', icon: Search, desc: 'Analyze competition and intent.' },
     { name: 'Ad Studio', path: '/dashboard/ai-studio/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
@@ -48,21 +54,27 @@ export default function AIStudio() {
     { name: 'Email Generator', path: '/dashboard/ai-studio/email', icon: Mail, desc: 'Generate high-converting emails.' },
     { name: 'Nano Banana 2', path: '/dashboard/ai-studio/image', icon: ImageIcon, desc: 'Create or edit images.' },
     { name: 'Speech Generator', path: '/dashboard/ai-studio/speech', icon: Mic, desc: 'Convert text to speech.' },
-    { name: 'Code Editor', path: '/dashboard/ai-studio/code', icon: Code, desc: 'Full IDE for your projects.' },
+    { name: 'Rizzos Solitaire', path: '/dashboard/ai-studio/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.' },
   ];
 
   const isRoot = location.pathname === '/dashboard/ai-studio' || location.pathname === '/dashboard/ai-studio/';
   const isProjectDetail = location.pathname.includes('/project/');
 
-  const isUpgraded = userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
+  const isUpgraded = isAdmin || userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
 
   return (
     <div className="space-y-8">
-      <section>
-        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-          AI Content Studio
-        </h1>
-        <p className="text-zinc-500">The ultimate toolkit for content creation and marketing.</p>
+      <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+            AI Content Studio
+          </h1>
+          <p className="text-zinc-500">The ultimate toolkit for content creation and marketing.</p>
+        </div>
+        <div className="flex items-center gap-2 px-4 py-2 bg-zinc-100 rounded-2xl border border-zinc-200">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Systems Online</span>
+        </div>
       </section>
 
       {!isUpgraded && !isRoot ? (
@@ -85,7 +97,9 @@ export default function AIStudio() {
                 onClick={(e) => {
                   if (isRestricted) {
                     e.preventDefault();
-                    alert('Please upgrade to Pro or Diamond to use this tool.');
+                    // Instead of alert, we can just let the Link to '#' do nothing or show a toast
+                    // For now, let's keep it simple but avoid alert if possible
+                    console.log('Tool restricted');
                   }
                 }}
                 className={cn(
@@ -117,6 +131,8 @@ export default function AIStudio() {
             <Route path="image" element={<ImageGenerator />} />
             <Route path="speech" element={<SpeechGenerator />} />
             <Route path="code" element={<CodeEditor />} />
+            <Route path="engine" element={<AIEngine />} />
+            <Route path="solitaire" element={<Solitaire />} />
             <Route path="project/:id" element={<ProjectDetail />} />
             <Route path="projects" element={<MyProjects />} />
           </Routes>

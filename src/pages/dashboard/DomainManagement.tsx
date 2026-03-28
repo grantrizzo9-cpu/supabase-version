@@ -1,4 +1,4 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -13,7 +13,7 @@ interface DomainManagementProps {
 }
 
 export default function DomainManagement({ user }: DomainManagementProps) {
-  const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('buy');
+  const [activeTab, setActiveTab] = useState<'buy' | 'connect' | 'simple'>('simple');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
   const [domainToConnect, setDomainToConnect] = useState('rizzosai.com');
@@ -194,12 +194,12 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   };
 
   return (
-    <div className="space-y-10 max-w-5xl mx-auto">
+    <div className="space-y-4 max-w-5xl mx-auto pb-6">
       <section>
-        <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+        <h1 className="text-xl lg:text-2xl font-bold mb-0.5 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
           Domain & Hosting Setup
         </h1>
-        <p className="text-zinc-500 text-lg">
+        <p className="text-zinc-500 text-sm lg:text-base">
           Get your custom domain and connect it to your hosting.
         </p>
         
@@ -218,50 +218,133 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       </section>
 
       {/* Tabs */}
-      <div className="flex space-x-2 bg-zinc-100/50 p-1.5 rounded-2xl w-fit">
+      <div className="flex space-x-1 bg-zinc-100/50 p-1 rounded-xl w-fit">
+        <button
+          onClick={() => setActiveTab('simple')}
+          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
+            activeTab === 'simple'
+              ? 'bg-white text-green-600 shadow-sm'
+              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+          }`}
+        >
+          1. Simple Setup (Recommended)
+        </button>
         <button
           onClick={() => setActiveTab('buy')}
-          className={`px-6 py-2.5 rounded-xl font-medium text-sm transition-all ${
+          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
             activeTab === 'buy'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
           }`}
         >
-          1. Get a Domain
+          2. Buy a Domain
         </button>
         <button
           onClick={() => setActiveTab('connect')}
-          className={`px-6 py-2.5 rounded-xl font-medium text-sm transition-all ${
+          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
             activeTab === 'connect'
               ? 'bg-white text-red-600 shadow-sm'
               : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
           }`}
         >
-          2. Connect to Hosting
+          3. Advanced Connection
         </button>
       </div>
 
-      {activeTab === 'buy' && (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-3xl p-8 lg:p-10">
+      {activeTab === 'simple' && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-6 lg:p-8">
             <div className="flex flex-col lg:flex-row gap-8 items-start">
               <div className="flex-1 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-4 h-4" /> Recommended Partner
+                <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase tracking-wider">
+                  <Zap className="w-3 h-3" /> Easiest Option
                 </div>
-                <h2 className="text-3xl font-bold text-zinc-900">
+                <h2 className="text-2xl font-bold text-zinc-900">
+                  Automated Cloudflare Connection
+                </h2>
+                <p className="text-zinc-600 text-sm leading-relaxed">
+                  Don't want to deal with complex DNS records? Use our managed Cloudflare bridge. 
+                  You only need to add <strong>one</strong> record to your domain, and we handle the rest—including SSL, security, and global speed optimization.
+                </p>
+
+                <div className="bg-white/80 backdrop-blur-sm border border-green-200 rounded-xl p-6 space-y-4">
+                  <h3 className="font-bold text-zinc-900 text-sm">The Only Record You Need:</h3>
+                  <div className="grid grid-cols-3 gap-4 text-xs font-mono">
+                    <div className="space-y-1">
+                      <span className="text-zinc-400 block">Type</span>
+                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">CNAME</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-zinc-400 block">Name (Host)</span>
+                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">@</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-zinc-400 block">Value (Target)</span>
+                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">proxy.rizzosai.com</span>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-zinc-500 italic">
+                    *Note: If your registrar doesn't support CNAME on the root (@), use "rizzosai.com" as the name.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-4">
+                  <button className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2">
+                    <Rocket className="w-5 h-5" /> Enable Cloudflare Bridge
+                  </button>
+                  <button className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all">
+                    View Setup Guide
+                  </button>
+                </div>
+              </div>
+              
+              <div className="w-full lg:w-1/3 space-y-4">
+                <div className="bg-white p-6 rounded-2xl border border-green-100 shadow-sm">
+                  <h4 className="font-bold text-zinc-900 text-sm mb-4">Why use Cloudflare?</h4>
+                  <ul className="space-y-3">
+                    {[
+                      { title: 'One-Click SSL', desc: 'Automatic HTTPS for your domain.' },
+                      { title: 'DDoS Protection', desc: 'Keep your site safe from attacks.' },
+                      { title: 'Global CDN', desc: 'Your site loads instantly everywhere.' },
+                      { title: 'Simple DNS', desc: 'No more messing with 5+ records.' }
+                    ].map((item, i) => (
+                      <li key={i} className="flex gap-3">
+                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-zinc-900">{item.title}</p>
+                          <p className="text-[10px] text-zinc-500">{item.desc}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'buy' && (
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 lg:p-8">
+            <div className="flex flex-col lg:flex-row gap-6 items-start">
+              <div className="flex-1 space-y-4">
+                <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
+                  <ShieldCheck className="w-3 h-3" /> Recommended Partner
+                </div>
+                <h2 className="text-2xl font-bold text-zinc-900">
                   Buy your domain on NameSilo
                 </h2>
-                <p className="text-zinc-600 text-lg leading-relaxed">
-                  To launch your website, you need a custom domain name (like <code className="bg-white px-2 py-1 rounded-md border border-blue-200 text-blue-700">yourbusiness.com</code>). 
+                <p className="text-zinc-600 text-sm leading-relaxed">
+                  To launch your website, you need a custom domain name (like <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">yourbusiness.com</code>). 
                   We recommend NameSilo for their reliability and great pricing.
                 </p>
                 
-                <div className="space-y-4 pt-4">
-                  <h3 className="font-bold text-zinc-900 flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-green-500" /> How to get yours:
+                <div className="space-y-2 pt-2">
+                  <h3 className="font-bold text-zinc-900 text-sm flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" /> How to get yours:
                   </h3>
-                  <ol className="list-decimal list-inside space-y-3 text-zinc-600 ml-2">
+                  <ol className="list-decimal list-inside space-y-1.5 text-sm text-zinc-600 ml-1">
                     <li>Click the button below to go to NameSilo.</li>
                     <li>Search for the name you want (e.g., "MyCoolAIApp.com").</li>
                     <li>Add it to your cart and create a free account.</li>
@@ -302,15 +385,15 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       )}
 
       {activeTab === 'connect' && (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="bg-white border border-zinc-200 rounded-3xl p-8 lg:p-10 shadow-sm">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center text-red-600">
-                <Server className="w-7 h-7" />
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white border border-zinc-200 rounded-2xl p-6 lg:p-8 shadow-sm">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                <Server className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-zinc-900">Connect to your Free Hosting</h2>
-                <p className="text-zinc-500">Link your new domain to our servers.</p>
+                <h2 className="text-xl font-bold text-zinc-900">Connect to your Free Hosting</h2>
+                <p className="text-sm text-zinc-500">Link your new domain to our servers.</p>
               </div>
             </div>
 
@@ -532,7 +615,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <p className="text-sm text-zinc-600 mt-1">
                   If you get stuck adding these records, your domain registrar's support team can help. Just tell them: 
                   <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                    "I need to point my domain to an external host. Can you help me add an A record pointing to {dnsInstructions?.aRecords?.[0] || '35.219.200.203'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge_67w7b3voeym4z3gv'}' pointing to '{dnsInstructions?.acmeTarget || '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app'}?"
+                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '216.239.32.21, 216.239.34.21, 216.239.36.21, 216.239.38.21'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
                   </em>
                 </p>
               </div>
@@ -549,7 +632,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     <strong>The "Address" record.</strong> This points your domain (e.g., <code className="bg-zinc-100 px-1 rounded">rizzosai.com</code>) directly to our server's IP address. It's the most common way to connect a domain.
                   </p>
                   <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">35.219.200.203</code>
+                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">216.239.32.21</code>
                   </div>
                 </div>
 
@@ -561,7 +644,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     <strong>The "Alias" record.</strong> This points a subdomain (like <code className="bg-zinc-100 px-1 rounded">www</code>) to another domain name instead of an IP. We use this to handle your SSL certificate and traffic routing.
                   </p>
                   <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">www</code> → <code className="text-zinc-600">hosted.app</code>
+                    Example: <code className="text-zinc-600">www</code> → <code className="text-zinc-600">ghs.googlehosted.com</code>
                   </div>
                 </div>
 

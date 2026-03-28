@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { generateImage } from '../../../services/aiService';
 import { Image as ImageIcon, Loader2 } from 'lucide-react';
 
 export default function ImageGenerator() {
@@ -7,41 +7,20 @@ export default function ImageGenerator() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const generateImage = async (retries = 3, delay = 2000) => {
+  const handleGenerateImage = async () => {
     if (!prompt) return;
     setLoading(true);
     setImageUrl(null);
     
-    for (let i = 0; i < retries; i++) {
-      try {
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY! });
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.1-flash-image-preview',
-          contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
-          config: {
-            imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
-            systemInstruction: "Generate an image based on the prompt."
-          }
-        });
-        
-        for (const part of response.candidates![0].content.parts) {
-          if (part.inlineData) {
-            setImageUrl(`data:image/png;base64,${part.inlineData.data}`);
-            setLoading(false);
-            return;
-          }
-        }
-        throw new Error('No image data found');
-      } catch (error) {
-        console.error(`Attempt ${i + 1} failed:`, error);
-        if (i < retries - 1) {
-          await new Promise(resolve => setTimeout(resolve, delay * (i + 1)));
-        } else {
-          alert('Failed to generate image after multiple attempts. Please try again later.');
-        }
-      }
+    try {
+      const url = await generateImage(prompt);
+      setImageUrl(url);
+    } catch (error) {
+      console.error('Image generation failed:', error);
+      alert('Failed to generate image. Please try again later.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -56,7 +35,7 @@ export default function ImageGenerator() {
           rows={4}
         />
         <button
-          onClick={() => generateImage()}
+          onClick={handleGenerateImage}
           disabled={loading || !prompt}
           className="px-6 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
         >

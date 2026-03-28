@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2 } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 
 export default function Settings() {
+  const [searchParams] = useSearchParams();
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [paypalEmail, setPaypalEmail] = useState('');
@@ -12,7 +14,20 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'ai'>('profile');
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'ai') setActiveTab('ai');
+    else if (tab === 'security') setActiveTab('security');
+    else setActiveTab('profile');
+  }, [searchParams]);
+
+  const [apiKeys, setApiKeys] = useState({
+    base44: '',
+    replit: '',
+    replicate: ''
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -23,6 +38,11 @@ export default function Settings() {
       setAffiliateData(affDoc.data());
       setPaypalEmail(affDoc.data()?.paypalEmail || '');
       setDefaultAffiliateLink(userDoc.data()?.defaultAffiliateLink || '');
+      setApiKeys({
+        base44: userDoc.data()?.apiKeys?.base44 || '',
+        replit: userDoc.data()?.apiKeys?.replit || '',
+        replicate: userDoc.data()?.apiKeys?.replicate || ''
+      });
       setLoading(false);
     };
     fetchData();
@@ -38,7 +58,8 @@ export default function Settings() {
         paypalEmail: paypalEmail
       });
       await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-        defaultAffiliateLink: defaultAffiliateLink
+        defaultAffiliateLink: defaultAffiliateLink,
+        apiKeys: apiKeys
       });
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -78,6 +99,15 @@ export default function Settings() {
             )}
           >
             <Shield className="w-5 h-5" /> Security
+          </button>
+          <button 
+            onClick={() => setActiveTab('ai')}
+            className={cn(
+              "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all",
+              activeTab === 'ai' ? "bg-red-500/10 text-red-600" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50"
+            )}
+          >
+            <Cpu className="w-5 h-5" /> AI API Keys
           </button>
         </div>
 
@@ -167,17 +197,70 @@ export default function Settings() {
             </form>
           )}
 
-          {activeTab === 'security' && (
-            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Security Settings</h3>
-              <p className="text-zinc-500">Password management and two-factor authentication are handled via your Google account.</p>
-              <button 
-                onClick={() => window.open('https://myaccount.google.com/security', '_blank')}
-                className="px-6 py-3 bg-zinc-100 text-zinc-900 font-bold rounded-xl hover:bg-zinc-200 transition-all"
-              >
-                Manage Google Security
-              </button>
-            </div>
+          {activeTab === 'ai' && (
+            <form onSubmit={handleSave} className="space-y-8">
+              <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+                <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">AI Model API Keys</h3>
+                <p className="text-sm text-zinc-500">Enter your own API keys to use custom models and bypass platform limits.</p>
+                
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Rizzos AI Engine API Key</label>
+                      <a href="https://base44.ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                    </div>
+                    <input
+                      type="password"
+                      placeholder="sk-base44-..."
+                      value={apiKeys.base44}
+                      onChange={(e) => setApiKeys({...apiKeys, base44: e.target.value})}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Rizzos Ghostwriter API Key</label>
+                      <a href="https://replit.com/ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                    </div>
+                    <input
+                      type="password"
+                      placeholder="replit_..."
+                      value={apiKeys.replit}
+                      onChange={(e) => setApiKeys({...apiKeys, replit: e.target.value})}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Replicate API Token</label>
+                    <input
+                      type="password"
+                      placeholder="r8_..."
+                      value={apiKeys.replicate}
+                      onChange={(e) => setApiKeys({...apiKeys, replicate: e.target.value})}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                {success && (
+                  <div className="flex items-center gap-2 text-green-600 text-sm font-bold animate-in fade-in slide-in-from-left-2">
+                    <CheckCircle2 className="w-5 h-5" /> API Keys Saved!
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="ml-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Save className="w-5 h-5" />
+                  {saving ? 'Saving...' : 'Save API Keys'}
+                </button>
+              </div>
+            </form>
           )}
         </div>
       </div>

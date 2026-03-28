@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GoogleGenAI, Type } from '@google/genai';
+import { generateText } from '../../../services/aiService';
 import { Mail, Loader2 } from 'lucide-react';
 
 export default function EmailGenerator() {
@@ -12,25 +12,21 @@ export default function EmailGenerator() {
     if (!niche) return;
     setLoadingEmail(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: `Write a compelling marketing email for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. Also, provide 3 compelling subject lines for this email.`,
-        config: {
-          seed: Math.floor(Math.random() * 1000000),
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              emailBody: { type: Type.STRING },
-              subjectLines: { type: Type.ARRAY, items: { type: Type.STRING } }
-            },
-            required: ["emailBody", "subjectLines"]
-          }
+      const text = await generateText(
+        `Write a compelling marketing email for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. Also, provide 3 compelling subject lines for this email.`,
+        "You are an expert email marketer.",
+        "application/json",
+        {
+          type: "OBJECT",
+          properties: {
+            emailBody: { type: "STRING" },
+            subjectLines: { type: "ARRAY", items: { type: "STRING" } }
+          },
+          required: ["emailBody", "subjectLines"]
         }
-      });
+      );
 
-      const result = JSON.parse(response.text || '{}');
+      const result = JSON.parse(text || '{}');
       setGeneratedEmail(result.emailBody || '');
       setSubjectLines(result.subjectLines || []);
     } catch (error) {

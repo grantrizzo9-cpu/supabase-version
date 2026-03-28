@@ -331,25 +331,26 @@ export default function MyWebsites() {
                 </div>
                 
                 <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-                  <table className="w-full text-left text-[11px]">
+                  <table className="w-full text-left text-[10px]">
                     <thead className="bg-zinc-50 border-b border-zinc-200">
                       <tr>
-                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Type</th>
-                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Name</th>
-                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Value</th>
+                        <th className="px-2 py-1.5 font-bold text-zinc-500 uppercase">Type</th>
+                        <th className="px-2 py-1.5 font-bold text-zinc-500 uppercase">Name</th>
+                        <th className="px-2 py-1.5 font-bold text-zinc-500 uppercase">Value</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 font-mono">
                       {[
-                        { type: 'A', name: '@', value: '35.219.200.203' },
-                        { type: 'TXT', name: '@', value: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d' },
-                        { type: 'CNAME', name: '_acme...', value: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.' },
-                        { type: 'CNAME', name: 'www', value: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app' }
+                        { type: 'A', name: '@', value: '216.239.32.21' },
+                        { type: 'A', name: '@', value: '216.239.34.21' },
+                        { type: 'A', name: '@', value: '216.239.36.21' },
+                        { type: 'A', name: '@', value: '216.239.38.21' },
+                        { type: 'CNAME', name: 'www', value: 'ghs.googlehosted.com' }
                       ].map((record, i) => (
                         <tr key={i}>
-                          <td className="px-3 py-2 text-red-600 font-bold">{record.type}</td>
-                          <td className="px-3 py-2 text-zinc-900">{record.name}</td>
-                          <td className="px-3 py-2 text-zinc-900 break-all select-all">{record.value}</td>
+                          <td className="px-2 py-1.5 text-red-600 font-bold">{record.type}</td>
+                          <td className="px-2 py-1.5 text-zinc-900">{record.name}</td>
+                          <td className="px-2 py-1.5 text-zinc-900 break-all select-all">{record.value}</td>
                         </tr>
                       ))}
                     </tbody>

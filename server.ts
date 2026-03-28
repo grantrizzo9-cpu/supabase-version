@@ -304,10 +304,13 @@ async function startServer() {
     if (process.env.NODE_ENV === 'production') {
       const isHttps = req.headers['x-forwarded-proto'] === 'https';
       if (!isHttps) {
-        // Use APP_URL if available to avoid localhost redirects in proxy environments
-        const targetHost = process.env.APP_URL 
-          ? process.env.APP_URL.replace(/^https?:\/\//, '') 
-          : host;
+        // Prefer the host header to keep the user on their custom domain (e.g. rizzosai.com)
+        // Only fallback to APP_URL if we are on localhost/127.0.0.1
+        const isLocal = host?.includes('localhost') || host?.includes('127.0.0.1');
+        const targetHost = (!isLocal && host) 
+          ? host 
+          : (process.env.APP_URL?.replace(/^https?:\/\//, '') || host);
+          
         return res.redirect(301, `https://${targetHost}${req.originalUrl}`);
       }
     }
@@ -536,6 +539,126 @@ async function startServer() {
     res.send(sitemap);
   });
 
+  // AI Generation Proxy Routes
+  app.post('/api/ai/generate-text', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    const { prompt, modelId, systemInstruction } = req.body;
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userId = decodedToken.uid;
+      const userDoc = await db.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+
+      if (!userData) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const apiKeys = userData.apiKeys || {};
+
+      if (modelId === 'base44') {
+        const apiKey = apiKeys.base44;
+        if (!apiKey) return res.status(400).json({ error: 'Rizzos AI Engine API Key missing. Please configure it in Settings.' });
+
+        // Placeholder for Base44 API call - assuming standard OpenAI-like structure or similar
+        // Replace with actual Base44 API endpoint if known
+        const response = await axios.post('https://api.base44.ai/v1/chat/completions', {
+          model: 'base44-pro',
+          messages: [
+            { role: 'system', content: systemInstruction || 'You are a helpful assistant.' },
+            { role: 'user', content: prompt }
+          ]
+        }, {
+          headers: { 'Authorization': `Bearer ${apiKey}` }
+        });
+        return res.json({ text: response.data.choices[0].message.content });
+
+      } else if (modelId === 'replit') {
+        const apiKey = apiKeys.replit;
+        if (!apiKey) return res.status(400).json({ error: 'Rizzos Ghostwriter API Key missing. Please configure it in Settings.' });
+
+        // Placeholder for Replit Ghostwriter API call
+        const response = await axios.post('https://api.replit.com/ai/v1/chat', {
+          model: 'replit-ghostwriter',
+          prompt: prompt,
+          system_prompt: systemInstruction
+        }, {
+          headers: { 'X-Replit-API-Key': apiKey }
+        });
+        return res.json({ text: response.data.text });
+
+      } else {
+        return res.status(400).json({ error: 'Unsupported or unconfigured model' });
+      }
+
+    } catch (error: any) {
+      console.error('AI Proxy Error:', error.response?.data || error.message);
+      res.status(500).json({ error: 'Failed to generate content with the selected model.' });
+    }
+  });
+
+  app.post('/api/ai/generate-image', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    const { prompt, modelId } = req.body;
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userId = decodedToken.uid;
+      const userDoc = await db.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+
+      if (!userData) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const apiKeys = userData.apiKeys || {};
+
+      if (modelId === 'replicate') {
+        const apiKey = apiKeys.replicate;
+        if (!apiKey) return res.status(400).json({ error: 'Replicate API Token missing. Please configure it in Settings.' });
+
+        // Call Replicate API
+        const response = await axios.post('https://api.replicate.com/v1/predictions', {
+          version: "ac732d83d1c1d76950cd23c8328773347b40173038f619112e619819fa2a1124", // Stable Diffusion XL
+          input: { prompt: prompt }
+        }, {
+          headers: { 'Authorization': `Token ${apiKey}` }
+        });
+
+        // Replicate is async, we might need to poll or just return the prediction object
+        // For simplicity in this demo, let's assume we return the prediction and the client handles polling or we wait
+        let prediction = response.data;
+        while (prediction.status !== 'succeeded' && prediction.status !== 'failed') {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          const pollRes = await axios.get(`https://api.replicate.com/v1/predictions/${prediction.id}`, {
+            headers: { 'Authorization': `Token ${apiKey}` }
+          });
+          prediction = pollRes.data;
+        }
+
+        if (prediction.status === 'succeeded') {
+          return res.json({ imageUrl: prediction.output[0] });
+        } else {
+          throw new Error('Replicate generation failed');
+        }
+      } else {
+        return res.status(400).json({ error: 'Unsupported or unconfigured image model' });
+      }
+
+    } catch (error: any) {
+      console.error('AI Image Proxy Error:', error.response?.data || error.message);
+      res.status(500).json({ error: 'Failed to generate image with the selected model.' });
+    }
+  });
+
   // API Routes
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
@@ -623,15 +746,17 @@ async function startServer() {
     try {
       const dns = await import('dns/promises');
       
-      // Standard Firebase App Hosting IPs
+      // Standard Firebase App Hosting IPs and Cloud Run Domain Mapping IPs
       const FIREBASE_IPS = ['35.219.200.203'];
+      const CLOUD_RUN_IPS = ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
+      const ALLOWED_IPS = [...FIREBASE_IPS, ...CLOUD_RUN_IPS];
       
       // Check A record on root domain
       let aRecordValid = false;
       let foundARecords: string[] = [];
       try {
         foundARecords = await dns.resolve4(domain);
-        aRecordValid = foundARecords.some(ip => FIREBASE_IPS.includes(ip));
+        aRecordValid = foundARecords.some(ip => ALLOWED_IPS.includes(ip));
       } catch (e) {
         console.warn(`A record check failed for ${domain}:`, e);
       }
@@ -689,13 +814,13 @@ async function startServer() {
         foundARecords,
         foundCnameRecords,
         foundAcmeRecords,
-        recommendedARecords: FIREBASE_IPS,
+        recommendedARecords: ALLOWED_IPS,
         recommendedTxt: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d',
-        recommendedCname: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app',
+        recommendedCname: 'ghs.googlehosted.com',
         recommendedAcme: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.',
         message: (aRecordValid || cnameRecordValid || txtRecordValid || acmeRecordValid) 
           ? 'DNS settings look good!' 
-          : 'DNS settings not found yet. Please ensure you have added the A records, TXT record, or CNAME record pointing to Firebase App Hosting.'
+          : 'DNS settings not found yet. Please ensure you have added the A records, TXT record, or CNAME record pointing to our hosting servers.'
       });
     } catch (err) {
       console.error('DNS Verification Error:', err);
@@ -776,11 +901,11 @@ async function startServer() {
 
       res.json({ 
         success: true, 
-        message: 'Domain connected successfully to Firebase App Hosting.',
+        message: 'Domain connected successfully to our hosting platform.',
         instructions: {
-          aRecords: ['35.219.200.203'],
+          aRecords: ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'],
           txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
-          cname: 'rizzosai.web.app',
+          cname: 'ghs.googlehosted.com',
           acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
           acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
         }

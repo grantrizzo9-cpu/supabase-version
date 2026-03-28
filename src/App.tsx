@@ -35,6 +35,7 @@ import UsernameWebsite from './pages/UsernameWebsite';
 import SearchConsole from './pages/dashboard/SearchConsole';
 import Leads from './pages/dashboard/tools/Leads';
 import GettingStarted from './pages/dashboard/GettingStarted';
+import AIModels from './pages/dashboard/AIModels';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -175,6 +176,7 @@ export default function App() {
                 <Route path="domains" element={<DomainManagement user={user} />} />
                 <Route path="guides" element={<MarketingGuides />} />
                 <Route path="referrals" element={<Referrals />} />
+                <Route path="ai-models" element={<AIModels />} />
                 <Route path="leads" element={<Leads />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
