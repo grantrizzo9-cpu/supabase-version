@@ -119,7 +119,7 @@ export default function CodeEditor() {
         {/* Bottom Terminal Panel */}
         <div className="h-32 border-t border-zinc-100 bg-zinc-900 text-zinc-100 p-4 font-mono text-xs overflow-y-auto">
           <p className="text-emerald-400">$ npm run dev</p>
-          <p>Server running on http://localhost:3000</p>
+          <p>Server running on {window.location.origin}</p>
         </div>
       </div>
     </div>
