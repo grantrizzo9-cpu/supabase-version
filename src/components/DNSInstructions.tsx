@@ -37,22 +37,22 @@ export default function DNSInstructions({ instructions }: DNSInstructionsProps) 
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">A</td>
               <td className="px-6 py-4 text-zinc-900">@ <span className="text-xs text-zinc-400 font-sans ml-1">(or leave blank)</span></td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{aRecord}</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all break-all">{aRecord}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">TXT</td>
               <td className="px-6 py-4 text-zinc-900">@</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{txtRecord}</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all break-all">{txtRecord}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
-              <td className="px-6 py-4 text-zinc-900">{acmeCname}</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{acmeTarget}</td>
+              <td className="px-6 py-4 text-zinc-900 break-all">{acmeCname}</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all break-all">{acmeTarget}</td>
             </tr>
             <tr>
               <td className="px-6 py-4 text-red-600 font-bold">CNAME</td>
               <td className="px-6 py-4 text-zinc-900">www</td>
-              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all">{wwwCname}</td>
+              <td className="px-6 py-4 text-zinc-900 bg-white border border-zinc-200 rounded m-2 inline-block select-all break-all">{wwwCname}</td>
             </tr>
           </tbody>
         </table>

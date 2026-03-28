@@ -287,8 +287,8 @@ export default function MyWebsites() {
 
       {selectedSite && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl">
-            <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
+          <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-zinc-100 flex-shrink-0 flex items-center justify-between">
               <h3 className="text-xl font-bold text-zinc-900">Connect Custom Domain</h3>
               <button 
                 onClick={() => setSelectedSite(null)}
@@ -298,7 +298,7 @@ export default function MyWebsites() {
               </button>
             </div>
             
-            <div className="p-6 space-y-6">
+            <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
               <div className="space-y-2">
                 <label className="text-sm font-bold text-zinc-900">Domain Name</label>
                 <input
@@ -322,41 +322,47 @@ export default function MyWebsites() {
                 </select>
               </div>
 
-              <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 space-y-4">
-                <h4 className="font-bold text-sm text-zinc-900">DNS Configuration</h4>
-                <p className="text-sm text-zinc-600">
-                  To connect your domain, log in to your domain registrar (like GoDaddy, Namecheap, or Cloudflare) and add the following DNS records:
-                </p>
-                
-                <div className="space-y-3">
-                  {[
-                    { type: 'A', name: '@', value: '35.219.200.203' },
-                    { type: 'TXT', name: '@', value: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d' },
-                    { type: 'CNAME', name: '_acme-challenge_67w7b3voeym4z3gv', value: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.' },
-                    { type: 'CNAME', name: 'www', value: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app' }
-                  ].map((record, i) => (
-                    <div key={i} className="p-3 bg-white border border-zinc-200 rounded-xl">
-                      <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1 uppercase tracking-wider">
-                        <span>Type</span>
-                        <span>Name</span>
-                        <span>Value</span>
-                      </div>
-                      <div className="flex justify-between text-sm font-mono text-zinc-900">
-                        <span className="text-red-600 font-bold">{record.type}</span>
-                        <span>{record.name}</span>
-                        <span className="select-all">{record.value}</span>
-                      </div>
-                    </div>
-                  ))}
+              <div className="p-5 bg-zinc-50 rounded-2xl border border-zinc-200 space-y-4">
+                <div className="space-y-1">
+                  <h4 className="font-bold text-sm text-zinc-900">DNS Configuration</h4>
+                  <p className="text-xs text-zinc-500 leading-relaxed">
+                    Add these records to your domain registrar (GoDaddy, Namecheap, etc.) to point your domain to our servers.
+                  </p>
                 </div>
                 
-                <p className="text-xs text-zinc-500">
-                  Note: DNS changes can take up to 48 hours to propagate globally, though they usually take effect within a few hours.
+                <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-zinc-50 border-b border-zinc-200">
+                      <tr>
+                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Type</th>
+                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Name</th>
+                        <th className="px-3 py-2 font-bold text-zinc-500 uppercase">Value</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 font-mono">
+                      {[
+                        { type: 'A', name: '@', value: '35.219.200.203' },
+                        { type: 'TXT', name: '@', value: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d' },
+                        { type: 'CNAME', name: '_acme...', value: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.' },
+                        { type: 'CNAME', name: 'www', value: 'rizzoai--gen-lang-client-0406469660.us-east4.hosted.app' }
+                      ].map((record, i) => (
+                        <tr key={i}>
+                          <td className="px-3 py-2 text-red-600 font-bold">{record.type}</td>
+                          <td className="px-3 py-2 text-zinc-900">{record.name}</td>
+                          <td className="px-3 py-2 text-zinc-900 break-all select-all">{record.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                
+                <p className="text-[10px] text-zinc-400 italic">
+                  * Propagation can take up to 48 hours but usually happens in minutes.
                 </p>
               </div>
             </div>
 
-            <div className="p-6 border-t border-zinc-100 bg-zinc-50 flex justify-end gap-3">
+            <div className="p-6 border-t border-zinc-100 bg-zinc-50 flex-shrink-0 flex justify-end gap-3">
               <button
                 onClick={() => setSelectedSite(null)}
                 className="px-6 py-3 text-sm font-bold text-zinc-600 hover:text-zinc-900 transition-colors"
