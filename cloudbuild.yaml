@@ -1,23 +1,23 @@
 steps:
   # Build the container image
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '-t', 'gcr.io/$PROJECT_ID/rizzoai:$SHORT_SHA', '.']
-  
-  # Push the container image to GCR
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/rizzosai:$COMMIT_SHA', '.']
+
+  # Push the container image to Container Registry
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', 'gcr.io/$PROJECT_ID/rizzoai:$SHORT_SHA']
-  
+    args: ['push', 'gcr.io/$PROJECT_ID/rizzosai:$COMMIT_SHA']
+
   # Deploy container image to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
       - 'run'
       - 'deploy'
-      - 'rizzoai'
+      - 'rizzosai'
       - '--image'
-      - 'gcr.io/$PROJECT_ID/rizzoai:$SHORT_SHA'
+      - 'gcr.io/$PROJECT_ID/rizzosai:$COMMIT_SHA'
       - '--region'
-      - 'us-east4'
+      - 'us-west1'
       - '--platform'
       - 'managed'
       - '--allow-unauthenticated'
