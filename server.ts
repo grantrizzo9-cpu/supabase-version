@@ -304,7 +304,11 @@ async function startServer() {
     if (process.env.NODE_ENV === 'production') {
       const isHttps = req.headers['x-forwarded-proto'] === 'https';
       if (!isHttps) {
-        return res.redirect(301, `https://${host}${req.originalUrl}`);
+        // Use APP_URL if available to avoid localhost redirects in proxy environments
+        const targetHost = process.env.APP_URL 
+          ? process.env.APP_URL.replace(/^https?:\/\//, '') 
+          : host;
+        return res.redirect(301, `https://${targetHost}${req.originalUrl}`);
       }
     }
     next();
