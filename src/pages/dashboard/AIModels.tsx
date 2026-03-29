@@ -50,12 +50,12 @@ export default function AIModels() {
       status: 'Active',
       icon: Sparkles,
       color: 'text-blue-600 bg-blue-50',
-      toolPath: '/dashboard/ai-studio/blog'
+      toolPath: '/dashboard/ai-studio/engine'
     },
     {
       id: 'base44',
       name: 'Rizzos AI Engine',
-      description: 'High-performance AI engine for complex data processing, technical analysis, and advanced reasoning. Works like the Base44 data engine.',
+      description: 'High-performance AI engine for complex data processing and technical analysis. Free to use with our built-in engine, or connect your own Base44 key for pro features.',
       status: 'Active',
       icon: Cpu,
       color: 'text-purple-600 bg-purple-50',
@@ -64,7 +64,7 @@ export default function AIModels() {
     {
       id: 'replit',
       name: 'Rizzos Ghostwriter',
-      description: 'AI-powered coding assistant for generating, explaining, and refactoring code. Integrated directly into the Rizzos IDE. Works like Replit Ghostwriter.',
+      description: 'AI-powered coding assistant for generating and refactoring code. Free for all users, or use your own Replit key for advanced IDE features.',
       status: 'Active',
       icon: Code,
       color: 'text-red-600 bg-red-50',

@@ -1,5 +1,4 @@
 export const generateLegalContent = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact', companyName: string, primaryLink: string, niche?: string) => {
-  const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const businessType = niche ? niche.toLowerCase() : 'our products and services';
   
   switch (type) {

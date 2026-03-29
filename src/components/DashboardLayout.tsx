@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import Sidebar from './Sidebar';
 import { auth, db } from '../firebase';
 import { signOut, User } from 'firebase/auth';
 import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore';
@@ -20,6 +21,7 @@ import {
   Lock
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
+import ErrorBoundary from './ErrorBoundary';
 import BackButton from './BackButton';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -107,97 +109,32 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   }
 
   return (
-    <div className="flex h-screen bg-white text-zinc-900 overflow-hidden">
+    <div className="flex h-screen bg-white text-zinc-900 overflow-hidden font-sans">
       {showOnboarding && <OnboardingModal onComplete={() => setShowOnboarding(false)} />}
+      
       {/* Sidebar for Desktop */}
-      <aside className="hidden md:flex flex-col w-64 bg-zinc-50 border-r border-zinc-100">
-        <div className="p-6">
-          <Link to="/" className="text-2xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-            RIZZOSAI
-          </Link>
-        </div>
-        <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-          <Link
-            to="/"
-            className="flex items-center px-4 py-3 text-sm font-medium rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors mb-4"
-          >
-            <Home className="w-5 h-5 mr-3" />
-            Back to Home
-          </Link>
-          <div className="h-px bg-zinc-100 mx-4 mb-4" />
-          {navItems.map((item: any) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
-            
-            if (item.locked) {
-              return (
-                <div
-                  key={item.name}
-                  className="flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl text-zinc-400 cursor-not-allowed group relative"
-                >
-                  <div className="flex items-center">
-                    <Icon className="w-5 h-5 mr-3 opacity-50" />
-                    {item.name}
-                  </div>
-                  <Lock className="w-4 h-4" />
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-zinc-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none">
-                    Upgrade to unlock
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <Link
-                key={item.name}
-                to={item.path}
-                className={cn(
-                  "flex items-center px-4 py-3 text-sm font-medium rounded-xl transition-colors",
-                  isActive 
-                    ? "bg-red-500/10 text-red-600" 
-                    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
-                )}
-              >
-                <Icon className="w-5 h-5 mr-3" />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="p-4 border-t border-zinc-100">
-          <button
-            onClick={handleLogout}
-            className="flex items-center w-full px-4 py-3 text-sm font-medium text-zinc-500 rounded-xl hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
-          >
-            <LogOut className="w-5 h-5 mr-3" />
-            Logout
-          </button>
-        </div>
-      </aside>
+      <Sidebar 
+        navItems={navItems} 
+        user={user} 
+        userPlan={userPlan} 
+        isAdmin={isAdmin} 
+        handleLogout={handleLogout} 
+      />
 
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 z-50">
-        <Link to="/" className="text-xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-          RIZZOSAI
+      <div className="md:hidden fixed top-0 left-0 right-0 h-14 bg-white border-b border-zinc-200 flex items-center justify-between px-6 z-50">
+        <Link to="/" className="text-lg font-bold tracking-tighter text-zinc-900">
+          RIZZOS<span className="text-red-600">AI</span>
         </Link>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-900">
-          {isMobileMenuOpen ? <X /> : <Menu />}
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-600">
+          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 bg-white z-40 pt-20 px-6">
-          <nav className="space-y-2">
-            <Link
-              to="/"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center px-4 py-4 text-lg font-medium text-zinc-500 rounded-xl mb-4"
-            >
-              <Home className="w-6 h-6 mr-4" />
-              Back to Home
-            </Link>
-            <div className="h-px bg-zinc-100 mx-4 mb-4" />
+        <div className="md:hidden fixed inset-0 bg-white z-40 pt-20 px-6 overflow-y-auto">
+          <nav className="space-y-1">
             {navItems.map((item: any) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
@@ -205,40 +142,41 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
               if (item.locked) {
                 return (
                   <div
-                    key={item.name}
-                    className="flex items-center justify-between px-4 py-4 text-lg font-medium text-zinc-300 rounded-xl"
+                    key={item.path}
+                    className="flex items-center justify-between px-4 py-4 text-base font-medium text-zinc-400 rounded-xl"
                   >
                     <div className="flex items-center">
-                      <Icon className="w-6 h-6 mr-4 opacity-50" />
+                      <Icon className="w-5 h-5 mr-4 opacity-40" />
                       {item.name}
                     </div>
-                    <Lock className="w-5 h-5" />
+                    <Lock className="w-4 h-4 opacity-40" />
                   </div>
                 );
               }
 
               return (
                 <Link
-                  key={item.name}
+                  key={item.path}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
-                    "flex items-center px-4 py-4 text-lg font-medium rounded-xl",
+                    "flex items-center px-4 py-4 text-base font-medium rounded-xl",
                     isActive 
-                      ? "bg-red-500/10 text-red-600" 
-                      : "text-zinc-500"
+                      ? "bg-red-50 text-red-600" 
+                      : "text-zinc-600"
                   )}
                 >
-                  <Icon className="w-6 h-6 mr-4" />
+                  <Icon className="w-5 h-5 mr-4" />
                   {item.name}
                 </Link>
               );
             })}
+            <div className="h-px bg-zinc-200 my-4" />
             <button
               onClick={handleLogout}
-              className="flex items-center w-full px-4 py-4 text-lg font-medium text-zinc-500"
+              className="flex items-center w-full px-4 py-4 text-base font-medium text-zinc-500"
             >
-              <LogOut className="w-6 h-6 mr-4" />
+              <LogOut className="w-5 h-5 mr-4" />
               Logout
             </button>
           </nav>
@@ -246,11 +184,17 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
-        <div className="p-6 md:p-10 max-w-7xl mx-auto">
-          <BackButton />
-          <Outlet context={{ userPlan, isAdmin }} />
-        </div>
+      <main className="flex-1 overflow-y-auto pt-14 md:pt-0 bg-white">
+        <div className={cn(
+          "min-h-full flex flex-col",
+          location.pathname.includes('/ai-studio/') ? "p-0" : "p-6 md:p-10 max-w-7xl mx-auto"
+        )}>
+          {!location.pathname.includes('/ai-studio/') && <BackButton />}
+          <div className="flex-1">
+            <ErrorBoundary>
+              <Outlet context={{ userPlan, isAdmin }} />
+            </ErrorBoundary>
+          </div>        </div>
       </main>
     </div>
   );

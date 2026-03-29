@@ -139,5 +139,26 @@ service cloud.firestore {
     match /registrar_settings/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
     }
+
+    // User downloads history
+    match /users/{userId}/downloads/{downloadId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+                      request.resource.data.name is string && 
+                      request.resource.data.name.size() < 256 &&
+                      request.resource.data.type == 'project-zip';
+      allow delete: if isOwner(userId) || isAdmin();
+      allow update: if isAdmin();
+    }
+
+    // AI Engine conversation history
+    match /users/{userId}/ai-engine-messages/{messageId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+                      request.resource.data.role in ['user', 'ai'] &&
+                      request.resource.data.content is string &&
+                      request.resource.data.content.size() < 10000;
+      allow update, delete: if isAdmin();
+    }
   }
 }

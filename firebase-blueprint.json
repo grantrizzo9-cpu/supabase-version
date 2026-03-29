@@ -138,6 +138,29 @@
         "namecheap_api_key": { "type": "string" },
         "opensrs_api_key": { "type": "string" }
       }
+    },
+    "DownloadHistory": {
+      "title": "Download History",
+      "description": "History of project exports downloaded by the user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Filename of the download" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["project-zip"] }
+      },
+      "required": ["name", "timestamp", "type"]
+    },
+    "AIMessage": {
+      "title": "AI Engine Message",
+      "description": "A message in the AI Engine conversation history.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "ai"] },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "content", "timestamp", "createdAt"]
     }
   },
   "firestore": {
@@ -150,6 +173,8 @@
     "/users/{userId}/websites/{websiteId}": { "schema": "Website", "description": "User websites" },
     "/domain_mappings/{domainName}": { "schema": "DomainMapping", "description": "Domain to website mapping" },
     "/leads/{leadId}": { "schema": "Lead", "description": "Captured leads" },
-    "/registrar_settings/{userId}": { "schema": "RegistrarSettings", "description": "Registrar settings for a specific user." }
+    "/registrar_settings/{userId}": { "schema": "RegistrarSettings", "description": "Registrar settings for a specific user." },
+    "/users/{userId}/downloads/{downloadId}": { "schema": "DownloadHistory", "description": "User download history" },
+    "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." }
   }
 }

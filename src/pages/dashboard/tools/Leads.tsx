@@ -7,7 +7,10 @@ import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Leads() {
-  const { userPlan } = useOutletContext<{ userPlan: string | null }>();
+  console.log('Leads component rendering');
+  const context = useOutletContext<{ userPlan: string | null }>();
+  console.log('Leads context:', context);
+  const { userPlan } = context || {};
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

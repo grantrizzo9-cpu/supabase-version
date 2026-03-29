@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { generateWebsiteContent } from '../../../services/gemini';
 import { db, auth } from '../../../firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, setDoc, limit } from 'firebase/firestore';
-import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette } from 'lucide-react';
+import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WebsiteRenderer from '../../../components/WebsiteRenderer';
 import { format } from 'date-fns';
@@ -51,6 +51,40 @@ export default function WebsiteBuilder() {
   const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [username, setUsername] = useState<string>('');
+
+  const handleDownload = async () => {
+    if (!auth.currentUser) {
+      alert('You must be logged in to download files.');
+      return;
+    }
+
+    if (!selectedWebsite && websites.length === 0) {
+      alert('Please create or select a website first to download its source.');
+      return;
+    }
+
+    const websiteToDownload = selectedWebsite || websites[0];
+    
+    try {
+      const response = await fetch(`/api/website/export/${auth.currentUser.uid}/${websiteToDownload.id}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to export website (Status: ${response.status})`);
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${websiteToDownload.title.replace(/\s+/g, '-').toLowerCase()}-source.zip`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('Download error:', err);
+      alert(`Failed to download website: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  };
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -633,6 +667,25 @@ export default function WebsiteBuilder() {
           </div>
         )}
       </section>
+
+      {/* Download Action */}
+      <div className="bg-blue-600 rounded-3xl p-8 text-white shadow-xl shadow-blue-600/20 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center">
+            <Download className="w-8 h-8" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold mb-1">Download Source Code</h3>
+            <p className="text-blue-100 text-sm">Get the full project files and setup instructions for your own server.</p>
+          </div>
+        </div>
+        <button
+          onClick={handleDownload}
+          className="w-full md:w-auto px-12 py-4 bg-white text-blue-600 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-lg"
+        >
+          Download .ZIP
+        </button>
+      </div>
     </div>
   );
 }

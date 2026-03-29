@@ -12,6 +12,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface Message {
+  id: string;
   role: 'user' | 'model';
   content: string;
 }
@@ -21,7 +22,7 @@ export default function ChatBot() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'model', content: 'Hello! I am your Rizzosai assistant. How can I help you today?' }
+    { id: '1', role: 'model', content: 'Hello! I am your Rizzosai assistant. How can I help you today?' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(() => localStorage.getItem('isAdminMode') === 'true');
@@ -44,7 +45,7 @@ export default function ChatBot() {
 
     const userMessage = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', content: userMessage }]);
     setIsLoading(true);
 
     // Trigger phrase check (more flexible)
@@ -55,9 +56,9 @@ export default function ChatBot() {
       
       if (auth.currentUser?.email === 'rentapog@gmail.com') {
         setIsAdminMode(true);
-        setMessages(prev => [...prev, { role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
+        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
       } else {
-        setMessages(prev => [...prev, { role: 'model', content: `You are not authorized to activate Admin Mode. Current user: ${auth.currentUser?.email || 'None'}` }]);
+        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `You are not authorized to activate Admin Mode. Current user: ${auth.currentUser?.email || 'None'}` }]);
       }
       setIsLoading(false);
       return;
@@ -93,13 +94,13 @@ export default function ChatBot() {
           });
           const data = await response.json();
           if (!response.ok) {
-            setMessages(prev => [...prev, { role: 'model', content: `Error: ${data.error || 'Unknown error'}` }]);
+            setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `Error: ${data.error || 'Unknown error'}` }]);
           } else {
-            setMessages(prev => [...prev, { role: 'model', content: JSON.stringify(data) }]);
+            setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: JSON.stringify(data) }]);
           }
         } catch (error) {
           console.error('Admin command error:', error);
-          setMessages(prev => [...prev, { role: 'model', content: 'Error executing admin command.' }]);
+          setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: 'Error executing admin command.' }]);
         } finally {
           setIsLoading(false);
         }
@@ -114,7 +115,7 @@ export default function ChatBot() {
         const text = response.text;
 
         if (text) {
-          setMessages(prev => [...prev, { role: 'model', content: text }]);
+          setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: text }]);
         } else {
           throw new Error('No response from AI');
         }
@@ -122,7 +123,7 @@ export default function ChatBot() {
     } catch (error) {
       console.error('Chat Error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Sorry, I encountered an error. Please try again later.';
-      setMessages(prev => [...prev, { role: 'model', content: `Chat Error: ${errorMessage}` }]);
+      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `Chat Error: ${errorMessage}` }]);
     } finally {
       setIsLoading(false);
     }
@@ -180,9 +181,9 @@ export default function ChatBot() {
               <>
                 {/* Messages */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-zinc-50/50">
-                  {messages.map((msg, i) => (
+                  {messages.map((msg) => (
                     <div
-                      key={i}
+                      key={msg.id}
                       className={cn(
                         "flex gap-3 max-w-[85%]",
                         msg.role === 'user' ? "ml-auto flex-row-reverse" : "mr-auto"

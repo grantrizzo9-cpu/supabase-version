@@ -201,7 +201,12 @@ export default function Settings() {
             <form onSubmit={handleSave} className="space-y-8">
               <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
                 <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">AI Model API Keys</h3>
-                <p className="text-sm text-zinc-500">Enter your own API keys to use custom models and bypass platform limits.</p>
+                <div className="space-y-2">
+                  <p className="text-sm text-zinc-500">Enter your own API keys to use custom models and bypass platform limits.</p>
+                  <p className="text-xs text-blue-600 font-medium italic bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    Note: Rizzos AI Engine and Ghostwriter now include a free built-in engine. You only need to provide a key if you want to use the official Base44 or Replit pro engines.
+                  </p>
+                </div>
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -210,6 +215,8 @@ export default function Settings() {
                       <a href="https://base44.ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
                     </div>
                     <input
+                      id="base44-key"
+                      name="base44-key"
                       type="password"
                       placeholder="sk-base44-..."
                       value={apiKeys.base44}
@@ -224,6 +231,8 @@ export default function Settings() {
                       <a href="https://replit.com/ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
                     </div>
                     <input
+                      id="replit-key"
+                      name="replit-key"
                       type="password"
                       placeholder="replit_..."
                       value={apiKeys.replit}
@@ -235,6 +244,8 @@ export default function Settings() {
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Replicate API Token</label>
                     <input
+                      id="replicate-key"
+                      name="replicate-key"
                       type="password"
                       placeholder="r8_..."
                       value={apiKeys.replicate}

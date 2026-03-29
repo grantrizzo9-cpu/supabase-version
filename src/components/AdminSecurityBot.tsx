@@ -39,7 +39,7 @@ export default function AdminSecurityBot() {
     if (!question.trim()) return;
     setLoading(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
       const logsText = logs.map(l => ({
         time: l.timestamp?.toDate().toISOString(),
         ip: l.ip,

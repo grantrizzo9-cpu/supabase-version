@@ -15,23 +15,55 @@ export const getActiveModel = async () => {
 };
 
 // Generic generate text function
-export const generateText = async (prompt: string, systemInstruction?: string, responseMimeType?: string, responseSchema?: any) => {
+export const generateText = async (
+  prompt: string, 
+  systemInstruction?: string, 
+  responseMimeType?: string, 
+  responseSchema?: any,
+  history: any[] = [],
+  apiKey?: string
+) => {
   const modelId = await getActiveModel();
   
-  if (modelId === 'gemini') {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  // Check for API keys to determine if we should fallback to Gemini
+  let useFallback = false;
+  let finalSystemInstruction = systemInstruction;
+
+  if (modelId === 'base44' || modelId === 'replit') {
+    if (auth.currentUser) {
+      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+      const apiKeys = userDoc.data()?.apiKeys || {};
+      
+      if (modelId === 'base44' && !apiKeys.base44) {
+        useFallback = true;
+        finalSystemInstruction = systemInstruction || 'You are Rizzos AI Engine, a high-performance AI processing unit. Provide expert-level analysis and content generation.';
+      } else if (modelId === 'replit' && !apiKeys.replit) {
+        useFallback = true;
+        finalSystemInstruction = systemInstruction || 'You are Rizzos Ghostwriter, a full AI-powered IDE assistant. Help the user with code generation, debugging, and architectural advice.';
+      }
+    }
+  }
+
+  if (modelId === 'gemini' || useFallback) {
+    const ai = new GoogleGenAI({ apiKey: apiKey || process.env.GEMINI_API_KEY || '' });
+    
+    // Format history for Gemini
+    const contents = history.length > 0 
+      ? [...history, { role: 'user', parts: [{ text: prompt }] }]
+      : prompt;
+
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
-      contents: prompt,
+      contents: contents,
       config: {
-        systemInstruction: systemInstruction,
+        systemInstruction: finalSystemInstruction,
         responseMimeType: responseMimeType as any,
         responseSchema: responseSchema
       }
     });
     return response.text;
   } else {
-    // Call backend proxy for other models
+    // Call backend proxy for other models (Base44, Replit with keys, or Replicate)
     const idToken = await auth.currentUser?.getIdToken();
     const response = await fetch('/api/ai/generate-text', {
       method: 'POST',
@@ -39,7 +71,7 @@ export const generateText = async (prompt: string, systemInstruction?: string, r
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema })
+      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history })
     });
     
     if (!response.ok) {

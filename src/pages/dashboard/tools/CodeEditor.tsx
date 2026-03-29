@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
-import { Code, AlertTriangle, Send, Sparkles, Loader2, MessageSquare, X, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Code, AlertTriangle, Send, Sparkles, Loader2, MessageSquare, X, ChevronRight, ChevronLeft, Download } from 'lucide-react';
 import { generateText } from '../../../services/aiService';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -19,6 +19,29 @@ export default function CodeEditor() {
   const [aiMessages, setAiMessages] = useState<{role: 'user' | 'ai', content: string}[]>([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const handleDownload = async () => {
+    try {
+      const filename = 'Rizzos-Ghostwriter-Project.zip';
+      const response = await fetch(`/api/user-project/export?filename=${filename}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to export project (Status: ${response.status})`);
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('Download error:', err);
+      alert(`Failed to download project: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  };
 
   useEffect(() => {
     if (chatEndRef.current) {
@@ -78,6 +101,11 @@ export default function CodeEditor() {
     setIsAiLoading(true);
 
     try {
+      const history = aiMessages.map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.content }]
+      }));
+
       const prompt = `
 Context: You are an AI coding assistant (Rizzos Ghostwriter) integrated into an IDE.
 Current File: ${selectedFile || 'None'}
@@ -90,7 +118,13 @@ User Request: ${userMsg}
 
 If the user asks to modify the code, provide the updated code block clearly. If they ask a question, explain it concisely.
 `;
-      const response = await generateText(prompt, "You are Rizzos Ghostwriter, a world-class AI coding assistant.");
+      const response = await generateText(
+        prompt, 
+        "You are Rizzos Ghostwriter, a world-class AI coding assistant.",
+        undefined,
+        undefined,
+        history
+      );
       setAiMessages(prev => [...prev, { role: 'ai', content: response || 'No response from AI.' }]);
     } catch (err: any) {
       console.error('AI Error:', err);
@@ -118,7 +152,8 @@ If the user asks to modify the code, provide the updated code block clearly. If 
   }
 
   return (
-    <div className="h-[700px] flex bg-white rounded-3xl border border-zinc-100 shadow-sm overflow-hidden relative">
+    <div className="pb-24">
+      <div className="h-[700px] flex bg-white rounded-3xl border border-zinc-100 shadow-sm overflow-hidden relative">
       {/* File Explorer Sidebar */}
       <div className="w-48 border-r border-zinc-100 bg-zinc-50 p-4 flex flex-col">
         <h3 className="font-bold text-zinc-900 mb-4 text-sm flex items-center gap-2">
@@ -302,5 +337,25 @@ If the user asks to modify the code, provide the updated code block clearly. If 
         )}
       </AnimatePresence>
     </div>
-  );
+
+    {/* Download Action */}
+    <div className="mt-8 bg-blue-600 rounded-3xl p-8 text-white shadow-xl shadow-blue-600/20 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="flex items-center gap-6">
+        <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center">
+          <Download className="w-8 h-8" />
+        </div>
+        <div>
+          <h3 className="text-xl font-bold mb-1">Download Source Code</h3>
+          <p className="text-blue-100 text-sm">Get the full project files and setup instructions for your own server.</p>
+        </div>
+      </div>
+      <button
+        onClick={handleDownload}
+        className="w-full md:w-auto px-12 py-4 bg-white text-blue-600 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-lg"
+      >
+        Download .ZIP
+      </button>
+    </div>
+  </div>
+);
 }

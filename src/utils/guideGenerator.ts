@@ -1,4 +1,3 @@
-
 export function generateGuide(referrer: string | null) {
   const referrerLink = referrer 
     ? `https://rizzosai.com/?ref=${referrer}` 

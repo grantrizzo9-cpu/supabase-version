@@ -14,6 +14,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export default function MainDashboard() {
+  console.log('MainDashboard component rendering');
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [referralCount, setReferralCount] = useState(0);
@@ -86,7 +87,6 @@ export default function MainDashboard() {
 
       {/* Growth Score & Action Plan */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Growth Score */}
         <div className="lg:col-span-1 p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm flex flex-col items-center justify-center text-center">
             <Target className="w-16 h-16 text-red-500 mb-4" />
             <h3 className="text-lg font-bold text-zinc-900 mb-2">Growth Score</h3>

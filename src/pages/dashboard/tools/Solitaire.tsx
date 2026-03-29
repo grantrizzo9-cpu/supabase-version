@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RefreshCw, Trophy, RotateCcw, Play } from 'lucide-react';
+import { RefreshCw, Trophy, RotateCcw, Play, Download } from 'lucide-react';
 
 type Suit = 'hearts' | 'diamonds' | 'clubs' | 'spades';
 type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
@@ -33,6 +33,29 @@ export default function Solitaire() {
   const [stock, setStock] = useState<Card[]>([]);
   const [gameStatus, setGameStatus] = useState<'playing' | 'won'>('playing');
   const [moves, setMoves] = useState(0);
+
+  const handleDownload = async () => {
+    try {
+      const filename = 'Rizzos-Solitaire-Project.zip';
+      const response = await fetch(`/api/user-project/export?filename=${filename}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to export project (Status: ${response.status})`);
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('Download error:', err);
+      alert(`Failed to download project: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  };
 
   const initializeGame = () => {
     const newDeck: Card[] = [];
@@ -361,6 +384,25 @@ export default function Solitaire() {
             Click cards to auto-move them to valid positions.
           </li>
         </ul>
+      </div>
+
+      {/* Download Action */}
+      <div className="bg-blue-600 rounded-3xl p-8 text-white shadow-xl shadow-blue-600/20 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center">
+            <Download className="w-8 h-8" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold mb-1">Download Source Code</h3>
+            <p className="text-blue-100 text-sm">Get the full project files and setup instructions for your own server.</p>
+          </div>
+        </div>
+        <button
+          onClick={handleDownload}
+          className="w-full md:w-auto px-12 py-4 bg-white text-blue-600 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-lg"
+        >
+          Download .ZIP
+        </button>
       </div>
     </div>
   );

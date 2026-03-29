@@ -25,18 +25,40 @@ export default function MyProjects() {
     fetchProjects();
   }, []);
 
+  const [editingProject, setEditingProject] = useState<any | null>(null);
+  const [editProjectName, setEditProjectName] = useState('');
+
   const handleCreateProject = async () => {
-    if (!newProjectName.trim() || !auth.currentUser?.uid) return;
+    const name = newProjectName.trim() || 'Untitled Project';
+    if (!auth.currentUser?.uid) return;
     setSaving(true);
     try {
       const docRef = await addDoc(collection(db, 'contentProjects'), {
         uid: auth.currentUser.uid,
-        name: newProjectName.trim(),
+        name: name,
         createdAt: serverTimestamp()
       });
-      setProjects([...projects, { id: docRef.id, name: newProjectName.trim() }]);
+      setProjects([...projects, { id: docRef.id, name: name }]);
       setNewProjectName('');
       setIsCreating(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEditProject = async () => {
+    if (!editingProject || !editProjectName.trim()) return;
+    setSaving(true);
+    try {
+      const { updateDoc } = await import('firebase/firestore');
+      await updateDoc(doc(db, 'contentProjects', editingProject.id), {
+        name: editProjectName.trim()
+      });
+      setProjects(projects.map(p => p.id === editingProject.id ? { ...p, name: editProjectName.trim() } : p));
+      setEditingProject(null);
+      setEditProjectName('');
     } catch (err) {
       console.error(err);
     } finally {
@@ -89,12 +111,24 @@ export default function MyProjects() {
                 <h3 className="font-bold mb-1 text-zinc-900">{project.name}</h3>
                 <p className="text-xs text-zinc-500">Created recently</p>
               </div>
-              <button 
-                onClick={(e) => handleDeleteProject(e, project.id)}
-                className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-red-600 rounded-full hover:bg-red-50 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="absolute top-4 right-4 flex gap-2">
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingProject(project);
+                    setEditProjectName(project.name);
+                  }}
+                  className="p-2 text-zinc-400 hover:text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors"
+                >
+                  <FileText className="w-4 h-4" />
+                </button>
+                <button 
+                  onClick={(e) => handleDeleteProject(e, project.id)}
+                  className="p-2 text-zinc-400 hover:text-red-600 rounded-full hover:bg-red-50 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -120,7 +154,7 @@ export default function MyProjects() {
             <div className="p-6 space-y-4">
               <input
                 type="text"
-                placeholder="Project Name"
+                placeholder="Project Name (e.g., Untitled Project)"
                 value={newProjectName}
                 onChange={(e) => setNewProjectName(e.target.value)}
                 className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:border-red-500"
@@ -129,10 +163,42 @@ export default function MyProjects() {
               <div className="flex gap-3">
                 <button
                   onClick={handleCreateProject}
-                  disabled={saving || !newProjectName.trim()}
+                  disabled={saving}
                   className="flex-1 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 disabled:opacity-50 flex justify-center items-center"
                 >
                   {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Create Project'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingProject && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-zinc-900">Edit Project</h3>
+              <button onClick={() => setEditingProject(null)} className="p-2 text-zinc-400 hover:text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <input
+                type="text"
+                placeholder="Project Name"
+                value={editProjectName}
+                onChange={(e) => setEditProjectName(e.target.value)}
+                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:border-red-500"
+                autoFocus
+              />
+              <div className="flex gap-3">
+                <button
+                  onClick={handleEditProject}
+                  disabled={saving || !editProjectName.trim()}
+                  className="flex-1 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 disabled:opacity-50 flex justify-center items-center"
+                >
+                  {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Save Changes'}
                 </button>
               </div>
             </div>

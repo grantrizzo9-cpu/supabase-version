@@ -15,7 +15,9 @@ import {
   Image as ImageIcon,
   Mic,
   Cpu,
-  Gamepad2
+  Gamepad2,
+  Download,
+  Lock
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
 import KeywordResearch from './tools/KeywordResearch';
@@ -30,6 +32,7 @@ import ProjectDetail from './tools/ProjectDetail';
 import CodeEditor from './tools/CodeEditor';
 import AIEngine from './tools/AIEngine';
 import Solitaire from './tools/Solitaire';
+import ExportTool from './tools/ExportTool';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -39,6 +42,7 @@ function cn(...inputs: ClassValue[]) {
 
 export default function AIStudio() {
   const location = useLocation();
+  console.log('AIStudio component rendering', { location: location.pathname });
   const { userPlan, isAdmin } = useOutletContext<{ userPlan: string | null, isAdmin: boolean }>();
   const [loading, setLoading] = useState(false);
 
@@ -55,6 +59,7 @@ export default function AIStudio() {
     { name: 'Nano Banana 2', path: '/dashboard/ai-studio/image', icon: ImageIcon, desc: 'Create or edit images.' },
     { name: 'Speech Generator', path: '/dashboard/ai-studio/speech', icon: Mic, desc: 'Convert text to speech.' },
     { name: 'Rizzos Solitaire', path: '/dashboard/ai-studio/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.' },
+    { name: 'Export Project', path: '/dashboard/ai-studio/export', icon: Download, desc: 'Download the entire source code.' },
   ];
 
   const isRoot = location.pathname === '/dashboard/ai-studio' || location.pathname === '/dashboard/ai-studio/';
@@ -63,64 +68,70 @@ export default function AIStudio() {
   const isUpgraded = isAdmin || userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
 
   return (
-    <div className="space-y-8">
-      <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-            AI Content Studio
-          </h1>
-          <p className="text-zinc-500">The ultimate toolkit for content creation and marketing.</p>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-zinc-100 rounded-2xl border border-zinc-200">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Systems Online</span>
-        </div>
-      </section>
+    <div className="min-h-full bg-white text-zinc-900">
+      {isRoot && (
+        <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-12">
+          <section className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <h1 className="text-4xl font-bold tracking-tight text-zinc-900">
+                AI Content <span className="text-red-600">Studio</span>
+              </h1>
+              <p className="text-zinc-500 text-lg max-w-2xl">
+                A professional suite of AI-powered tools for modern content creators and marketers.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 px-4 py-2 bg-zinc-100 rounded-full border border-zinc-200 backdrop-blur-sm">
+              <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse" />
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Engine Optimized</span>
+            </div>
+          </section>
 
-      {!isUpgraded && !isRoot ? (
-        <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm text-center">
-          <h2 className="text-2xl font-bold mb-4">Upgrade Required</h2>
-          <p className="text-zinc-500 mb-6">Please upgrade to Pro or Diamond to use the AI Content Studio tools.</p>
-          <Link to="/pricing" className="px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all">
-            Upgrade Now
-          </Link>
-        </div>
-      ) : isRoot ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {tools.map((tool) => {
-            const Icon = tool.icon;
-            const isRestricted = !isUpgraded && tool.name !== 'My Projects';
-            return (
-              <Link
-                key={tool.name}
-                to={isRestricted ? '#' : tool.path}
-                onClick={(e) => {
-                  if (isRestricted) {
-                    e.preventDefault();
-                    // Instead of alert, we can just let the Link to '#' do nothing or show a toast
-                    // For now, let's keep it simple but avoid alert if possible
-                    console.log('Tool restricted');
-                  }
-                }}
-                className={cn(
-                  "p-6 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/50 transition-all group shadow-sm hover:shadow-md",
-                  isRestricted && "opacity-50 cursor-not-allowed"
-                )}
-              >
-                <div className="w-12 h-12 bg-zinc-50 rounded-2xl flex items-center justify-center mb-6 text-zinc-400 group-hover:text-red-600 transition-colors">
-                  <Icon className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-bold mb-2 flex items-center justify-between text-zinc-900">
-                  {tool.name}
-                  <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:translate-x-1 transition-transform" />
-                </h3>
-                <p className="text-sm text-zinc-500 leading-relaxed">{tool.desc}</p>
+          {!isUpgraded ? (
+            <div className="relative overflow-hidden p-10 rounded-[2rem] bg-zinc-50 border border-zinc-200 text-center space-y-6">
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-600 via-blue-600 to-red-600" />
+              <div className="w-16 h-16 bg-red-600/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-8 h-8 text-red-500" />
+              </div>
+              <h2 className="text-3xl font-bold text-zinc-900">Unlock Full Potential</h2>
+              <p className="text-zinc-500 max-w-md mx-auto">
+                Upgrade to a Pro or Diamond plan to access our full suite of professional AI tools and start creating at scale.
+              </p>
+              <Link to="/pricing" className="inline-flex items-center px-8 py-4 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition-all shadow-lg shadow-red-900/20 active:scale-95">
+                View Plans & Pricing
               </Link>
-            );
-          })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link
+                    key={tool.name}
+                    to={tool.path}
+                    className="group relative p-8 rounded-[2rem] bg-white border border-zinc-200 hover:border-red-500/50 transition-all shadow-sm hover:shadow-2xl hover:shadow-red-900/10 overflow-hidden"
+                  >
+                    <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <ChevronRight className="w-5 h-5 text-red-500" />
+                    </div>
+                    <div className="w-14 h-14 bg-zinc-100 rounded-2xl flex items-center justify-center mb-8 text-zinc-500 group-hover:text-red-500 group-hover:bg-red-500/10 transition-all duration-500">
+                      <Icon className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-xl font-bold mb-3 text-zinc-900 group-hover:text-red-500 transition-colors">
+                      {tool.name}
+                    </h3>
+                    <p className="text-zinc-500 text-sm leading-relaxed group-hover:text-zinc-600 transition-colors">
+                      {tool.desc}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
-      ) : (
-        <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm">
+      )}
+
+      {!isRoot && (
+        <div className="h-full">
           <Routes>
             <Route path="blog" element={<BlogGenerator />} />
             <Route path="keywords" element={<KeywordResearch />} />
@@ -133,6 +144,7 @@ export default function AIStudio() {
             <Route path="code" element={<CodeEditor />} />
             <Route path="engine" element={<AIEngine />} />
             <Route path="solitaire" element={<Solitaire />} />
+            <Route path="export" element={<ExportTool />} />
             <Route path="project/:id" element={<ProjectDetail />} />
             <Route path="projects" element={<MyProjects />} />
           </Routes>

@@ -7,6 +7,7 @@ import admin from 'firebase-admin';
 import fs from 'fs';
 import crypto from 'crypto';
 import axios from 'axios';
+import JSZip from 'jszip';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
 // ... existing imports ...
@@ -546,7 +547,7 @@ async function startServer() {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     const idToken = authHeader.split('Bearer ')[1];
-    const { prompt, modelId, systemInstruction } = req.body;
+    const { prompt, modelId, systemInstruction, history } = req.body;
 
     try {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
@@ -564,14 +565,18 @@ async function startServer() {
         const apiKey = apiKeys.base44;
         if (!apiKey) return res.status(400).json({ error: 'Rizzos AI Engine API Key missing. Please configure it in Settings.' });
 
-        // Placeholder for Base44 API call - assuming standard OpenAI-like structure or similar
-        // Replace with actual Base44 API endpoint if known
+        const messages = [
+          { role: 'system', content: systemInstruction || 'You are a helpful assistant.' },
+          ...(history || []).map((m: any) => ({
+            role: m.role === 'user' ? 'user' : 'assistant',
+            content: m.parts[0].text
+          })),
+          { role: 'user', content: prompt }
+        ];
+
         const response = await axios.post('https://api.base44.ai/v1/chat/completions', {
           model: 'base44-pro',
-          messages: [
-            { role: 'system', content: systemInstruction || 'You are a helpful assistant.' },
-            { role: 'user', content: prompt }
-          ]
+          messages: messages
         }, {
           headers: { 'Authorization': `Bearer ${apiKey}` }
         });
@@ -581,7 +586,8 @@ async function startServer() {
         const apiKey = apiKeys.replit;
         if (!apiKey) return res.status(400).json({ error: 'Rizzos Ghostwriter API Key missing. Please configure it in Settings.' });
 
-        // Placeholder for Replit Ghostwriter API call
+        // Replit Ghostwriter often uses a flat prompt or specialized structure
+        // For now, we'll just send the last prompt, but we could concatenate history if needed
         const response = await axios.post('https://api.replit.com/ai/v1/chat', {
           model: 'replit-ghostwriter',
           prompt: prompt,
@@ -1818,6 +1824,310 @@ async function startServer() {
       return res.status(500).json({ error: 'PayPal configuration missing' });
     }
     res.json({ clientId: clientId.trim() });
+  });
+
+  app.get('/api/website/export/:userId/:websiteId', async (req, res) => {
+    const { userId, websiteId } = req.params;
+    if (!db) return res.status(500).json({ error: 'Database not initialized' });
+
+    try {
+      const websiteDoc = await db.collection('users').doc(userId).collection('websites').doc(websiteId).get();
+      if (!websiteDoc.exists) return res.status(404).json({ error: 'Website not found' });
+
+      const websiteData = websiteDoc.data();
+      const contentJson = JSON.parse(websiteData.contentJson);
+      const zip = new JSZip();
+
+      // Simple static site generation
+      zip.file('index.html', `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${websiteData.title || 'My Website'}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-zinc-900">
+    <nav class="p-6 border-b border-zinc-100 flex justify-between items-center max-w-7xl mx-auto">
+        <h1 class="text-xl font-bold">${websiteData.title || 'My Website'}</h1>
+        <div class="space-x-8 text-sm font-medium text-zinc-500">
+            <a href="/" class="hover:text-red-600">Home</a>
+            <a href="/blog" class="hover:text-red-600">Blog</a>
+            <a href="/contact" class="hover:text-red-600">Contact</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 py-20">
+        <div class="text-center space-y-6 mb-20">
+            <h2 class="text-5xl font-bold tracking-tight">${contentJson.hero?.title || 'Welcome'}</h2>
+            <p class="text-xl text-zinc-500 max-w-2xl mx-auto">${contentJson.hero?.subtitle || ''}</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+            ${(contentJson.features || []).map((f: any) => `
+                <div class="space-y-4">
+                    <h3 class="text-xl font-bold">${f.title}</h3>
+                    <p class="text-zinc-500">${f.description}</p>
+                </div>
+            `).join('')}
+        </div>
+    </main>
+
+    <footer class="bg-zinc-50 p-12 border-t border-zinc-100">
+        <div class="max-w-7xl mx-auto text-center text-zinc-400 text-sm">
+            <p>&copy; ${new Date().getFullYear()} ${websiteData.title}. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>`);
+
+      const content = await zip.generateAsync({ type: 'nodebuffer' });
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename=${websiteData.title.replace(/\s+/g, '-').toLowerCase()}-source.zip`);
+      res.send(content);
+    } catch (err) {
+      console.error('Website export error:', err);
+      res.status(500).json({ error: 'Failed to export website' });
+    }
+  });
+
+  app.post('/api/user-project/save', express.json(), async (req, res) => {
+    try {
+      const { files } = req.body;
+      if (!Array.isArray(files)) {
+        return res.status(400).json({ error: 'Invalid files format' });
+      }
+
+      const PROJECTS_DIR = path.join(process.cwd(), 'user-projects');
+      if (!fs.existsSync(PROJECTS_DIR)) {
+        fs.mkdirSync(PROJECTS_DIR, { recursive: true });
+      }
+
+      for (const file of files) {
+        // Basic security check to prevent path traversal
+        if (file.path.includes('..')) continue;
+
+        const fullPath = path.join(PROJECTS_DIR, file.path);
+        const dir = path.dirname(fullPath);
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+        fs.writeFileSync(fullPath, file.content);
+      }
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Failed to save project files:', err);
+      res.status(500).json({ error: 'Failed to save project files' });
+    }
+  });
+
+  app.get('/api/user-project/export', async (req, res) => {
+    try {
+      const { filename } = req.query;
+      const downloadName = (typeof filename === 'string' && filename.trim()) 
+        ? (filename.endsWith('.zip') ? filename : `${filename}.zip`)
+        : 'user-project.zip';
+
+      console.log(`Exporting user project as ${downloadName}...`);
+      const PROJECTS_DIR = path.join(process.cwd(), 'user-projects');
+      
+      if (!fs.existsSync(PROJECTS_DIR)) {
+        fs.mkdirSync(PROJECTS_DIR, { recursive: true });
+      }
+
+      const zip = new JSZip();
+      
+      const addFilesToZip = (dir: string, zipFolder: JSZip) => {
+        if (!fs.existsSync(dir)) return;
+        const files = fs.readdirSync(dir);
+        for (const file of files) {
+          const fullPath = path.join(dir, file);
+          const stat = fs.statSync(fullPath);
+          
+          if (stat.isDirectory()) {
+            addFilesToZip(fullPath, zipFolder.folder(file)!);
+          } else {
+            const content = fs.readFileSync(fullPath);
+            zipFolder.file(file, content);
+          }
+        }
+      };
+
+      addFilesToZip(PROJECTS_DIR, zip);
+
+      const readmeContent = `# Project Instructions
+
+## How to use this project
+This project was generated by Rizzos AI Engine.
+
+### Local Setup (Computer)
+1. Extract the ZIP file.
+2. Open your terminal in the extracted folder.
+3. Run \`npm install\` to install dependencies.
+4. Run \`npm run dev\` to start the development server.
+5. Open \`http://localhost:5173\` (or the port shown in terminal).
+
+### Mobile Usage
+1. Save the ZIP to your "Files" (iOS) or "Downloads" (Android).
+2. Use a mobile code editor like **Koder** or **Acode** to view the source.
+3. To run the app, upload these files to a cloud IDE like **Replit**.
+
+### Getting it on the Internet (Deployment)
+1. Create a GitHub repository and upload these files.
+2. Connect your GitHub repo to **Vercel** or **Netlify** for free hosting.
+3. Your app will be live on a public URL!
+`;
+
+      // If empty, add some default files so the download doesn't fail
+      if (Object.keys(zip.files).length === 0) {
+        console.log('Project directory is empty, adding default files...');
+        zip.file('README.md', readmeContent);
+        zip.file('App.tsx', 'export default function App() {\n  return <div>Hello from Rizzos AI!</div>;\n}');
+      } else if (!zip.file('README.md')) {
+        zip.file('README.md', readmeContent);
+      }
+
+      // Always ensure we have the basics for a runnable project
+      if (!zip.file('package.json')) {
+        zip.file('package.json', JSON.stringify({
+          name: "generated-app",
+          private: true,
+          version: "0.0.0",
+          type: "module",
+          scripts: {
+            "dev": "vite",
+            "build": "vite build",
+            "preview": "vite preview"
+          },
+          dependencies: {
+            "react": "^18.2.0",
+            "react-dom": "^18.2.0",
+            "lucide-react": "^0.344.0",
+            "framer-motion": "^11.0.8",
+            "clsx": "^2.1.0",
+            "tailwind-merge": "^2.2.1"
+          },
+          devDependencies: {
+            "@types/react": "^18.2.66",
+            "@types/react-dom": "^18.2.22",
+            "@vitejs/plugin-react": "^4.2.1",
+            "autoprefixer": "^10.4.18",
+            "postcss": "^8.4.35",
+            "tailwindcss": "^3.4.1",
+            "vite": "^5.2.2"
+          }
+        }, null, 2));
+      }
+
+      if (!zip.file('index.html')) {
+        zip.file('index.html', `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generated App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>`);
+      }
+
+      const content = await zip.generateAsync({ type: 'nodebuffer' });
+      console.log('ZIP generated successfully, size:', content.length);
+      
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
+      res.send(content);
+    } catch (err) {
+      console.error('Export error:', err);
+      res.status(500).json({ error: 'Failed to export project', details: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get('/api/project/export', async (req, res) => {
+    try {
+      const zip = new JSZip();
+      const rootDir = process.cwd();
+      
+      const excludeDirs = ['node_modules', 'dist', '.git', '.next', 'user-projects'];
+      const excludeFiles = ['serviceAccountKey.json', 'firebase-applet-config.json', '.env'];
+
+      const addFilesToZip = (dir: string, zipFolder: JSZip) => {
+        const files = fs.readdirSync(dir);
+        for (const file of files) {
+          const fullPath = path.join(dir, file);
+          const stat = fs.statSync(fullPath);
+          
+          if (stat.isDirectory()) {
+            if (!excludeDirs.includes(file)) {
+              addFilesToZip(fullPath, zipFolder.folder(file)!);
+            }
+          } else {
+            if (!excludeFiles.includes(file)) {
+              const content = fs.readFileSync(fullPath);
+              zipFolder.file(file, content);
+            }
+          }
+        }
+      };
+
+      addFilesToZip(rootDir, zip);
+
+      // Add a README.md with setup instructions
+      const readmeContent = `# RizzoSAI Setup Guide
+
+## Prerequisites
+1. **Node.js**: Install Node.js (v18 or higher).
+2. **Firebase Project**: 
+   - Create a new project at [Firebase Console](https://console.firebase.google.com/).
+   - Enable **Firestore Database** and **Firebase Authentication** (Google Sign-In).
+   - Generate a **Service Account Key** (Project Settings > Service Accounts > Generate new private key) and save it as \`serviceAccountKey.json\` in the root directory.
+   - Create a **Web App** in your Firebase project and copy the configuration to a file named \`firebase-applet-config.json\` in the root directory.
+
+## Environment Variables
+Create a \`.env\` file in the root directory with the following variables:
+\`\`\`env
+GEMINI_API_KEY=your_gemini_api_key
+ADMIN_ALLOWED_IPS=your_ip_address (optional)
+OPENSRS_USERNAME=your_opensrs_username (optional)
+OPENSRS_API_KEY=your_opensrs_api_key (optional)
+SENDGRID_API_KEY=your_sendgrid_api_key (optional)
+INTERNAL_SECRET=your_random_secret
+\`\`\`
+
+## Installation
+1. Open your terminal in the project directory.
+2. Run \`npm install\` to install dependencies.
+3. Run \`npm run dev\` to start the development server.
+4. Open \`http://localhost:3000\` in your browser.
+
+## Deployment
+This app is designed to run on Cloud Run or any Node.js environment.
+1. Run \`npm run build\` to create a production build.
+2. Start the server with \`npm start\`.
+`;
+      zip.file('README.md', readmeContent);
+
+      const buffer = await zip.generateAsync({ type: 'nodebuffer' });
+      
+      res.set({
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename=rizzosaiproject.zip',
+        'Content-Length': buffer.length
+      });
+      res.send(buffer);
+    } catch (err) {
+      console.error('Export Error:', err);
+      res.status(500).json({ error: 'Failed to export project' });
+    }
   });
 
   app.get('/api/*', (req, res) => {

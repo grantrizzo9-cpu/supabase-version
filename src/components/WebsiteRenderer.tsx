@@ -431,7 +431,7 @@ The ${domainName} Team
     };
 
     return (
-      <div key={idx} className={`p-8 rounded-3xl border ${bgColors[block.type || 'text']} transition-all hover:shadow-md space-y-4`}>
+      <div key={idx + '-' + block.type} className={`p-8 rounded-3xl border ${bgColors[block.type || 'text']} transition-all hover:shadow-md space-y-4`}>
         <div className="flex items-center gap-3">
           {icons[block.type || 'text']}
           <h3 className="text-2xl font-bold text-zinc-900">{block.title}</h3>
@@ -582,7 +582,7 @@ The ${domainName} Team
                   <h2 className="text-4xl font-bold text-center mb-16">Key Features & Benefits</h2>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                     {data.features.map((feature, idx) => (
-                      <div key={idx} className="p-10 rounded-[2.5rem] bg-white border border-zinc-100 transition-all hover:shadow-2xl group">
+                      <div key={feature.title || idx} className="p-10 rounded-[2.5rem] bg-white border border-zinc-100 transition-all hover:shadow-2xl group">
                         <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 group-hover:text-white transition-all" style={{ backgroundColor: `${theme.primary}10`, color: theme.primary }}>
                           <Star className="w-6 h-6" />
                         </div>
@@ -716,7 +716,7 @@ The ${domainName} Team
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                   {data.howItWorks.map((step, i) => (
-                    <div key={i} className="text-center">
+                    <div key={step.title || i} className="text-center">
                       <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-zinc-100 flex items-center justify-center text-3xl font-bold text-red-600 mx-auto mb-8">{i + 1}</div>
                       <h3 className="text-xl font-bold mb-4">{step.title}</h3>
                       <p className="text-zinc-600">{step.description}</p>
@@ -737,7 +737,7 @@ The ${domainName} Team
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                   {data.testimonials.map((t, i) => (
-                    <div key={i} className="bg-zinc-50 p-8 rounded-3xl border border-zinc-100 shadow-sm">
+                    <div key={t.name || i} className="bg-zinc-50 p-8 rounded-3xl border border-zinc-100 shadow-sm">
                       <p className="text-zinc-600 italic mb-8 leading-relaxed">"{t.quote}"</p>
                       <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl" style={{ backgroundColor: theme.primary, color: '#fff' }}>
@@ -764,9 +764,9 @@ The ${domainName} Team
                   <p className="text-zinc-500 text-lg">Expert strategies and tips to help you succeed.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {data.blogs.slice(0, 3).map((post, i) => (
+                  {data.blogs.slice(0, 3).map((post) => (
                     <div 
-                      key={i} 
+                      key={post.id} 
                       className="bg-white rounded-3xl border border-zinc-100 overflow-hidden hover:shadow-xl transition-all group cursor-pointer"
                       onClick={() => {
                         setSelectedBlogId(post.id);
@@ -838,7 +838,7 @@ The ${domainName} Team
               </div>
               <div className="divide-y divide-zinc-100 border-t border-zinc-100">
                 {faqs.map((faq, i) => (
-                  <div key={i} className="py-2">
+                  <div key={faq.q || i} className="py-2">
                     <button 
                       onClick={() => toggleFaq(i)}
                       className="w-full py-6 text-left flex items-center justify-between group transition-all"
