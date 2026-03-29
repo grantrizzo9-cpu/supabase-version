@@ -299,22 +299,7 @@ async function startServer() {
     if (!req.path.startsWith('/src/')) {
       console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
     }
-    
-    // Force HTTPS and trailing slash for the root
-    const host = req.get('host');
-    if (process.env.NODE_ENV === 'production') {
-      const isHttps = req.headers['x-forwarded-proto'] === 'https';
-      if (!isHttps) {
-        // Prefer the host header to keep the user on their custom domain (e.g. rizzosai.com)
-        // Only fallback to APP_URL if we are on localhost/127.0.0.1
-        const isLocal = host?.includes('localhost') || host?.includes('127.0.0.1');
-        const targetHost = (!isLocal && host) 
-          ? host 
-          : (process.env.APP_URL?.replace(/^https?:\/\//, '') || host);
-          
-        return res.redirect(301, `https://${targetHost}${req.originalUrl}`);
-      }
-    }
+    res.setHeader('Accept-CH', '');
     next();
   });
 

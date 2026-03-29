@@ -157,7 +157,9 @@ service cloud.firestore {
       allow create: if isOwner(userId) && 
                       request.resource.data.role in ['user', 'ai'] &&
                       request.resource.data.content is string &&
-                      request.resource.data.content.size() < 10000;
+                      request.resource.data.content.size() < 10000 &&
+                      request.resource.data.createdAt is timestamp &&
+                      request.resource.data.timestamp is string;
       allow update, delete: if isAdmin();
     }
   }

@@ -289,10 +289,16 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 </div>
 
                 <div className="flex flex-wrap gap-4">
-                  <button className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2">
+                  <button 
+                    onClick={() => setActiveTab('connect')}
+                    className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2"
+                  >
                     <Rocket className="w-5 h-5" /> Enable Cloudflare Bridge
                   </button>
-                  <button className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all">
+                  <button 
+                    onClick={() => window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank')}
+                    className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all"
+                  >
                     View Setup Guide
                   </button>
                 </div>

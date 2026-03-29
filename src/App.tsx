@@ -41,23 +41,24 @@ export default function App() {
     <Router>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<ErrorBoundary key="home"><Home /></ErrorBoundary>} />
-        <Route path="/auth" element={<ErrorBoundary key="auth">{user ? <Navigate to="/dashboard" replace /> : <Auth />}</ErrorBoundary>} />
+        <Route key="home" path="/" element={<ErrorBoundary key="home"><Home /></ErrorBoundary>} />
+        <Route key="auth" path="/auth" element={<ErrorBoundary key="auth">{user ? <Navigate to="/dashboard" replace /> : <Auth />}</ErrorBoundary>} />
         <Route
+          key="dashboard"
           path="/dashboard/*"
-          element={user ? <DashboardLayout user={user} isAdmin={false} /> : <Navigate to="/auth" replace />}
+          element={user ? <DashboardLayout user={user} isAdmin={user.email === 'rentapog@gmail.com'} /> : <Navigate to="/auth" replace />}
         >
-          <Route path="getting-started" element={<ErrorBoundary key="getting-started"><MainDashboard /></ErrorBoundary>} />
-          <Route index element={<ErrorBoundary key="index"><MainDashboard /></ErrorBoundary>} />
-          <Route path="ai-studio/*" element={<ErrorBoundary key="ai-studio"><AiStudio /></ErrorBoundary>} />
-          <Route path="ai-models" element={<ErrorBoundary key="ai-models"><MainDashboard /></ErrorBoundary>} />
-          <Route path="my-websites" element={<ErrorBoundary key="my-websites"><MainDashboard /></ErrorBoundary>} />
-          <Route path="leads" element={<ErrorBoundary key="leads"><Leads /></ErrorBoundary>} />
-          <Route path="domains" element={<ErrorBoundary key="domains"><DomainManagement user={user!} /></ErrorBoundary>} />
-          <Route path="guides" element={<ErrorBoundary key="guides"><MarketingGuides /></ErrorBoundary>} />
-          <Route path="referrals" element={<ErrorBoundary key="referrals"><Referrals /></ErrorBoundary>} />
-          <Route path="settings" element={<ErrorBoundary key="settings"><Settings /></ErrorBoundary>} />
-          <Route path="admin871" element={<ErrorBoundary key="admin871"><MainDashboard /></ErrorBoundary>} />
+          <Route key="getting-started" path="getting-started" element={<ErrorBoundary key="getting-started"><MainDashboard /></ErrorBoundary>} />
+          <Route key="index" index element={<ErrorBoundary key="index"><MainDashboard /></ErrorBoundary>} />
+          <Route key="ai-studio" path="ai-studio/*" element={<ErrorBoundary key="ai-studio"><AiStudio /></ErrorBoundary>} />
+          <Route key="ai-models" path="ai-models" element={<ErrorBoundary key="ai-models"><MainDashboard /></ErrorBoundary>} />
+          <Route key="my-websites" path="my-websites" element={<ErrorBoundary key="my-websites"><MainDashboard /></ErrorBoundary>} />
+          <Route key="leads" path="leads" element={<ErrorBoundary key="leads"><Leads /></ErrorBoundary>} />
+          <Route key="domains" path="domains" element={<ErrorBoundary key="domains"><DomainManagement user={user!} /></ErrorBoundary>} />
+          <Route key="guides" path="guides" element={<ErrorBoundary key="guides"><MarketingGuides /></ErrorBoundary>} />
+          <Route key="referrals" path="referrals" element={<ErrorBoundary key="referrals"><Referrals /></ErrorBoundary>} />
+          <Route key="settings" path="settings" element={<ErrorBoundary key="settings"><Settings /></ErrorBoundary>} />
+          <Route key="admin871" path="admin871" element={<ErrorBoundary key="admin871"><MainDashboard /></ErrorBoundary>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

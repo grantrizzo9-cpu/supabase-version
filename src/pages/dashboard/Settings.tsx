@@ -132,7 +132,31 @@ export default function Settings() {
                       className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
                     />
                   </div>
-                  <p className="text-xs text-zinc-400">Commissions are paid manually to this address on the 1st of every month.</p>
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-xs text-zinc-400">Payment information is only required when you are ready to collect a payout. You can safely remove it at any time.</p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!auth.currentUser?.uid) return;
+                        setSaving(true);
+                        try {
+                          await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
+                            paypalEmail: ''
+                          });
+                          setPaypalEmail('');
+                          setSuccess(true);
+                          setTimeout(() => setSuccess(false), 3000);
+                        } catch (err) {
+                          console.error(err);
+                        } finally {
+                          setSaving(false);
+                        }
+                      }}
+                      className="text-xs font-bold text-red-600 hover:text-red-700 transition-colors whitespace-nowrap"
+                    >
+                      Delete Payout Info
+                    </button>
+                  </div>
                 </div>
               </div>
 

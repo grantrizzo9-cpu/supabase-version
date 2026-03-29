@@ -191,7 +191,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
         )}>
           {!location.pathname.includes('/ai-studio/') && <BackButton />}
           <div className="flex-1">
-            <ErrorBoundary>
+            <ErrorBoundary key="dashboard-outlet">
               <Outlet context={{ userPlan, isAdmin }} />
             </ErrorBoundary>
           </div>        </div>

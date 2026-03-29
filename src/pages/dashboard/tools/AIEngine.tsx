@@ -42,7 +42,9 @@ export default function AIEngine() {
   const [selectedFile, setSelectedFile] = useState<string | null>('App.tsx');
 
   useEffect(() => {
+    console.log('AIEngine: useEffect auth listener');
     const unsubscribeAuth = auth.onAuthStateChanged((user) => {
+      console.log('AIEngine: auth state changed, user:', user);
       if (user) {
         // Fetch downloads
         const q = query(
@@ -55,6 +57,7 @@ export default function AIEngine() {
           const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           setDownloads(docs);
         }, (error) => {
+          console.error('AIEngine: Firestore error for downloads:', error);
           handleFirestoreError(error, 'list', `users/${user.uid}/downloads`);
         });
 
@@ -98,6 +101,7 @@ export default function AIEngine() {
             }
           }
         }, (error) => {
+          console.error('AIEngine: Firestore error for messages:', error);
           handleFirestoreError(error, 'list', `users/${user.uid}/ai-engine-messages`);
         });
 
@@ -106,11 +110,11 @@ export default function AIEngine() {
           unsubscribeMessages();
         };
       } else {
+        console.log('AIEngine: No user logged in');
         setDownloads([]);
         setMessages([]);
       }
     });
-
     return () => unsubscribeAuth();
   }, []);
 
