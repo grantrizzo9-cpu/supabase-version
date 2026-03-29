@@ -525,6 +525,72 @@ async function startServer() {
     res.send(sitemap);
   });
 
+  // Cloudflare Helper Function
+  async function callCloudflare(method: string, endpoint: string, data?: any) {
+    const token = process.env.CLOUDFLARE_API_TOKEN;
+    const zoneId = process.env.CLOUDFLARE_ZONE_ID;
+    
+    if (!token || !zoneId) {
+      throw new Error('Cloudflare credentials missing');
+    }
+
+    const url = `https://api.cloudflare.com/client/v4/zones/${zoneId}/${endpoint}`;
+    const response = await axios({
+      method,
+      url,
+      data,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  }
+
+  // Admin DNS Routes
+  app.get('/api/admin/dns/records', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      if (!userData || (!userData.isAdmin && userData.email !== 'rentapog@gmail.com')) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const data = await callCloudflare('GET', 'dns_records');
+      res.json(data);
+    } catch (error: any) {
+      console.error('DNS Records Error:', error.message);
+      res.status(500).json({ error: 'Failed to fetch DNS records' });
+    }
+  });
+
+  app.post('/api/admin/dns/update', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+    const { recordId, type, name, content, proxied } = req.body;
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      if (!userData || (!userData.isAdmin && userData.email !== 'rentapog@gmail.com')) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const data = await callCloudflare('PATCH', `dns_records/${recordId}`, { type, name, content, proxied });
+      res.json(data);
+    } catch (error: any) {
+      console.error('DNS Update Error:', error.message);
+      res.status(500).json({ error: 'Failed to update DNS record' });
+    }
+  });
+
   // AI Generation Proxy Routes
   app.post('/api/ai/generate-text', async (req, res) => {
     const authHeader = req.headers.authorization;

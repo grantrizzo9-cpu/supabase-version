@@ -42,7 +42,8 @@ service cloud.firestore {
              data.email is string && data.email.size() < 256 &&
              data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
              data.plan in ['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'] &&
-             data.isPaid is bool;
+             data.isPaid is bool &&
+             data.credits is number;
     }
 
     function isValidAffiliateProfile(data) {

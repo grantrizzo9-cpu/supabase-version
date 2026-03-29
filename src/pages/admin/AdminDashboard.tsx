@@ -18,7 +18,8 @@ export default function AdminDashboard() {
   const [affiliates, setAffiliates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns'>('users');
+  const [dnsRecords, setDnsRecords] = useState<any[]>([]);
   const [broadcastSubject, setBroadcastSubject] = useState('');
   const [broadcastHtml, setBroadcastHtml] = useState('');
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
@@ -76,6 +77,16 @@ export default function AdminDashboard() {
         const healthRes = await fetch('/api/admin/health');
         if (healthRes.ok) {
           setSystemHealth(await healthRes.json());
+        }
+
+        // Fetch DNS records
+        const token = await auth.currentUser.getIdToken();
+        const dnsRes = await fetch('/api/admin/dns/records', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (dnsRes.ok) {
+          const dnsData = await dnsRes.json();
+          setDnsRecords(dnsData.result || []);
         }
         
         setLoading(false);
@@ -234,6 +245,15 @@ export default function AdminDashboard() {
           )}
         >
           Commissions
+        </button>
+        <button 
+          onClick={() => setActiveTab('dns')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2",
+            activeTab === 'dns' ? "border-red-600 text-zinc-900" : "border-transparent text-zinc-400 hover:text-zinc-600"
+          )}
+        >
+          DNS
         </button>
         <button 
           onClick={() => setActiveTab('allReferrals')}
@@ -491,6 +511,61 @@ export default function AdminDashboard() {
           )}
           
           <AdminSecurityBot />
+        </div>
+      ) : activeTab === 'dns' ? (
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-zinc-100">
+          <h2 className="text-xl font-bold mb-4">DNS Management</h2>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Name</th>
+                <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Type</th>
+                <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Content</th>
+                <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Proxied</th>
+                <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {dnsRecords.map((record: any) => (
+                <tr key={record.id} className="hover:bg-zinc-50 transition-colors">
+                  <td className="py-5 px-6">{record.name}</td>
+                  <td className="py-5 px-6">{record.type}</td>
+                  <td className="py-5 px-6">{record.content}</td>
+                  <td className="py-5 px-6">{record.proxied ? 'Yes' : 'No'}</td>
+                  <td className="py-5 px-6 text-right">
+                    <button 
+                      onClick={async () => {
+                        const token = await auth.currentUser?.getIdToken();
+                        await fetch('/api/admin/dns/update', {
+                          method: 'POST',
+                          headers: { 
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                          },
+                          body: JSON.stringify({
+                            recordId: record.id,
+                            type: record.type,
+                            name: record.name,
+                            content: record.content,
+                            proxied: !record.proxied
+                          })
+                        });
+                        // Refresh records
+                        const dnsRes = await fetch('/api/admin/dns/records', {
+                          headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        const dnsData = await dnsRes.json();
+                        setDnsRecords(dnsData.result || []);
+                      }}
+                      className="text-blue-600 hover:underline"
+                    >
+                      Toggle Proxy
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="max-w-4xl mx-auto bg-white border border-zinc-100 rounded-[32px] p-10 shadow-sm">

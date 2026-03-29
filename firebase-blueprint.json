@@ -14,6 +14,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "isAdmin": { "type": "boolean" },
         "hasCompletedOnboarding": { "type": "boolean" },
+        "credits": { "type": "number", "description": "Available credits for AI generation" },
         "usage": {
           "type": "object",
           "properties": {

@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { db, auth } from "../firebase";
 import { doc, getDoc } from "firebase/firestore";
+import { checkCredits, deductCredits } from "./creditService";
 
 // Helper to get active model
 export const getActiveModel = async () => {
@@ -21,8 +22,17 @@ export const generateText = async (
   responseMimeType?: string, 
   responseSchema?: any,
   history: any[] = [],
-  apiKey?: string
+  apiKey?: string,
+  creditCost: number = 1
 ) => {
+  if (!auth.currentUser) throw new Error('User not authenticated');
+  const userId = auth.currentUser.uid;
+  const currentCredits = await checkCredits(userId);
+  if (currentCredits < creditCost) {
+    throw new Error('Insufficient credits');
+  }
+  await deductCredits(userId, creditCost);
+
   const modelId = await getActiveModel();
   
   // Check for API keys to determine if we should fallback to Gemini
@@ -87,7 +97,12 @@ export const generateText = async (
 export const generateBlog = async (topic: string) => {
   return generateText(
     `Generate a full, SEO-optimized blog article about: ${topic}. Include a title, introduction, subheadings, and a conclusion.`,
-    "You are an expert blog writer."
+    "You are an expert blog writer.",
+    undefined,
+    undefined,
+    [],
+    undefined,
+    0.2
   );
 };
 
@@ -108,7 +123,10 @@ export const keywordResearch = async (topic: string) => {
         },
         required: ["keyword", "searchIntent", "competition", "searchVolume"]
       }
-    }
+    },
+    [],
+    undefined,
+    0.2
   );
   return JSON.parse(text || '[]');
 };
@@ -116,14 +134,24 @@ export const keywordResearch = async (topic: string) => {
 export const generateAdCopy = async (productDetails: string) => {
   return generateText(
     `Generate ad copy for: ${productDetails}. Include headlines, body text, and hashtags for Facebook, Instagram, and Google Ads.`,
-    "You are a direct response copywriter."
+    "You are a direct response copywriter.",
+    undefined,
+    undefined,
+    [],
+    undefined,
+    0.1
   );
 };
 
 export const generateVideoScript = async (topic: string) => {
   return generateText(
     `Generate a detailed, engaging video script for a short video explaining: ${topic}. The script should be in clear, natural English, focusing on explaining what the topic is, why it matters, and how it works. Include detailed scene descriptions for the visuals and clear, informative narration.`,
-    "You are a professional scriptwriter."
+    "You are a professional scriptwriter.",
+    undefined,
+    undefined,
+    [],
+    undefined,
+    1
   );
 };
 
@@ -146,12 +174,24 @@ Return the ENTIRE updated JSON for the website. Keep the exact same structure, b
 
 CRITICAL: Return ONLY valid JSON. Do not include markdown formatting like \`\`\`json.`,
     "You are an expert web designer.",
-    "application/json"
+    "application/json",
+    undefined,
+    [],
+    undefined,
+    0.5
   );
 };
 
 // Specialized website generation
 export const generateWebsiteContent = async (prompt: string) => {
+  if (!auth.currentUser) throw new Error('User not authenticated');
+  const userId = auth.currentUser.uid;
+  const currentCredits = await checkCredits(userId);
+  if (currentCredits < 1) {
+    throw new Error('Insufficient credits');
+  }
+  await deductCredits(userId, 1);
+
   const modelId = await getActiveModel();
   const systemInstruction = `Generate complete JSON content for a professional, high-converting, single-page website based on the following description: "${prompt}".
 
