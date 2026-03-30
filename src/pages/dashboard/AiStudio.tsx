@@ -17,7 +17,8 @@ import {
   Cpu,
   Gamepad2,
   Download,
-  Lock
+  Lock,
+  ChefHat
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
 import KeywordResearch from './tools/KeywordResearch';
@@ -31,6 +32,7 @@ import MyProjects from './tools/MyProjects';
 import ProjectDetail from './tools/ProjectDetail';
 import CodeEditor from './tools/CodeEditor';
 import RizzosAIWebsiteGenerator from './tools/RizzosAIWebsiteGenerator';
+import CookingApp from './tools/CookingApp';
 import Solitaire from './tools/Solitaire';
 import ExportTool from './tools/ExportTool';
 import { clsx, type ClassValue } from 'clsx';
@@ -48,6 +50,7 @@ export default function AIStudio() {
     { name: 'My Projects', path: '/dashboard/ai-studio/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
     { name: 'Rizzos AI Website Generator', path: '/dashboard/ai-studio/engine', icon: Cpu, desc: 'High-performance AI processing unit.' },
     { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-studio/code', icon: Code, desc: 'Full AI-powered IDE for your projects.' },
+    { name: 'Cooking App', path: '/dashboard/ai-studio/cooking', icon: ChefHat, desc: 'Creative culinary assistant.' },
     { name: 'Blog Generator', path: '/dashboard/ai-studio/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
     { name: 'Keyword Research', path: '/dashboard/ai-studio/keywords', icon: Search, desc: 'Analyze competition and intent.' },
     { name: 'Ad Studio', path: '/dashboard/ai-studio/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
@@ -129,6 +132,7 @@ export default function AIStudio() {
             <Route path="image" element={<ImageGenerator />} />
             <Route path="speech" element={<SpeechGenerator />} />
             <Route path="code" element={<CodeEditor />} />
+            <Route path="cooking" element={<CookingApp />} />
             <Route path="engine" element={<RizzosAIWebsiteGenerator />} />
             <Route path="solitaire" element={<Solitaire />} />
             <Route path="export" element={<ExportTool />} />
