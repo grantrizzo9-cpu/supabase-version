@@ -176,13 +176,22 @@ export default function MyWebsites() {
                     </button>
                   </div>
                 ) : (
-                  <button 
-                    onClick={() => setDeletingId(site.id)}
-                    className="p-2 text-red-600 bg-white/90 backdrop-blur-sm hover:bg-red-50 rounded-full transition-all border border-red-100 shadow-md"
-                    title="Delete Website"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex gap-2">
+                    <Link
+                      to={`/dashboard/ai-studio/website?edit=${site.id}`}
+                      className="p-2 text-zinc-600 bg-white/90 backdrop-blur-sm hover:bg-zinc-50 rounded-full transition-all border border-zinc-100 shadow-md"
+                      title="Edit Website"
+                    >
+                      <Layout className="w-4 h-4" />
+                    </Link>
+                    <button 
+                      onClick={() => setDeletingId(site.id)}
+                      className="p-2 text-red-600 bg-white/90 backdrop-blur-sm hover:bg-red-50 rounded-full transition-all border border-red-100 shadow-md"
+                      title="Delete Website"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -341,10 +350,7 @@ export default function MyWebsites() {
                     </thead>
                     <tbody className="divide-y divide-zinc-100 font-mono">
                       {[
-                        { type: 'A', name: '@', value: '216.239.32.21' },
-                        { type: 'A', name: '@', value: '216.239.34.21' },
-                        { type: 'A', name: '@', value: '216.239.36.21' },
-                        { type: 'A', name: '@', value: '216.239.38.21' },
+                        { type: 'A', name: '@', value: '34.170.109.5' },
                         { type: 'CNAME', name: 'www', value: 'ghs.googlehosted.com' }
                       ].map((record, i) => (
                         <tr key={i}>

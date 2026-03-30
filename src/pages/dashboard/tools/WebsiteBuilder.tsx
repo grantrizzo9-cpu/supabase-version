@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { GoogleGenAI } from "@google/genai";
 import { generateWebsiteContent } from '../../../services/gemini';
 import { db, auth } from '../../../firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, setDoc, limit } from 'firebase/firestore';
-import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette, Download } from 'lucide-react';
+import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette, Download, TrendingUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WebsiteRenderer from '../../../components/WebsiteRenderer';
 import { format } from 'date-fns';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { THEMES } from '../../../constants/themes';
@@ -43,6 +44,7 @@ export default function WebsiteBuilder() {
   const [customKeywords, setCustomKeywords] = useState('');
   const [googleMetaTag, setGoogleMetaTag] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generatedContent, setGeneratedContent] = useState<string | null>(null);
@@ -51,6 +53,82 @@ export default function WebsiteBuilder() {
   const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [username, setUsername] = useState<string>('');
+  const topRef = useRef<HTMLDivElement>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+
+  useEffect(() => {
+    if (editId && websites.length > 0) {
+      const site = websites.find(w => w.id === editId);
+      if (site) {
+        loadWebsite(site);
+        // Clear the search param so it doesn't re-load on every render
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [editId, websites]);
+
+  const fetchTrends = async () => {
+    setFetchingTrends(true);
+    setError(null);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: "What are the top 3 trending types of websites people are building on the internet right now? Provide a title, a short description, and 3 relevant keywords for each.",
+        config: {
+          tools: [{ googleSearch: {} }],
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                title: { type: "STRING" },
+                description: { type: "STRING" },
+                keywords: { type: "ARRAY", items: { type: "STRING" } }
+              }
+            }
+          }
+        },
+      });
+      
+      let cleanText = response.text.trim();
+      try {
+        // Try parsing directly first
+        const trends = JSON.parse(cleanText);
+        if (trends.length > 0) {
+          const topTrend = trends[0];
+          setWebsiteTitle(topTrend.title);
+          setWebsiteDescription(topTrend.description);
+          setCustomKeywords(topTrend.keywords.join(', '));
+          setPrompt(`Create a professional website for a ${topTrend.title}. ${topTrend.description}`);
+        }
+      } catch (parseErr) {
+        // Fallback to cleaning if direct parse fails
+        if (cleanText.startsWith('```json')) {
+          cleanText = cleanText.replace(/^```json/, '').replace(/```$/, '').trim();
+        } else if (cleanText.startsWith('```')) {
+          cleanText = cleanText.replace(/^```/, '').replace(/```$/, '').trim();
+        }
+        
+        const trends = JSON.parse(cleanText);
+        if (trends.length > 0) {
+          const topTrend = trends[0];
+          setWebsiteTitle(topTrend.title);
+          setWebsiteDescription(topTrend.description);
+          setCustomKeywords(topTrend.keywords.join(', '));
+          setPrompt(`Create a professional website for a ${topTrend.title}. ${topTrend.description}`);
+        }
+      }
+    } catch (err: any) {
+      console.error(err);
+      setError('Failed to fetch trends.');
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
 
   const handleDownload = async () => {
     if (!auth.currentUser) {
@@ -169,7 +247,7 @@ export default function WebsiteBuilder() {
     setSelectedKeywords(site.keywords || []);
     setCustomKeywords(site.customKeywords || '');
     setGoogleMetaTag(site.googleMetaTag || '');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    topRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const resetForm = () => {
@@ -213,6 +291,72 @@ export default function WebsiteBuilder() {
         : prompt;
       const content = await generateWebsiteContent(finalPrompt);
       
+      // Validate JSON
+      let validatedContent = content;
+      try {
+        let cleanJson = content.trim();
+        
+        const tryParse = (json: string) => {
+          try {
+            return JSON.parse(json);
+          } catch (e) {
+            // Try to fix common issues like unescaped newlines in strings
+            const fixedJson = json.replace(/(?<!\\)\n/g, '\\n').replace(/(?<!\\)\r/g, '\\r');
+            try {
+              return JSON.parse(fixedJson);
+            } catch (e2) {
+              // If it's still failing, it might be truncated
+              // Try to close open structures (very basic repair)
+              let repaired = json;
+              
+              // If truncated mid-string
+              if ((repaired.match(/"/g) || []).length % 2 !== 0) {
+                repaired += '"';
+              }
+              
+              const openBraces = (repaired.match(/\{/g) || []).length;
+              const closeBraces = (repaired.match(/\}/g) || []).length;
+              const openBrackets = (repaired.match(/\[/g) || []).length;
+              const closeBrackets = (repaired.match(/\]/g) || []).length;
+              
+              for (let i = 0; i < openBrackets - closeBrackets; i++) repaired += ']';
+              for (let i = 0; i < openBraces - closeBraces; i++) repaired += '}';
+              
+              try {
+                return JSON.parse(repaired);
+              } catch (e3) {
+                throw e; // Throw original error if repair fails
+              }
+            }
+          }
+        };
+
+        try {
+          tryParse(cleanJson);
+          validatedContent = cleanJson;
+        } catch (parseErr) {
+          // Fallback to cleaning if direct parse fails
+          // Remove markdown code blocks if present
+          cleanJson = cleanJson.replace(/^```json\s*/, '').replace(/```$/, '').trim();
+          
+          // Handle potential nested markdown
+          if (cleanJson.includes('```json')) {
+            const match = cleanJson.match(/```json\s*([\s\S]*?)\s*```/);
+            if (match) cleanJson = match[1].trim();
+          } else if (cleanJson.includes('```')) {
+            const match = cleanJson.match(/```\s*([\s\S]*?)\s*```/);
+            if (match) cleanJson = match[1].trim();
+          }
+
+          tryParse(cleanJson);
+          validatedContent = cleanJson;
+        }
+      } catch (e) {
+        console.error("Generated content is not valid JSON:", e);
+        console.log("Raw content:", content);
+        throw new Error("The AI generated an invalid website structure. Please try again with a slightly different prompt.");
+      }
+      
       // Save to user's websites
       const userAffiliateLink = affiliateLink || `https://${BASE_URL}/auth?mode=signup&ref=${username}`;
       const websiteData: any = {
@@ -223,7 +367,7 @@ export default function WebsiteBuilder() {
         websiteDescription: websiteDescription || '',
         prompt: prompt || '',
         themeId: selectedThemeId,
-        contentJson: content || '{}',
+        contentJson: validatedContent || '{}',
         status: 'Saved',
         createdAt: serverTimestamp(),
         sitemap: `<?xml version="1.0" encoding="UTF-8"?>
@@ -305,7 +449,27 @@ export default function WebsiteBuilder() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-12 py-10 px-4">
+    <div ref={topRef} className="max-w-4xl mx-auto space-y-12 py-10 px-4">
+      {selectedWebsite && (
+        <div className="bg-red-50 border border-red-100 rounded-2xl p-4 flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center text-red-600">
+              <Layout className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-red-900">Editing Website</p>
+              <p className="text-xs text-red-600">{selectedWebsite.websiteTitle || 'Untitled'}</p>
+            </div>
+          </div>
+          <button 
+            onClick={resetForm}
+            className="px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 rounded-xl transition-colors"
+          >
+            Cancel Edit
+          </button>
+        </div>
+      )}
+
       <section className="max-w-2xl mx-auto space-y-10">
         <div className="text-center space-y-4">
           <div className="w-16 h-16 bg-red-500/10 rounded-3xl flex items-center justify-center mx-auto text-red-600">
@@ -319,7 +483,17 @@ export default function WebsiteBuilder() {
           <div className="space-y-8">
             {/* Basic Section - Always Visible */}
             <div className="p-8 bg-white border border-zinc-100 rounded-3xl shadow-sm space-y-6">
-              <h3 className="text-xl font-bold text-zinc-900">Basic Website Setup</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold text-zinc-900">Basic Website Setup</h3>
+                <button
+                  onClick={fetchTrends}
+                  disabled={fetchingTrends}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl text-sm font-bold hover:bg-red-100 transition-all disabled:opacity-50"
+                >
+                  {fetchingTrends ? <Loader2 className="w-4 h-4 animate-spin" /> : <TrendingUp className="w-4 h-4" />}
+                  {fetchingTrends ? 'Fetching...' : 'Fetch Trends'}
+                </button>
+              </div>
               <div className="space-y-4">
                 <label htmlFor="website-title" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Customization</label>
                 <input
@@ -648,7 +822,7 @@ export default function WebsiteBuilder() {
                         {site.status === 'Live' ? 'Unpublish' : 'Publish Site'}
                       </button>
                       <Link
-                        to={`/dashboard/domain-management?siteId=${site.id}`}
+                        to={`/dashboard/domains?siteId=${site.id}`}
                         className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-zinc-900 text-white hover:bg-zinc-800 transition-all shadow-lg shadow-zinc-900/20"
                       >
                         <Globe className="w-4 h-4" />

@@ -6,18 +6,20 @@ export default function SpeechGenerator() {
   const [text, setText] = useState('');
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const generateSpeech = async (retries = 3, delay = 2000) => {
     if (!text) return;
     setLoading(true);
     setAudioUrl(null);
+    setError(null);
     
     for (let i = 0; i < retries; i++) {
       try {
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
         const response = await ai.models.generateContent({
           model: "gemini-2.5-flash-preview-tts",
-          contents: [{ parts: [{ text }] }],
+          contents: [{ parts: [{ text: text }] }],
           config: {
             responseModalities: [Modality.AUDIO],
             speechConfig: {
@@ -30,8 +32,12 @@ export default function SpeechGenerator() {
 
         console.log('Speech Response:', JSON.stringify(response, null, 2));
 
-        // TTS models often return the audio in a different part structure
         const candidate = response.candidates?.[0];
+        
+        if (candidate?.finishReason === 'SAFETY') {
+          throw new Error('The content was flagged by the safety filter. Please try different text.');
+        }
+
         const parts = candidate?.content?.parts;
         
         let base64Audio: string | undefined;
@@ -48,31 +54,66 @@ export default function SpeechGenerator() {
         }
 
         if (base64Audio) {
-          console.log('Base64 audio length:', base64Audio.length);
-          // Convert base64 to Blob
-          const byteCharacters = atob(base64Audio);
-          console.log('Byte characters length:', byteCharacters.length);
-          const byteNumbers = new Array(byteCharacters.length);
-          for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          const cleanBase64 = base64Audio.replace(/\s/g, '');
+          try {
+            const byteCharacters = atob(cleanBase64);
+            const pcmData = new Uint8Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+              pcmData[i] = byteCharacters.charCodeAt(i);
+            }
+            
+            // Add WAV header (44 bytes) for 16-bit Mono PCM at 24000Hz
+            const sampleRate = 24000;
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const header = new ArrayBuffer(44);
+            const view = new DataView(header);
+
+            // RIFF identifier
+            view.setUint32(0, 0x52494646, false); // "RIFF"
+            // File length
+            view.setUint32(4, 36 + pcmData.length, true);
+            // RIFF type
+            view.setUint32(8, 0x57415645, false); // "WAVE"
+            // Format chunk identifier
+            view.setUint32(12, 0x666d7420, false); // "fmt "
+            // Format chunk length
+            view.setUint32(16, 16, true);
+            // Sample format (1 is PCM)
+            view.setUint16(20, 1, true);
+            // Channel count
+            view.setUint16(22, numChannels, true);
+            // Sample rate
+            view.setUint32(24, sampleRate, true);
+            // Byte rate (sample rate * block align)
+            view.setUint32(28, sampleRate * numChannels * (bitsPerSample / 8), true);
+            // Block align (channel count * bytes per sample)
+            view.setUint16(32, numChannels * (bitsPerSample / 8), true);
+            // Bits per sample
+            view.setUint16(34, bitsPerSample, true);
+            // Data chunk identifier
+            view.setUint32(36, 0x64617461, false); // "data"
+            // Data chunk length
+            view.setUint32(40, pcmData.length, true);
+
+            const blob = new Blob([header, pcmData], { type: 'audio/wav' });
+            const url = URL.createObjectURL(blob);
+            
+            setAudioUrl(url);
+            setLoading(false);
+            return;
+          } catch (e) {
+            console.error('Error processing audio:', e);
+            throw new Error('Failed to process audio data.');
           }
-          const byteArray = new Uint8Array(byteNumbers);
-          const blob = new Blob([byteArray], { type: mimeType || 'audio/wav' });
-          console.log('Blob created:', blob.size, 'bytes, type:', blob.type);
-          const url = URL.createObjectURL(blob);
-          console.log('Blob URL:', url);
-          
-          setAudioUrl(url);
-          setLoading(false);
-          return;
         }
-        throw new Error('No audio data found in response');
-      } catch (error) {
-        console.error(`Attempt ${i + 1} failed:`, error);
-        if (i < retries - 1) {
-          await new Promise(resolve => setTimeout(resolve, delay * (i + 1)));
+        throw new Error('No audio data was returned. The model might have generated text instead.');
+      } catch (err: any) {
+        console.error(`Attempt ${i + 1} failed:`, err);
+        if (i === retries - 1) {
+          setError(err.message || 'An unexpected error occurred.');
         } else {
-          alert('Failed to generate speech after multiple attempts. Please try again later.');
+          await new Promise(resolve => setTimeout(resolve, delay * (i + 1)));
         }
       }
     }
@@ -90,6 +131,13 @@ export default function SpeechGenerator() {
           className="w-full p-4 rounded-xl border border-zinc-200 focus:border-red-500 transition-colors"
           rows={4}
         />
+        
+        {error && (
+          <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm">
+            {error}
+          </div>
+        )}
+
         <button
           onClick={() => generateSpeech()}
           disabled={loading || !text}
@@ -100,8 +148,9 @@ export default function SpeechGenerator() {
         </button>
       </div>
       {audioUrl && (
-        <div className="mt-8">
-          <audio controls src={audioUrl} className="w-full" />
+        <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-200">
+          <p className="text-xs font-bold text-zinc-400 uppercase mb-4 tracking-wider">Generated Audio</p>
+          <audio key={audioUrl} controls src={audioUrl} className="w-full" autoPlay />
         </div>
       )}
     </div>

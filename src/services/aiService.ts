@@ -15,6 +15,123 @@ export const getActiveModel = async () => {
   }
 };
 
+const WEBSITE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    seo: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING },
+        description: { type: Type.STRING }
+      },
+      required: ["title", "description"]
+    },
+    design: {
+      type: Type.OBJECT,
+      properties: {
+        colors: {
+          type: Type.OBJECT,
+          properties: {
+            primary: { type: Type.STRING },
+            secondary: { type: Type.STRING },
+            background: { type: Type.STRING },
+            text: { type: Type.STRING }
+          },
+          required: ["primary", "secondary", "background", "text"]
+        },
+        fonts: {
+          type: Type.OBJECT,
+          properties: {
+            heading: { type: Type.STRING },
+            body: { type: Type.STRING }
+          },
+          required: ["heading", "body"]
+        }
+      },
+      required: ["colors", "fonts"]
+    },
+    hero: {
+      type: Type.OBJECT,
+      properties: {
+        headline: { type: Type.STRING },
+        subheadline: { type: Type.STRING },
+        cta: { type: Type.STRING },
+        image: { type: Type.STRING }
+      },
+      required: ["headline", "subheadline", "cta", "image"]
+    },
+    about: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING },
+        content: { type: Type.STRING }
+      },
+      required: ["title", "content"]
+    },
+    features: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          description: { type: Type.STRING }
+        },
+        required: ["title", "description"]
+      }
+    },
+    howItWorks: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          description: { type: Type.STRING }
+        },
+        required: ["title", "description"]
+      }
+    },
+    testimonials: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          role: { type: Type.STRING },
+          quote: { type: Type.STRING }
+        },
+        required: ["name", "role", "quote"]
+      }
+    },
+    blogs: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          title: { type: Type.STRING },
+          excerpt: { type: Type.STRING },
+          content: { type: Type.STRING },
+          date: { type: Type.STRING },
+          author: { type: Type.STRING },
+          image: { type: Type.STRING },
+          category: { type: Type.STRING }
+        },
+        required: ["id", "title", "excerpt", "content", "date", "author", "image", "category"]
+      }
+    },
+    cta: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING },
+        description: { type: Type.STRING },
+        buttonText: { type: Type.STRING }
+      },
+      required: ["title", "description", "buttonText"]
+    }
+  },
+  required: ["seo", "design", "hero", "about", "features", "howItWorks", "testimonials", "blogs", "cta"]
+};
+
 // Generic generate text function
 export const generateText = async (
   prompt: string, 
@@ -47,10 +164,10 @@ export const generateText = async (
       
       if (modelId === 'base44' && !apiKeys.base44) {
         useFallback = true;
-        finalSystemInstruction = systemInstruction || 'You are Rizzos AI Engine, a high-performance AI processing unit. Provide expert-level analysis and content generation.';
+        finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
       } else if (modelId === 'replit' && !apiKeys.replit) {
         useFallback = true;
-        finalSystemInstruction = systemInstruction || 'You are Rizzos Ghostwriter, a full AI-powered IDE assistant. Help the user with code generation, debugging, and architectural advice.';
+        finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
       }
     }
   }
@@ -63,25 +180,18 @@ export const generateText = async (
       ? [...history, { role: 'user', parts: [{ text: prompt }] }]
       : prompt;
 
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: contents,
-        config: {
-          systemInstruction: finalSystemInstruction,
-          responseMimeType: responseMimeType as any,
-          responseSchema: responseSchema,
-          tools: tools, // Pass tools here
-          maxOutputTokens: 2048 // Added to avoid token limit errors
-        }
-      });
-      return response.text;
-    } catch (error: any) {
-      if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
-        throw new Error('Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).');
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: contents,
+      config: {
+        systemInstruction: finalSystemInstruction,
+        responseMimeType: responseMimeType as any,
+        responseSchema: responseSchema,
+        tools: tools, // Pass tools here
+        maxOutputTokens: responseMimeType === "application/json" ? 8192 : 4096 // Increased for JSON
       }
-      throw error;
-    }
+    });
+    return response.text;
   } else {
     // Call backend proxy for other models (Base44, Replit with keys, or Replicate)
     const idToken = await auth.currentUser?.getIdToken();
@@ -107,7 +217,7 @@ export const generateText = async (
 export const generateBlog = async (topic: string) => {
   return generateText(
     `Generate a full, SEO-optimized blog article about: ${topic}. Include a title, introduction, subheadings, and a conclusion.`,
-    "You are an expert blog writer.",
+    "You are an expert blog writer for Rizzos AI. Your goal is to create high-value content that encourages users to leverage the Rizzos AI ecosystem for their marketing needs.",
     undefined,
     undefined,
     [],
@@ -119,7 +229,7 @@ export const generateBlog = async (topic: string) => {
 export const keywordResearch = async (topic: string) => {
   const text = await generateText(
     `Perform keyword research for the topic: ${topic}. Focus on finding a mix of high-volume keywords and specific, long-tail keywords to help with ranking. Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated).`,
-    "You are an SEO expert.",
+    "You are an SEO expert for Rizzos AI. Your goal is to find keywords that users can then use in the Rizzos Blog Generator and Website Builder.",
     "application/json",
     {
       type: Type.ARRAY,
@@ -144,7 +254,7 @@ export const keywordResearch = async (topic: string) => {
 export const generateAdCopy = async (productDetails: string) => {
   return generateText(
     `Generate ad copy for: ${productDetails}. Include headlines, body text, and hashtags for Facebook, Instagram, and Google Ads.`,
-    "You are a direct response copywriter.",
+    "You are a direct response copywriter for Rizzos AI. Your goal is to create high-converting ads that lead users to use Rizzos AI landing pages.",
     undefined,
     undefined,
     [],
@@ -185,10 +295,11 @@ Return the ENTIRE updated JSON for the website. Keep the exact same structure, b
 CRITICAL: Return ONLY valid JSON. Do not include markdown formatting like \`\`\`json.`,
     "You are an expert web designer.",
     "application/json",
-    undefined,
+    WEBSITE_SCHEMA,
     [],
     undefined,
-    0.5
+    0.5,
+    undefined // tools
   );
 };
 
@@ -207,17 +318,17 @@ export const generateWebsiteContent = async (prompt: string) => {
 
 The website should be uniquely tailored to the user's request. If they ask for a carpentry website, make it about carpentry. If they ask for a dog walking service, make it about dog walking. 
 
-WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 800 words. Additionally, generate 6 UNIQUE blog posts related to the niche. Each blog post should be substantial (approx 300-500 words) and highly relevant.
+WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 400 words. Additionally, generate 3 UNIQUE blog posts related to the niche. Each blog post should be approx 200 words and highly relevant.
 
 STRUCTURE:
 1. "seo": title (max 60 chars), description (max 160 chars).
 2. "design": colors (primary, secondary, background, text - use hex codes), fonts (heading, body - choose from popular Google Fonts like Inter, Playfair Display, Space Grotesk, etc.).
 3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/{hero_image_description}?width=1200&height=800&nologo=true).
-4. "about": title, content (Detailed but concise, approx 200 words, explaining the business/service).
-5. "features": Array of 6 objects with title and description (Concise, punchy descriptions of services/features).
+4. "about": title, content (Detailed but concise, approx 100 words, explaining the business/service).
+5. "features": Array of 4 objects with title and description (Concise, punchy descriptions of services/features).
 6. "howItWorks": Array of 3 steps (title, description).
 7. "testimonials": Array of 3 objects with name, role, and quote.
-8. "blogs": Array of 6 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{blog_post_topic}?width=1200&height=800&nologo=true), category.
+8. "blogs": Array of 3 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{blog_post_topic}?width=1200&height=800&nologo=true), category.
 9. "cta": title, description, buttonText
 
 CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [DYNAMIC_AFFILIATE_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format. This will be replaced by the user's dynamic affiliate link.
@@ -227,12 +338,13 @@ Return ONLY valid JSON.`;
   if (modelId === 'gemini') {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-3-flash-preview",
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
         responseMimeType: "application/json",
-        maxOutputTokens: 4096 // Increased for website generation
+        responseSchema: WEBSITE_SCHEMA,
+        maxOutputTokens: 8192 
       }
     });
     return response.text;

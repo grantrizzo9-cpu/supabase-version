@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -25,8 +25,21 @@ export default function MainDashboard() {
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallBtn, setShowInstallBtn] = useState(false);
 
   useEffect(() => {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallBtn(true);
+    });
+
+    window.addEventListener('appinstalled', () => {
+      setShowInstallBtn(false);
+      setDeferredPrompt(null);
+    });
+
     const fetchData = async () => {
       if (!auth.currentUser?.uid) return;
       
@@ -52,6 +65,23 @@ export default function MainDashboard() {
     };
     fetchData();
   }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setShowInstallBtn(false);
+    }
+    setDeferredPrompt(null);
+  };
+
+  const copyAppLink = () => {
+    const url = window.location.origin;
+    navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   if (loading) return <div className="animate-pulse space-y-8 p-8">
     <div className="h-64 bg-zinc-100 rounded-3xl" />
@@ -143,6 +173,63 @@ export default function MainDashboard() {
           );
         })}
       </div>
+
+      {/* Mobile App Installation Card */}
+      <section className="bg-red-50 rounded-3xl p-8 border border-red-100 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div className="flex items-center gap-6">
+          <div className="w-16 h-16 bg-red-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-red-600/20 shrink-0">
+            <Smartphone className="w-8 h-8" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-zinc-900 mb-1">Rizzos AI Mobile App</h3>
+            <p className="text-zinc-600 text-sm max-w-md">
+              Install Rizzos AI on your phone for a native experience. Access your dashboard, generate content, and track earnings on the go.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button 
+                onClick={copyAppLink}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-bold text-zinc-700 hover:bg-zinc-50 transition-all shadow-sm"
+              >
+                <Copy className="w-3 h-3" />
+                {copied ? 'Link Copied!' : 'Copy App Link'}
+              </button>
+              {showInstallBtn && (
+                <button 
+                  onClick={handleInstallClick}
+                  className="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-bold hover:bg-red-700 transition-all shadow-md"
+                >
+                  Install App Now
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-8">
+          {/* QR Code */}
+          <div className="hidden md:flex flex-col items-center gap-2">
+            <div className="p-2 bg-white rounded-2xl border border-zinc-100 shadow-sm">
+              <img 
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(window.location.origin)}`} 
+                alt="Scan to open Rizzos AI" 
+                className="w-24 h-24"
+              />
+            </div>
+            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Scan to Open</p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+            <div className="bg-white p-4 rounded-2xl border border-zinc-100 shadow-sm flex-1 md:w-64">
+              <p className="text-xs font-bold text-zinc-400 uppercase mb-2 tracking-wider">iOS (Safari)</p>
+              <p className="text-xs text-zinc-600">Tap the <span className="font-bold text-blue-600">Share</span> icon and select <span className="font-bold">"Add to Home Screen"</span>.</p>
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-zinc-100 shadow-sm flex-1 md:w-64">
+              <p className="text-xs font-bold text-zinc-400 uppercase mb-2 tracking-wider">Android (Chrome)</p>
+              <p className="text-xs text-zinc-600">Tap the <span className="font-bold text-zinc-900">Menu (⋮)</span> and select <span className="font-bold">"Install App"</span>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

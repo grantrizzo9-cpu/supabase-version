@@ -1,4 +1,4 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -17,7 +17,24 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
   const [domainToConnect, setDomainToConnect] = useState('rizzosai.com');
-  const [registrar, setRegistrar] = useState<'namecheap' | 'opensrs'>('namecheap');
+  const [registrar, setRegistrar] = useState<'namecheap' | 'opensrs' | 'namesilo'>('namecheap');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [contactInfo, setContactInfo] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    zip: '',
+    country: 'US'
+  });
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [selectedDomain, setSelectedDomain] = useState<any>(null);
+  const [purchasing, setPurchasing] = useState(false);
   const [websites, setWebsites] = useState<any[]>([]);
   const [selectedSiteId, setSelectedSiteId] = useState<string>('');
   const [loadingWebsites, setLoadingWebsites] = useState(true);
@@ -25,6 +42,63 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
+
+  const handleSearch = async () => {
+    if (!searchQuery) return;
+    setSearching(true);
+    try {
+      const response = await fetch('/api/domains/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: searchQuery, registrar: 'namesilo' })
+      });
+      const data = await response.json();
+      if (data.success) {
+        // Parse NameSilo XML response (simplified for now)
+        // In a real app, you'd use a proper XML parser
+        const isAvailable = data.result.includes('<code>210</code>') || data.result.includes('<available>yes</available>');
+        const price = 12.99; // Default price if not found in XML
+        setSearchResults([{
+          domain: searchQuery,
+          available: isAvailable,
+          price: price + 5 // Markup
+        }]);
+      }
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handlePurchase = async () => {
+    if (!selectedDomain || !contactInfo.email) return;
+    setPurchasing(true);
+    try {
+      const response = await fetch('/api/domains/purchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          domain: selectedDomain.domain, 
+          registrar: 'namesilo',
+          contactInfo 
+        })
+      });
+      const data = await response.json();
+      if (data.success) {
+        alert('Domain purchased successfully! It will appear in your dashboard shortly.');
+        setShowContactForm(false);
+        setSelectedDomain(null);
+      } else {
+        alert('Purchase failed: ' + data.error);
+      }
+    } catch (err) {
+      console.error('Purchase error:', err);
+      alert('An error occurred during purchase.');
+    } finally {
+      setPurchasing(false);
+    }
+  };
 
   const handleAutoConnect = async () => {
     if (!domainToConnect || !selectedSiteId || !registrar) {
@@ -337,61 +411,156 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       )}
 
       {activeTab === 'buy' && (
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 lg:p-8">
-            <div className="flex flex-col lg:flex-row gap-6 items-start">
-              <div className="flex-1 space-y-4">
-                <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-3 h-3" /> Recommended Partner
-                </div>
-                <h2 className="text-2xl font-bold text-zinc-900">
-                  Buy your domain on NameSilo
-                </h2>
-                <p className="text-zinc-600 text-sm leading-relaxed">
-                  To launch your website, you need a custom domain name (like <code className="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">yourbusiness.com</code>). 
-                  We recommend NameSilo for their reliability and great pricing.
-                </p>
-                
-                <div className="space-y-2 pt-2">
-                  <h3 className="font-bold text-zinc-900 text-sm flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-green-500" /> How to get yours:
-                  </h3>
-                  <ol className="list-decimal list-inside space-y-1.5 text-sm text-zinc-600 ml-1">
-                    <li>Click the button below to go to NameSilo.</li>
-                    <li>Search for the name you want (e.g., "MyCoolAIApp.com").</li>
-                    <li>Add it to your cart and create a free account.</li>
-                    <li>Complete the checkout process.</li>
-                  </ol>
-                </div>
-
-                <div className="pt-6">
-                  <a
-                    href="https://www.namesilo.com/?rid=ec52968bv"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all group shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40"
-                  >
-                    Search for a Domain on NameSilo 
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                  </a>
-                  <p className="text-xs text-zinc-400 mt-3">
-                    *Opens securely in a new tab. Once you buy your domain, come back here for Step 2!
-                  </p>
-                </div>
-              </div>
-              
-              <div className="hidden lg:block w-1/3">
-                <div className="bg-white p-6 rounded-2xl shadow-xl shadow-blue-900/5 border border-blue-100 transform rotate-2">
-                  <div className="space-y-4">
-                    <div className="h-4 w-1/3 bg-zinc-100 rounded-full"></div>
-                    <div className="h-10 w-full bg-blue-50 rounded-lg border border-blue-100 flex items-center px-4">
-                      <span className="text-blue-400">Search domains...</span>
-                    </div>
-                    <div className="h-10 w-full bg-blue-600 rounded-lg"></div>
-                  </div>
-                </div>
-              </div>
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-8 text-center space-y-6">
+            <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto">
+              <Search className="w-8 h-8 text-red-600" />
             </div>
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold text-zinc-900">Find Your Perfect Domain</h3>
+              <p className="text-zinc-500 max-w-md mx-auto">
+                Search for a new domain name and register it instantly with your preferred registrar.
+              </p>
+            </div>
+            
+            <div className="max-w-lg mx-auto flex gap-2">
+              <input 
+                type="text"
+                placeholder="yourdomain.com"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+              />
+              <button 
+                onClick={handleSearch}
+                disabled={searching}
+                className="bg-red-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                {searching ? 'Searching...' : 'Search'}
+              </button>
+            </div>
+
+            {searchResults.length > 0 && (
+              <div className="max-w-lg mx-auto mt-8 space-y-4">
+                {searchResults.map((result, idx) => (
+                  <div key={idx} className="bg-white border border-zinc-200 rounded-xl p-4 flex items-center justify-between">
+                    <div className="text-left">
+                      <div className="font-bold text-zinc-900">{result.domain}</div>
+                      <div className={`text-sm ${result.available ? 'text-green-600' : 'text-red-600'}`}>
+                        {result.available ? 'Available' : 'Unavailable'}
+                      </div>
+                    </div>
+                    {result.available && (
+                      <div className="flex items-center gap-4">
+                        <div className="text-lg font-bold text-zinc-900">${result.price.toFixed(2)}</div>
+                        <button 
+                          onClick={() => {
+                            setSelectedDomain(result);
+                            setShowContactForm(true);
+                          }}
+                          className="bg-zinc-900 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-zinc-800 transition-colors"
+                        >
+                          Select
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {showContactForm && (
+            <div className="bg-white border border-zinc-200 rounded-2xl p-8 space-y-6">
+              <h3 className="text-xl font-bold text-zinc-900">Registrant Information</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <input 
+                  type="text" placeholder="First Name"
+                  value={contactInfo.firstName}
+                  onChange={(e) => setContactInfo({...contactInfo, firstName: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+                <input 
+                  type="text" placeholder="Last Name"
+                  value={contactInfo.lastName}
+                  onChange={(e) => setContactInfo({...contactInfo, lastName: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+                <input 
+                  type="email" placeholder="Email Address"
+                  value={contactInfo.email}
+                  onChange={(e) => setContactInfo({...contactInfo, email: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+                <input 
+                  type="text" placeholder="Phone Number"
+                  value={contactInfo.phone}
+                  onChange={(e) => setContactInfo({...contactInfo, phone: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+                <input 
+                  type="text" placeholder="Address"
+                  value={contactInfo.address}
+                  onChange={(e) => setContactInfo({...contactInfo, address: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors col-span-2"
+                />
+                <input 
+                  type="text" placeholder="City"
+                  value={contactInfo.city}
+                  onChange={(e) => setContactInfo({...contactInfo, city: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+                <input 
+                  type="text" placeholder="State"
+                  value={contactInfo.state}
+                  onChange={(e) => setContactInfo({...contactInfo, state: e.target.value})}
+                  className="bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+                />
+              </div>
+              <button 
+                onClick={handlePurchase}
+                disabled={purchasing}
+                className="w-full bg-red-600 text-white py-4 rounded-xl font-bold hover:bg-red-700 transition-colors disabled:opacity-50"
+              >
+                {purchasing ? 'Processing...' : `Complete Purchase - $${selectedDomain?.price.toFixed(2)}`}
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-6">
+            <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
+              <div className="space-y-4">
+                <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
+                  <ExternalLink className="w-6 h-6 text-zinc-600 group-hover:text-red-600" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-zinc-900">NameSilo</h4>
+                  <p className="text-sm text-zinc-500">Great prices & free privacy</p>
+                </div>
+              </div>
+            </a>
+            <a href="https://www.namecheap.com" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
+              <div className="space-y-4">
+                <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
+                  <ExternalLink className="w-6 h-6 text-zinc-600 group-hover:text-red-600" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-zinc-900">Namecheap</h4>
+                  <p className="text-sm text-zinc-500">Popular & reliable choice</p>
+                </div>
+              </div>
+            </a>
+            <a href="https://www.google.com/domains" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
+              <div className="space-y-4">
+                <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
+                  <ExternalLink className="w-6 h-6 text-zinc-600 group-hover:text-red-600" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-zinc-900">Google Domains</h4>
+                  <p className="text-sm text-zinc-500">Simple & integrated</p>
+                </div>
+              </div>
+            </a>
           </div>
         </div>
       )}
@@ -474,6 +643,22 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                           You need to publish a website first before you can connect a domain.
                         </p>
                       )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-zinc-400 uppercase">Registrar</label>
+                      <div className="relative">
+                        <select
+                          value={registrar}
+                          onChange={(e) => setRegistrar(e.target.value as 'namecheap' | 'opensrs' | 'namesilo')}
+                          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors appearance-none"
+                        >
+                          <option value="namecheap">Namecheap</option>
+                          <option value="opensrs">OpenSRS</option>
+                          <option value="namesilo">NameSilo</option>
+                        </select>
+                        <ChevronDown className="w-5 h-5 text-zinc-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -627,7 +812,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <p className="text-sm text-zinc-600 mt-1">
                   If you get stuck adding these records, your domain registrar's support team can help. Just tell them: 
                   <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '216.239.32.21, 216.239.34.21, 216.239.36.21, 216.239.38.21'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
+                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '34.170.109.5'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
                   </em>
                 </p>
               </div>
@@ -644,7 +829,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     <strong>The "Address" record.</strong> This points your domain (e.g., <code className="bg-zinc-100 px-1 rounded">rizzosai.com</code>) directly to our server's IP address. It's the most common way to connect a domain.
                   </p>
                   <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">216.239.32.21</code>
+                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">34.170.109.5</code>
                   </div>
                 </div>
 

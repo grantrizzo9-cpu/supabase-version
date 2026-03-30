@@ -12,10 +12,36 @@ import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
 // ... existing imports ...
 
+// Registrar Settings Helper
+async function getAdminRegistrarSettings() {
+  if (!db) return null;
+  try {
+    const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+    const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+    if (!adminUid) return null;
+
+    const settingsDoc = await db.collection('registrar_settings').doc(adminUid).get();
+    if (!settingsDoc.exists) return null;
+    
+    const data = settingsDoc.data();
+    return {
+      namecheap_username: data?.namecheap_username || '',
+      opensrs_username: data?.opensrs_username || '',
+      namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
+      opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
+      namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+      namesilo_sandbox: data?.namesilo_sandbox || false
+    };
+  } catch (err) {
+    console.error('Error fetching admin registrar settings:', err);
+    return null;
+  }
+}
+
 // OpenSRS Helper Functions
-async function callOpenSRS(action: string, object: string, attributes: any) {
-  const username = process.env.OPENSRS_USERNAME;
-  const apiKey = process.env.OPENSRS_API_KEY;
+async function callOpenSRS(action: string, object: string, attributes: any, config?: { username?: string, apiKey?: string }) {
+  const username = config?.username || process.env.OPENSRS_USERNAME;
+  const apiKey = config?.apiKey || process.env.OPENSRS_API_KEY;
   const isLive = true; // Force live environment
   const host = 'https://rr-n1-tor.opensrs.net:55443';
 
@@ -55,6 +81,54 @@ async function callOpenSRS(action: string, object: string, attributes: any) {
     }
   });
 
+  return response.data;
+}
+
+// NameSilo Helper Functions
+async function callNameSilo(operation: string, params: any, config?: { apiKey?: string, useSandbox?: boolean }) {
+  const apiKey = config?.apiKey || process.env.NAMESILO_API_KEY;
+  const useSandbox = config?.useSandbox !== undefined ? config.useSandbox : (process.env.NAMESILO_SANDBOX === 'true');
+  const host = useSandbox ? 'https://www.namesilo.com/api/test' : 'https://www.namesilo.com/api';
+
+  if (!apiKey) {
+    throw new Error('NameSilo API Key missing');
+  }
+
+  const queryParams = new URLSearchParams({
+    version: '1',
+    type: 'xml',
+    key: apiKey,
+    ...params
+  });
+
+  const url = `${host}/${operation}?${queryParams.toString()}`;
+  const response = await axios.get(url);
+  return response.data;
+}
+
+// Namecheap Helper Functions
+async function callNamecheap(command: string, params: any, config?: { apiKey?: string, username?: string, useSandbox?: boolean }) {
+  const apiKey = config?.apiKey || process.env.NAMECHEAP_API_KEY;
+  const username = config?.username || process.env.NAMECHEAP_USERNAME;
+  const clientIp = process.env.NAMECHEAP_IP || '127.0.0.1';
+  const useSandbox = config?.useSandbox !== undefined ? config.useSandbox : (process.env.NAMECHEAP_SANDBOX === 'true');
+  const host = useSandbox ? 'https://api.sandbox.namecheap.com/xml.response' : 'https://api.namecheap.com/xml.response';
+
+  if (!apiKey || !username) {
+    throw new Error('Namecheap credentials missing');
+  }
+
+  const queryParams = new URLSearchParams({
+    ApiUser: username,
+    ApiKey: apiKey,
+    UserName: username,
+    ClientIP: clientIp,
+    Command: command,
+    ...params
+  });
+
+  const url = `${host}?${queryParams.toString()}`;
+  const response = await axios.get(url);
   return response.data;
 }
 
@@ -507,15 +581,90 @@ async function startServer() {
   });
 
   // Domain Management Routes
+  app.post('/api/domains/check', async (req, res) => {
+    try {
+      const { domain, registrar = 'namesilo' } = req.body;
+      const adminSettings = await getAdminRegistrarSettings();
+      let result;
+
+      if (registrar === 'namesilo') {
+        result = await callNameSilo('checkRegisterAvailability', { domains: domain }, {
+          apiKey: adminSettings?.namesilo_api_key,
+          useSandbox: adminSettings?.namesilo_sandbox
+        });
+      } else if (registrar === 'namecheap') {
+        result = await callNamecheap('namecheap.domains.check', { DomainList: domain }, {
+          apiKey: adminSettings?.namecheap_api_key,
+          username: adminSettings?.namecheap_username
+        });
+      } else if (registrar === 'opensrs') {
+        result = await callOpenSRS('LOOKUP', 'DOMAIN', { domain }, {
+          apiKey: adminSettings?.opensrs_api_key,
+          username: adminSettings?.opensrs_username
+        });
+      } else {
+        return res.status(400).json({ error: 'Unsupported registrar' });
+      }
+
+      res.json({ success: true, result });
+    } catch (err: any) {
+      console.error('Domain Check Error:', err);
+      res.status(500).json({ error: err.message || 'Failed to check domain' });
+    }
+  });
+
   app.post('/api/domains/purchase', async (req, res) => {
     try {
-      const { domain } = req.body;
-      // In a real scenario, you'd validate payment here first
-      const result = await callOpenSRS('SW_REGISTER', 'DOMAIN', { domain });
+      const { domain, registrar = 'opensrs', contactInfo } = req.body;
+      const adminSettings = await getAdminRegistrarSettings();
+      let result;
+
+      if (registrar === 'opensrs') {
+        result = await callOpenSRS('SW_REGISTER', 'DOMAIN', { domain, ...contactInfo }, {
+          apiKey: adminSettings?.opensrs_api_key,
+          username: adminSettings?.opensrs_username
+        });
+      } else if (registrar === 'namesilo') {
+        result = await callNameSilo('registerDomain', { domain, ...contactInfo }, {
+          apiKey: adminSettings?.namesilo_api_key,
+          useSandbox: adminSettings?.namesilo_sandbox
+        });
+      } else if (registrar === 'namecheap') {
+        result = await callNamecheap('namecheap.domains.create', { DomainName: domain, ...contactInfo }, {
+          apiKey: adminSettings?.namecheap_api_key,
+          username: adminSettings?.namecheap_username
+        });
+      } else {
+        return res.status(400).json({ error: 'Unsupported registrar' });
+      }
+
       res.json({ success: true, result });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Domain Purchase Error:', err);
-      res.status(500).json({ error: 'Failed to purchase domain' });
+      res.status(500).json({ error: err.message || 'Failed to purchase domain' });
+    }
+  });
+
+  app.post('/api/domains/connect', async (req, res) => {
+    try {
+      const { domain, ipAddress } = req.body;
+      // This would typically involve setting up DNS records via Cloudflare or the registrar
+      // For now, we'll use Cloudflare if configured
+      if (process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ZONE_ID) {
+        const result = await callCloudflare('POST', 'dns_records', {
+          type: 'A',
+          name: domain,
+          content: ipAddress || '1.2.3.4', // Default or provided IP
+          ttl: 3600,
+          proxied: true
+        });
+        return res.json({ success: true, result });
+      }
+      
+      res.status(400).json({ error: 'Cloudflare not configured for automated connection' });
+    } catch (err: any) {
+      console.error('Domain Connection Error:', err);
+      res.status(500).json({ error: err.message || 'Failed to connect domain' });
     }
   });
 
@@ -1105,10 +1254,10 @@ async function startServer() {
   // Get Public IP Endpoint
   app.get('/api/get-my-ip', async (req, res) => {
     try {
-      const response = await fetch('https://api.ipify.org');
-      const publicIp = await response.text();
-      res.json({ publicIp });
+      const response = await axios.get('https://api.ipify.org');
+      res.json({ publicIp: response.data });
     } catch (err) {
+      console.error('Error fetching public IP:', err);
       res.status(500).json({ error: 'Could not fetch public IP' });
     }
   });
@@ -1241,6 +1390,12 @@ async function startServer() {
       return res.status(500).json({ error: 'Database not initialized' });
     }
     try {
+      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+      if (userId !== adminUid) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+
       const doc = await db.collection('registrar_settings').doc(userId).get();
       if (!doc.exists) return res.json({ settings: null });
       
@@ -1250,7 +1405,9 @@ async function startServer() {
         namecheap_username: data?.namecheap_username || '',
         opensrs_username: data?.opensrs_username || '',
         namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
-        opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : ''
+        opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
+        namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+        namesilo_sandbox: data?.namesilo_sandbox || false
       };
       res.json({ settings });
     } catch (err) {
@@ -1269,12 +1426,20 @@ async function startServer() {
     }
 
     try {
+      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+      if (userId !== adminUid) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+
       const encryptedSettings = {
         userId,
         namecheap_username: settings.namecheap_username,
         opensrs_username: settings.opensrs_username,
         namecheap_api_key: settings.namecheap_api_key ? Buffer.from(settings.namecheap_api_key, 'utf-8').toString('base64') : '',
-        opensrs_api_key: settings.opensrs_api_key ? Buffer.from(settings.opensrs_api_key, 'utf-8').toString('base64') : ''
+        opensrs_api_key: settings.opensrs_api_key ? Buffer.from(settings.opensrs_api_key, 'utf-8').toString('base64') : '',
+        namesilo_api_key: settings.namesilo_api_key ? Buffer.from(settings.namesilo_api_key, 'utf-8').toString('base64') : '',
+        namesilo_sandbox: settings.namesilo_sandbox || false
       };
       
       console.log(`Saving settings to registrar_settings/${userId}`);
@@ -1295,39 +1460,114 @@ async function startServer() {
     }
 
     try {
-      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
-      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
-      if (!adminUid) return res.status(500).json({ error: 'Admin not found' });
-
-      const settingsDoc = await db.collection('registrar_settings').doc(adminUid).get();
-      if (!settingsDoc.exists) {
+      const adminSettings = await getAdminRegistrarSettings();
+      if (!adminSettings) {
         return res.status(404).json({ error: 'Registrar settings not found' });
       }
       
-      const adminSettings = settingsDoc.data();
-      const namecheapApiKey = adminSettings.namecheap_api_key ? Buffer.from(adminSettings.namecheap_api_key, 'base64').toString('utf-8') : '';
-      const opensrsApiKey = adminSettings.opensrs_api_key ? Buffer.from(adminSettings.opensrs_api_key, 'base64').toString('utf-8') : '';
-      
+      const namecheapApiKey = adminSettings.namecheap_api_key || process.env.NAMECHEAP_API_KEY;
+      const opensrsApiKey = adminSettings.opensrs_api_key || process.env.OPENSRS_API_KEY;
+      const namesiloApiKey = adminSettings.namesilo_api_key || process.env.NAMESILO_API_KEY;
+
+      const namecheapUsername = adminSettings.namecheap_username || process.env.NAMECHEAP_USERNAME;
+      const opensrsUsername = adminSettings.opensrs_username || process.env.OPENSRS_USERNAME;
+      const namesiloSandbox = adminSettings.namesilo_sandbox;
+
+      // Fetch public IP for registrar whitelisting
+      let publicIp = '127.0.0.1';
+      try {
+        const ipRes = await axios.get('https://api.ipify.org');
+        publicIp = ipRes.data;
+      } catch (e) {
+        console.warn('Failed to fetch public IP for registrar call, using fallback');
+      }
+
       if (registrar === 'namecheap') {
+        if (!namecheapApiKey || !namecheapUsername) return res.status(400).json({ error: 'Namecheap credentials missing' });
         const isSandbox = process.env.NAMECHEAP_SANDBOX === 'true';
         const baseUrl = isSandbox 
           ? 'https://api.sandbox.namecheap.com/xml.response' 
           : 'https://api.namecheap.com/xml.response';
           
         const params = new URLSearchParams({
-          ApiUser: adminSettings.namecheap_username,
+          ApiUser: namecheapUsername,
           ApiKey: namecheapApiKey,
-          UserName: adminSettings.namecheap_username,
+          UserName: namecheapUsername,
           Command: 'namecheap.domains.dns.setHosts',
-          ClientIp: process.env.NAMECHEAP_IP || '127.0.0.1',
+          ClientIp: publicIp,
           SLD: domain.split('.')[0],
-          TLD: domain.split('.')[1]
+          TLD: domain.split('.')[1],
+          'HostName1': '@',
+          'RecordType1': 'A',
+          'Address1': '34.170.109.5',
+          'TTL1': '60',
+          'HostName2': 'www',
+          'RecordType2': 'CNAME',
+          'Address2': 'rizzosai--gen-lang-client-0406469660.us-east4.hosted.app',
+          'TTL2': '60'
         });
         console.log(`Calling Namecheap API: ${baseUrl}?${params.toString()}`);
-        await axios.get(`${baseUrl}?${params.toString()}`);
+        const response = await axios.get(`${baseUrl}?${params.toString()}`);
+        if (response.data && response.data.includes('Status="Error"')) {
+          let errorMsg = response.data;
+          if (response.data.includes('invalid ip address') || response.data.includes('Access denied')) {
+            // Try to extract the IP from the response if it's there
+            const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i) || response.data.match(/IP address\s+([0-9.]+)/i);
+            const detectedIp = ipMatch ? ipMatch[1] : publicIp;
+            errorMsg = `Namecheap API Access Denied: Your server IP (${detectedIp}) is not whitelisted in your Namecheap API settings. Please go to your Namecheap account and whitelist this IP.`;
+          }
+          throw new Error(errorMsg);
+        }
       } else if (registrar === 'opensrs') {
+        if (!opensrsApiKey || !opensrsUsername) return res.status(400).json({ error: 'OpenSRS credentials missing' });
         const host = 'https://rr-n1-tor.opensrs.net:55443';
-        const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?><!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'><OPS_envelope><header><version>0.9</version><msg_id>${Date.now()}</msg_id></header><body><data_block><dt_assoc><item key="protocol">XCP</item><item key="action">SET_DNS_ZONE</item><item key="object">DOMAIN</item><item key="attributes"><dt_assoc><item key="domain">${domain}</item><item key="dns_zone"><dt_array><item><dt_assoc><item key="type">A</item><item key="name">@</item><item key="value">35.219.200.199</item></dt_assoc></item><item><dt_assoc><item key="type">TXT</item><item key="name">@</item><item key="value">fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be</item></dt_assoc></item><item><dt_assoc><item key="type">CNAME</item><item key="name">www</item><item key="value">rizzosai--gen-lang-client-0406469660.us-east4.hosted.app</item></dt_assoc></item></dt_array></item></dt_assoc></item></dt_assoc></data_block></body></OPS_envelope>`;
+        const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
+<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
+<OPS_envelope>
+<header>
+    <version>0.9</version>
+    <msg_id>${Date.now()}</msg_id>
+</header>
+<body>
+<data_block>
+    <dt_assoc>
+        <item key="protocol">XCP</item>
+        <item key="action">SET_DNS_ZONE</item>
+        <item key="object">DOMAIN</item>
+        <item key="attributes">
+            <dt_assoc>
+                <item key="domain">${domain}</item>
+                <item key="dns_zone">
+                    <dt_array>
+                        <item>
+                            <dt_assoc>
+                                <item key="type">A</item>
+                                <item key="name">@</item>
+                                <item key="value">34.170.109.5</item>
+                            </dt_assoc>
+                        </item>
+                        <item>
+                            <dt_assoc>
+                                <item key="type">TXT</item>
+                                <item key="name">@</item>
+                                <item key="value">fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be</item>
+                            </dt_assoc>
+                        </item>
+                        <item>
+                            <dt_assoc>
+                                <item key="type">CNAME</item>
+                                <item key="name">www</item>
+                                <item key="value">rizzosai--gen-lang-client-0406469660.us-east4.hosted.app</item>
+                            </dt_assoc>
+                        </item>
+                    </dt_array>
+                </item>
+            </dt_assoc>
+        </item>
+    </dt_assoc>
+</data_block>
+</body>
+</OPS_envelope>`;
         const crypto = await import('crypto');
         
         const signature = crypto.createHash('md5').update(xml + opensrsApiKey).digest('hex');
@@ -1336,11 +1576,13 @@ async function startServer() {
         console.log(`Calling OpenSRS API: ${host}`);
         console.log(`OpenSRS Username: ${adminSettings.opensrs_username}`);
         console.log(`OpenSRS Domain: ${domain}`);
+        console.log(`OpenSRS XML Request: ${xml}`);
+        console.log(`OpenSRS Signature: ${finalSignature}`);
         
         const response = await axios.post(host, xml, {
           headers: {
             'Content-Type': 'text/xml',
-            'X-Username': adminSettings.opensrs_username,
+            'X-Username': opensrsUsername,
             'X-Signature': finalSignature
           }
         });
@@ -1348,7 +1590,30 @@ async function startServer() {
         console.log('OpenSRS Full Response:', typeof response.data === 'string' ? response.data : JSON.stringify(response.data));
         
         if (response.data.includes('<item key="is_success">0</item>')) {
-          throw new Error('OpenSRS API returned failure: ' + response.data);
+          let errorMsg = response.data;
+          if (response.data.includes('invalid ip address')) {
+            // Try to extract the IP from the response if it's there
+            const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i);
+            const detectedIp = ipMatch ? ipMatch[1] : publicIp;
+            errorMsg = `OpenSRS API Access Denied: Your server IP (${detectedIp}) is not whitelisted in your OpenSRS Reseller Control Panel. Please go to your OpenSRS dashboard and whitelist this IP.`;
+          }
+          throw new Error(errorMsg);
+        }
+      } else if (registrar === 'namesilo') {
+        if (!namesiloApiKey) return res.status(400).json({ error: 'NameSilo API Key missing' });
+        const useSandbox = process.env.NAMESILO_SANDBOX === 'true';
+        const baseUrl = useSandbox ? 'https://www.namesilo.com/api/test' : 'https://www.namesilo.com/api';
+        
+        // Add A record
+        const responseA = await axios.get(`${baseUrl}/dnsAddRecord?version=1&type=xml&key=${namesiloApiKey}&domain=${domain}&rrtype=A&rrhost=@&rrvalue=34.170.109.5&rrttl=3600`);
+        if (responseA.data && responseA.data.includes('<code>300</code>') && responseA.data.includes('Access denied')) {
+          throw new Error('NameSilo API Access Denied: Your server IP is not whitelisted in your NameSilo API settings. Please go to your NameSilo account and whitelist the IP displayed in your Registrar Settings.');
+        }
+        
+        // Add CNAME record
+        const responseCNAME = await axios.get(`${baseUrl}/dnsAddRecord?version=1&type=xml&key=${namesiloApiKey}&domain=${domain}&rrtype=CNAME&rrhost=www&rrvalue=rizzosai--gen-lang-client-0406469660.us-east4.hosted.app&rrttl=3600`);
+        if (responseCNAME.data && responseCNAME.data.includes('<code>300</code>') && responseCNAME.data.includes('Access denied')) {
+          throw new Error('NameSilo API Access Denied: Your server IP is not whitelisted in your NameSilo API settings. Please go to your NameSilo account and whitelist the IP displayed in your Registrar Settings.');
         }
       }
       

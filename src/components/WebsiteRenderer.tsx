@@ -116,18 +116,95 @@ export default function WebsiteRenderer({
   let data: WebsiteData = {};
   try {
     let cleanJson = contentJson.trim();
-    if (cleanJson.startsWith('```json')) {
-      cleanJson = cleanJson.replace(/^```json/, '').replace(/```$/, '').trim();
-    } else if (cleanJson.startsWith('```')) {
-      cleanJson = cleanJson.replace(/^```/, '').replace(/```$/, '').trim();
+    
+    const tryParse = (json: string) => {
+      try {
+        const parsed = JSON.parse(json);
+        return parsed.website || parsed.data || parsed.content || parsed;
+      } catch (e) {
+        // Try to fix common issues like unescaped newlines in strings
+        // This regex looks for newlines that are NOT preceded by a backslash
+        const fixedJson = json.replace(/(?<!\\)\n/g, '\\n').replace(/(?<!\\)\r/g, '\\r');
+        try {
+          const parsed = JSON.parse(fixedJson);
+          return parsed.website || parsed.data || parsed.content || parsed;
+        } catch (e2) {
+          // If it's still failing, it might be truncated
+          // Try to close open structures (very basic repair)
+          let repaired = json;
+          
+          // If truncated mid-string
+          if ((repaired.match(/"/g) || []).length % 2 !== 0) {
+            repaired += '"';
+          }
+          
+          const openBraces = (repaired.match(/\{/g) || []).length;
+          const closeBraces = (repaired.match(/\}/g) || []).length;
+          const openBrackets = (repaired.match(/\[/g) || []).length;
+          const closeBrackets = (repaired.match(/\]/g) || []).length;
+          
+          for (let i = 0; i < openBrackets - closeBrackets; i++) repaired += ']';
+          for (let i = 0; i < openBraces - closeBraces; i++) repaired += '}';
+          
+          try {
+            const parsed = JSON.parse(repaired);
+            return parsed.website || parsed.data || parsed.content || parsed;
+          } catch (e3) {
+            throw e; // Throw original error if repair fails
+          }
+        }
+      }
+    };
+
+    try {
+      data = tryParse(cleanJson);
+    } catch (parseErr) {
+      // Fallback to cleaning if direct parse fails
+      // Remove markdown code blocks if present
+      cleanJson = cleanJson.replace(/^```json\s*/, '').replace(/```$/, '').trim();
+      
+      // Sometimes the model might still include markdown even with responseMimeType
+      if (cleanJson.includes('```json')) {
+        const match = cleanJson.match(/```json\s*([\s\S]*?)\s*```/);
+        if (match) cleanJson = match[1].trim();
+      } else if (cleanJson.includes('```')) {
+        const match = cleanJson.match(/```\s*([\s\S]*?)\s*```/);
+        if (match) cleanJson = match[1].trim();
+      }
+
+      data = tryParse(cleanJson);
     }
-    const parsed = JSON.parse(cleanJson);
-    data = parsed.website || parsed.data || parsed.content || parsed;
   } catch (e) {
     console.error("Failed to parse website JSON", e);
+    console.log("Raw content:", contentJson);
+    
+    const copyDebugInfo = () => {
+      navigator.clipboard.writeText(contentJson);
+      alert("Debug info copied to clipboard! Please share this with support.");
+    };
+
     return (
-      <div className="p-8 text-center text-red-500">
-        Error loading website preview. Invalid content format.
+      <div className="p-8 text-center space-y-4">
+        <div className="text-red-500 font-bold">
+          Error loading website preview. Invalid content format.
+        </div>
+        <p className="text-zinc-500 text-sm max-w-md mx-auto">
+          The AI generated content that couldn't be parsed. This usually happens if the content is too long or the format is unexpected.
+        </p>
+        <div className="flex items-center justify-center gap-4">
+          <button 
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-bold"
+          >
+            Try Refreshing
+          </button>
+          <button 
+            onClick={copyDebugInfo}
+            className="px-4 py-2 bg-zinc-100 text-zinc-600 rounded-lg text-sm font-bold hover:bg-zinc-200 transition-colors"
+          >
+            Copy Debug Info
+          </button>
+        </div>
       </div>
     );
   }

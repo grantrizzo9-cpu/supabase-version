@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Rizzos AI Strategic Partner",
+  "version": "1.0.0",
+  "description": "The official Rizzos AI extension for quick access to your affiliate marketing tools.",
+  "action": {
+    "default_icon": "icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "permissions": ["tabs"]
+}
