@@ -19,7 +19,7 @@ export async function generateFollowUpEmails(websiteContent: string, niche: stri
   `;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
+    model: "gemini-3.1-flash-preview",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
