@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
 // Git sync nudge
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { ADMIN_EMAIL } from './constants';
 import { auth, db } from './firebase';
 import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
 import ScrollToTop from './components/ScrollToTop';
@@ -17,6 +19,7 @@ import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import Disclaimer from './pages/Disclaimer';
 import Affiliates from './pages/Affiliates';
+import Contact from './pages/Contact';
 import Auth from './pages/Auth';
 import WebsitePreviewPage from './pages/WebsitePreviewPage';
 import PublicWebsite from './pages/PublicWebsite';
@@ -88,7 +91,7 @@ export default function App() {
           if (user?.uid !== currentUser?.uid) {
             console.log('App.tsx: User changed, updating state');
             setUser(currentUser);
-            const adminStatus = currentUser.email === 'rentapog@gmail.com';
+            const adminStatus = currentUser.email === ADMIN_EMAIL;
             console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
             setIsAdmin(adminStatus);
           }
@@ -134,63 +137,66 @@ export default function App() {
   }
 
   return (
-    <Router>
-      <CustomDomainRouter>
-        <GlobalTracker />
-        <ScrollToTop />
-        <ChatBot />
-        <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<Home />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/blog" element={<Blog />} />
-              <Route path="/blog/:id" element={<BlogPostDetail />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/disclaimer" element={<Disclaimer />} />
-              <Route path="/affiliates" element={<Affiliates />} />
-              <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
-              <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
-              <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
-              <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />
-              <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
+    <HelmetProvider>
+      <Router>
+        <CustomDomainRouter>
+          <GlobalTracker />
+          <ScrollToTop />
+          <ChatBot />
+          <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<Home />} />
+                <Route path="/pricing" element={<Pricing />} />
+                <Route path="/blog" element={<Blog />} />
+                <Route path="/blog/:id" element={<BlogPostDetail />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/disclaimer" element={<Disclaimer />} />
+                <Route path="/affiliates" element={<Affiliates />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
+                <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
+                <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
+                <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />
+                <Route path="/signup/:userId/:siteId" element={<WebsiteSignup />} />
 
-              {/* Protected Dashboard Routes */}
-              <Route
-                path="/dashboard"
-                element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
-              >
-                <Route index element={<MainDashboard />} />
-                <Route 
-                  path="ai-studio/*" 
-                  element={
-                    user ? (
-                      <AIStudio />
-                    ) : (
-                      <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
-                        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
-                      </div>
-                    )
-                  } 
-                />
-                <Route path="my-websites" element={<MyWebsites />} />
-                <Route path="domains" element={<DomainManagement user={user} />} />
-                <Route path="guides" element={<MarketingGuides />} />
-                <Route path="referrals" element={<Referrals />} />
-                <Route path="ai-models" element={<AIModels />} />
-                <Route path="leads" element={<Leads />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
-                <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
-                <Route path="getting-started" element={<GettingStarted />} />
-                {/* Admin Routes */}
-                <Route path="admin871" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
-              </Route>
+                {/* Protected Dashboard Routes */}
+                <Route
+                  path="/dashboard"
+                  element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
+                >
+                  <Route index element={<MainDashboard />} />
+                  <Route 
+                    path="ai-studio/*" 
+                    element={
+                      user ? (
+                        <AIStudio />
+                      ) : (
+                        <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
+                          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+                        </div>
+                      )
+                    } 
+                  />
+                  <Route path="my-websites" element={<MyWebsites />} />
+                  <Route path="domains" element={<DomainManagement user={user} />} />
+                  <Route path="guides" element={<MarketingGuides />} />
+                  <Route path="referrals" element={<Referrals />} />
+                  <Route path="ai-models" element={<AIModels />} />
+                  <Route path="leads" element={<Leads />} />
+                  <Route path="settings" element={<Settings />} />
+                  <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
+                  <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
+                  <Route path="getting-started" element={<GettingStarted />} />
+                  {/* Admin Routes */}
+                  <Route path="admin871" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
+                </Route>
 
-              <Route path="/:username" element={<UsernameWebsite />} />
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
-      </CustomDomainRouter>
-    </Router>
+                <Route path="/:username" element={<UsernameWebsite />} />
+                <Route path="*" element={<Navigate to="/" />} />
+              </Routes>
+        </CustomDomainRouter>
+      </Router>
+    </HelmetProvider>
   );
 }

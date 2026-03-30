@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, User, ArrowRight, Tag, ArrowLeft } from 'lucide-react';
 import Footer from '../components/Footer';
+import SEO from '../components/SEO';
 import { blogPosts } from '../data/blogPosts';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
@@ -25,6 +26,11 @@ export default function Blog() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
+      <SEO 
+        title="Blog - Affiliate Marketing Insights & Strategies"
+        description="Stay updated with the latest affiliate marketing strategies, AI content tips, and platform updates from the Rizzosai team. Build your digital empire with our expert insights."
+        keywords="affiliate marketing blog, AI marketing tips, SEO strategies, Rizzosai updates, digital marketing guides"
+      />
       <div className="max-w-7xl mx-auto">
         <div className="mb-12">
           <Link to={getLink('/')} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
+import { ADMIN_EMAIL } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -37,7 +38,7 @@ export default function Referrals() {
         setUserData({ ...data, ...affData });
         
         const userEmail = auth.currentUser.email?.toLowerCase();
-        const adminEmail = 'rentapog@gmail.com'.toLowerCase();
+        const adminEmail = ADMIN_EMAIL.toLowerCase();
         const isSystemAdmin = userEmail === adminEmail;
         
         setIsAdmin(isSystemAdmin);

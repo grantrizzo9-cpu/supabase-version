@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
+import { ADMIN_EMAIL } from '../../constants';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download } from 'lucide-react';
 import { format } from 'date-fns';
@@ -148,7 +149,7 @@ export default function AdminDashboard() {
     }
   };
 
-  // Admin status is now strictly email-based (rentapog@gmail.com)
+  // Admin status is now strictly email-based (ADMIN_EMAIL)
   // No more manual admin toggling
 
   const filteredUsers = users.filter(u => 
@@ -332,7 +333,7 @@ export default function AdminDashboard() {
                     </td>
                     <td className="py-5 px-6 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {user.email === 'rentapog@gmail.com' && (
+                        {user.email === ADMIN_EMAIL && (
                           <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600" title="System Administrator">
                             <Star className="w-4 h-4" fill="currentColor" />
                           </div>
@@ -397,11 +398,11 @@ export default function AdminDashboard() {
       ) : activeTab === 'commissions' ? (
         <div className="space-y-6">
           {/* Admin Platform Earnings Card */}
-          {affiliates.find(a => users.find(u => u.id === a.id)?.email === 'rentapog@gmail.com') && (
+          {affiliates.find(a => users.find(u => u.id === a.id)?.email === ADMIN_EMAIL) && (
             <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg">
               <div className="text-blue-100 text-sm mb-2">Admin Platform Earnings (30% Cut)</div>
               <div className="text-4xl font-bold">
-                ${(affiliates.find(a => users.find(u => u.id === a.id)?.email === 'rentapog@gmail.com')?.totalEarningsAud || 0).toFixed(2)}
+                ${(affiliates.find(a => users.find(u => u.id === a.id)?.email === ADMIN_EMAIL)?.totalEarningsAud || 0).toFixed(2)}
               </div>
               <div className="text-sm text-blue-200 mt-2">Total earnings from platform commissions.</div>
             </div>

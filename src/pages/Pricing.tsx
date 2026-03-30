@@ -10,6 +10,7 @@ import { twMerge } from 'tailwind-merge';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import PayPalPayment from '../components/PayPalPayment';
+import SEO from '../components/SEO';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -144,6 +145,11 @@ export default function Pricing() {
 
   return (
     <>
+      <SEO 
+        title="Pricing Plans - Affordable AI Infrastructure"
+        description="Choose the perfect plan for your affiliate business. From prepaid credits to Diamond subscriptions, Rizzosai offers scalable infrastructure and AI tools for every budget."
+        keywords="Rizzosai pricing, affiliate marketing tools cost, AI content generator pricing, Diamond plan, prepaid AI credits"
+      />
       {paypalClientId ? (
         <PayPalScriptProvider options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
           <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
@@ -158,7 +164,11 @@ export default function Pricing() {
               <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
                 Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
               </p>
-              <div className="mt-8 flex items-center justify-center gap-4">
+              <div className="mt-8 flex flex-col items-center justify-center gap-4">
+                <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
+                  <Shield size={16} />
+                  <span className="text-xs font-bold uppercase tracking-widest">14-Day Money Back Guarantee</span>
+                </div>
                 <span className="text-sm font-bold text-zinc-900">Prepaid Credits & Diamond Plans</span>
               </div>
             </div>

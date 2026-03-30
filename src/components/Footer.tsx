@@ -34,6 +34,7 @@ export default function Footer() {
           <h4 className="font-bold mb-6">Company</h4>
           <ul className="space-y-4 text-sm text-zinc-500">
             <li><Link to={affiliatesLink} className="hover:text-red-600 transition-colors">Affiliate Program</Link></li>
+            <li><Link to="/contact" className="hover:text-red-600 transition-colors">Contact Us</Link></li>
           </ul>
         </div>
         <div>

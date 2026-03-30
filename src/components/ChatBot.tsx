@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { auth } from '../firebase';
+import { ADMIN_EMAIL } from '../constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -54,7 +55,7 @@ export default function ChatBot() {
       console.log('DEBUG: auth.currentUser:', auth.currentUser);
       console.log('DEBUG: auth.currentUser?.email:', auth.currentUser?.email);
       
-      if (auth.currentUser?.email === 'rentapog@gmail.com') {
+      if (auth.currentUser?.email === ADMIN_EMAIL) {
         setIsAdminMode(true);
         setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
       } else {
@@ -107,7 +108,6 @@ export default function ChatBot() {
       } else {
         // Normal Chat (or conversational admin request)
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-      try {
         const response = await ai.models.generateContent({
           model: "gemini-3.1-pro-preview",
           contents: userMessage,
@@ -124,13 +124,6 @@ export default function ChatBot() {
         } else {
           throw new Error('No response from AI');
         }
-      } catch (error: any) {
-        if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
-          setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).' }]);
-        } else {
-          throw error;
-        }
-      }
       }
     } catch (error) {
       console.error('Chat Error:', error);

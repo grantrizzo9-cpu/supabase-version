@@ -12,6 +12,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import Footer from '../components/Footer';
+import SEO from '../components/SEO';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Affiliates() {
@@ -22,6 +23,11 @@ export default function Affiliates() {
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
+      <SEO 
+        title="Affiliate Program - Earn 70% Recurring Commission"
+        description="Join the Rizzosai Affiliate Program and earn industry-leading 70% recurring commissions. Promote high-performance hosting and AI tools to your audience."
+        keywords="affiliate program, recurring commission, earn money online, Rizzosai affiliate, high-paying affiliate program"
+      />
       {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
@@ -189,6 +195,18 @@ export default function Affiliates() {
               Become an Affiliate Today <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* Disclaimer Section */}
+      <section className="py-12 px-6 border-t border-zinc-100 bg-zinc-50/50">
+        <div className="max-w-7xl mx-auto text-center text-zinc-400 text-xs md:text-sm leading-relaxed">
+          <p className="mb-4">
+            <span className="font-bold text-zinc-500 uppercase tracking-wider">Affiliate Earnings Disclaimer:</span> Affiliate commissions are not guaranteed and depend entirely on your individual marketing efforts, audience engagement, and conversion rates. Rizzosai provides the infrastructure and tools; your results will vary.
+          </p>
+          <p>
+            Rizzosai is a professional SaaS (Software as a Service) platform. We strictly prohibit spam, deceptive marketing, or any practices that violate our Terms of Service. All affiliate activities must comply with local laws and regulations.
+          </p>
         </div>
       </section>
 

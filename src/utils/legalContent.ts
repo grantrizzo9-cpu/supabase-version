@@ -1,3 +1,5 @@
+import { SUPPORT_EMAIL } from '../constants';
+
 export const generateLegalContent = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact', companyName: string, primaryLink: string, niche?: string) => {
   const businessType = niche ? niche.toLowerCase() : 'our products and services';
   
@@ -35,7 +37,7 @@ If you are a European resident, you have the right to access personal informatio
 We may update this privacy policy from time to time in order to reflect, for example, changes to our practices or for other operational, legal or regulatory reasons.
 
 ## Contact Us
-For more information about our privacy practices, if you have questions, or if you would like to make a complaint, please contact us by e-mail at contact@${companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.
+For more information about our privacy practices, if you have questions, or if you would like to make a complaint, please contact us by e-mail at ${SUPPORT_EMAIL}.
       `;
     case 'terms':
       return `
@@ -45,6 +47,12 @@ Please read these Terms and Conditions ("Terms", "Terms and Conditions") careful
 
 ## Accounts
 When you create an account with us, you must provide information that is accurate, complete, and current at all times. Failure to do so constitutes a breach of the Terms, which may result in immediate termination of your account on our Service.
+
+## Refund Policy
+We offer a 14-day money-back guarantee for all new subscriptions. If you are not satisfied with our Service, you may request a full refund within 14 days of your initial purchase. After 14 days, all sales are final and no refunds will be issued. To request a refund, please contact us at ${SUPPORT_EMAIL}.
+
+## Subscription & Cancellation
+Our Service is billed on a subscription basis. You will be billed in advance on a recurring and periodic basis (monthly or annually). You may cancel your subscription at any time through your account settings or by contacting our support team. Upon cancellation, you will continue to have access to the Service until the end of your current billing period.
 
 ## Intellectual Property
 The Service and its original content, features, and functionality are and will remain the exclusive property of ${companyName} and its licensors. The Service is protected by copyright, trademark, and other laws of both the United States and foreign countries. Our trademarks and trade dress may not be used in connection with any product or service without the prior written consent of ${companyName}.
@@ -67,11 +75,14 @@ We reserve the right, at our sole discretion, to modify or replace these Terms a
 
 The information contained on this website and the resources available for download through this website are for educational and informational purposes only, specifically related to ${businessType}.
 
+## No Guaranteed Income
+**Rizzosai makes no guarantees regarding the amount of income you will earn using our platform.** The success of any affiliate marketing business depends on many factors, including but not limited to your individual effort, skill, market conditions, and the quality of the products you promote. Any examples of income or success mentioned on this website are for illustrative purposes only and do not represent a guarantee of future results.
+
+## Individual Results May Vary
+Every business venture involves risk. You acknowledge that your ultimate success or failure will be the result of your own efforts, your particular situation, and innumerable other circumstances beyond the control and/or knowledge of Rizzosai.
+
 ## Not Professional Advice
 The information contained on this Website and the resources available for download through this website is not intended as, and shall not be understood or construed as, professional advice. While the employees and/or owners of the Company are professionals and the information provided on this Website relates to issues within the Company’s area of professionalism, the information contained on this Website is not a substitute for advice from a professional who is aware of the facts and circumstances of your individual situation.
-
-## No Guarantees
-You agree that the Company has not made any guarantees about the results of taking any action, whether recommended on this Website or not. The Company provides educational and informational resources that are intended to help users of this website succeed. You nevertheless recognize that your ultimate success or failure will be the result of your own efforts, your particular situation, and innumerable other circumstances beyond the control and/or knowledge of the Company.
 
 ## Affiliate Links
 This website may contain affiliate links to products or services related to ${businessType}. We may receive a commission for purchases made through these links. However, this does not impact our reviews and comparisons. We try our best to keep things fair and balanced, in order to help you make the best choice for you.
@@ -87,7 +98,7 @@ We would love to hear from you! Whether you have a question about our ${business
 ## Get in Touch
 You can reach out to us using the following methods:
 
-* **Email:** contact@${companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com
+* **Email:** ${SUPPORT_EMAIL}
 * **Website:** ${companyName}
 
 ## Business Hours

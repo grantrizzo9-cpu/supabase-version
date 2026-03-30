@@ -10,6 +10,7 @@ import {
   signOut
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
+import { ADMIN_EMAIL } from '../constants';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut } from 'lucide-react';
@@ -145,7 +146,7 @@ export default function Auth() {
           isPaid: false,
           referrer: referrer,
           createdAt: serverTimestamp(),
-          isAdmin: user.email === 'rentapog@gmail.com'
+          isAdmin: user.email === ADMIN_EMAIL
         });
 
         // Reserve username
@@ -250,7 +251,7 @@ export default function Auth() {
           isPaid: false,
           referrer: referrer,
           createdAt: serverTimestamp(),
-          isAdmin: user.email === 'rentapog@gmail.com'
+          isAdmin: user.email === ADMIN_EMAIL
         });
 
         await setDoc(doc(db, 'usernames', generatedUsername.toLowerCase()), {

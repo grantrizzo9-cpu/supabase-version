@@ -223,6 +223,57 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Contact Form API
+  app.post('/api/contact', async (req, res) => {
+    const { name, email, subject, message } = req.body;
+    
+    if (!name || !email || !message) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    try {
+      // 1. Send email to Admin
+      await sendEmail(
+        process.env.ADMIN_EMAIL || 'rentapog@gmail.com',
+        `New Contact Form Submission: ${subject}`,
+        `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #dc2626; border-bottom: 2px solid #dc2626; padding-bottom: 10px;">New Inquiry from Rizzosai</h2>
+            <p><strong>From:</strong> ${name} (${email})</p>
+            <p><strong>Subject:</strong> ${subject}</p>
+            <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin-top: 20px;">
+              <p style="white-space: pre-wrap;">${message}</p>
+            </div>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 30px; border-top: 1px solid #eee; padding-top: 10px;">
+              This message was sent from the Rizzosai Contact Form.
+            </p>
+          </div>
+        `
+      );
+
+      // 2. Send confirmation to User
+      await sendEmail(
+        email,
+        'We received your inquiry - Rizzosai Support',
+        `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #dc2626;">Hi ${name},</h2>
+            <p>Thanks for reaching out to Rizzosai! We've received your message regarding <strong>"${subject}"</strong>.</p>
+            <p>Our team is currently reviewing your inquiry and will get back to you as soon as possible (usually within 2-4 hours).</p>
+            <p>In the meantime, feel free to check out our <a href="${process.env.APP_URL}/blog" style="color: #dc2626; text-decoration: none; font-weight: bold;">Marketing Guides</a> for tips on scaling your business.</p>
+            <br />
+            <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
+          </div>
+        `
+      );
+
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error('Contact API error:', error);
+      res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
   // IP Whitelist Middleware for Admin Panel
   app.use('/admin871', async (req, res, next) => {
     const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',').map(ip => {
@@ -280,7 +331,7 @@ async function startServer() {
       // Send email alert
       try {
         await sendEmail(
-          process.env.EMAIL_FROM || 'rentapog@gmail.com',
+          process.env.ADMIN_EMAIL || 'rentapog@gmail.com',
           'SECURITY ALERT: Unauthorized Admin Access Attempt',
           `<p>An unauthorized access attempt was blocked for your Admin Panel.</p>
            <p><strong>IP Address:</strong> ${clientIp}</p>
@@ -557,7 +608,7 @@ async function startServer() {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      if (!userData || (!userData.isAdmin && userData.email !== 'rentapog@gmail.com')) {
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
@@ -579,7 +630,7 @@ async function startServer() {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      if (!userData || (!userData.isAdmin && userData.email !== 'rentapog@gmail.com')) {
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
@@ -919,7 +970,7 @@ async function startServer() {
       const plan = (userData.plan || 'Free') as PlanType;
       const quota = PLAN_QUOTAS[plan] || PLAN_QUOTAS.Free;
       const maxSites = quota.websites;
-      const isAdmin = userData.email === 'rentapog@gmail.com';
+      const isAdmin = userData.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
 
       // Count current sites
       const currentSitesSnapshot = await db.collection('domain_mappings')
@@ -1001,7 +1052,7 @@ async function startServer() {
     const { command, args } = req.body;
     const userEmail = req.body.userEmail;
 
-    if (userEmail !== 'rentapog@gmail.com') {
+    if (userEmail !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com')) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
