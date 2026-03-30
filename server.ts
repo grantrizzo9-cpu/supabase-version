@@ -1142,6 +1142,12 @@ async function startServer() {
     try {
       const response = await fetch(url.toString());
       const data = await response.text();
+      
+      // Check if the response is an error message from Namecheap
+      if (data.includes('Rate exceeded') || data.includes('Error')) {
+        return res.status(500).json({ error: `Namecheap API Error: ${data}` });
+      }
+      
       res.send(data);
     } catch (err) {
       console.error('Namecheap Proxy Error:', err);
@@ -1329,6 +1335,7 @@ async function startServer() {
         
         console.log(`Calling OpenSRS API: ${host}`);
         console.log(`OpenSRS Username: ${adminSettings.opensrs_username}`);
+        console.log(`OpenSRS Domain: ${domain}`);
         
         const response = await axios.post(host, xml, {
           headers: {
@@ -1339,12 +1346,26 @@ async function startServer() {
         });
         // Log the full response data as a string to ensure we see all XML tags
         console.log('OpenSRS Full Response:', typeof response.data === 'string' ? response.data : JSON.stringify(response.data));
+        
+        if (response.data.includes('<item key="is_success">0</item>')) {
+          throw new Error('OpenSRS API returned failure: ' + response.data);
+        }
       }
       
       res.json({ success: true, message: `DNS configuration initiated for ${domain}` });
     } catch (err: any) {
       console.error('Error configuring DNS:', err);
-      const errorMessage = err.response?.data ? JSON.stringify(err.response.data) : err.message;
+      
+      // If axios returned a response, try to extract the error, otherwise use the message
+      let errorMessage = err.message;
+      if (err.response) {
+        if (typeof err.response.data === 'string' && err.response.data.includes('<')) {
+          errorMessage = 'Registrar API returned an HTML error page. Please check your credentials and try again later.';
+        } else {
+          errorMessage = JSON.stringify(err.response.data || err.message);
+        }
+      }
+      
       res.status(500).json({ 
         error: `Failed to configure DNS: ${errorMessage}`,
         dbInitialized: !!db
