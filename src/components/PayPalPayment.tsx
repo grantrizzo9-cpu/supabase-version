@@ -4,11 +4,13 @@ import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 interface PayPalPaymentProps {
   planId: string;
   amount: string;
+  userUid: string;
+  credits: number;
   onSuccess: (details: any) => void;
   onError: (error: any) => void;
 }
 
-export default function PayPalPayment({ planId, amount, onSuccess, onError }: PayPalPaymentProps) {
+export default function PayPalPayment({ planId, amount, userUid, credits, onSuccess, onError }: PayPalPaymentProps) {
   console.log('PayPalPayment mounted for plan:', planId);
   const [{ isPending }] = usePayPalScriptReducer();
 
@@ -22,7 +24,7 @@ export default function PayPalPayment({ planId, amount, onSuccess, onError }: Pa
       <PayPalButtons
         style={{ layout: "vertical", shape: "rect", label: "pay" }}
         createOrder={async () => {
-          console.log('Creating PayPal order for plan:', planId, 'amount:', amount);
+          console.log('Creating PayPal order for plan:', planId, 'amount:', amount, 'credits:', credits);
           try {
             const response = await fetch('/api/paypal/create-order', {
               method: 'POST',
@@ -32,6 +34,7 @@ export default function PayPalPayment({ planId, amount, onSuccess, onError }: Pa
               body: JSON.stringify({
                 planId,
                 amount,
+                credits,
               }),
             });
             const order = await response.json();
@@ -57,6 +60,8 @@ export default function PayPalPayment({ planId, amount, onSuccess, onError }: Pa
               },
               body: JSON.stringify({
                 orderId: data.orderID,
+                userUid,
+                credits,
               }),
             });
             const details = await response.json();

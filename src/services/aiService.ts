@@ -23,7 +23,8 @@ export const generateText = async (
   responseSchema?: any,
   history: any[] = [],
   apiKey?: string,
-  creditCost: number = 1
+  creditCost: number = 1,
+  tools?: any[] // Added tools parameter
 ) => {
   if (!auth.currentUser) throw new Error('User not authenticated');
   const userId = auth.currentUser.uid;
@@ -68,7 +69,8 @@ export const generateText = async (
       config: {
         systemInstruction: finalSystemInstruction,
         responseMimeType: responseMimeType as any,
-        responseSchema: responseSchema
+        responseSchema: responseSchema,
+        tools: tools // Pass tools here
       }
     });
     return response.text;
@@ -81,7 +83,7 @@ export const generateText = async (
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history })
+      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history, tools }) // Pass tools here
     });
     
     if (!response.ok) {

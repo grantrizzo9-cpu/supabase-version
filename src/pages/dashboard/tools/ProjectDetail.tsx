@@ -18,12 +18,12 @@ export default function ProjectDetail() {
       if (!id || !auth.currentUser) return;
       
       try {
-        const projectDoc = await getDoc(doc(db, 'contentProjects', id));
+        const projectDoc = await getDoc(doc(db, 'users', auth.currentUser.uid, 'contentProjects', id));
         if (projectDoc.exists() && projectDoc.data().uid === auth.currentUser.uid) {
           setProject({ id: projectDoc.id, ...projectDoc.data() });
           
           const contentsQuery = query(
-            collection(db, 'contentProjects', id, 'generatedContents'),
+            collection(db, 'users', auth.currentUser.uid, 'contentProjects', id, 'generatedContents'),
             orderBy('createdAt', 'desc')
           );
           const contentsSnapshot = await getDocs(contentsQuery);

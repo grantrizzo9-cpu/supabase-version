@@ -50,7 +50,7 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
           if (item.locked) {
             return (
               <div
-                key={item.path}
+                key={item.path + item.name}
                 className="flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-lg text-zinc-600 cursor-not-allowed group relative"
               >
                 <div className="flex items-center">
@@ -63,7 +63,7 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
 
           return (
             <Link
-              key={item.path}
+              key={item.path + item.name}
               to={item.path}
               className={cn(
                 "flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-all",

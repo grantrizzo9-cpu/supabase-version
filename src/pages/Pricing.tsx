@@ -58,143 +58,86 @@ export default function Pricing() {
     return () => unsubscribe();
   }, []);
 
-  const planHierarchy: Record<string, number> = {
-    'Free': 0,
-    'Starter': 1,
-    'Pro': 2,
-    'Diamond': 3
-  };
-
   const plans = [
     {
-      name: 'Free',
-      monthlyPrice: 0,
-      weeklyPrice: 0,
-      desc: 'Become an affiliate for free and start earning commissions.',
-      features: [
-        '70% Affiliate Commission',
-        'Referral Dashboard',
-        'Marketing Guides',
-        'No Tool Access',
-        'Standard Support'
-      ],
+      name: '90 Credits',
+      price: 9.95,
+      credits: 90,
+      desc: 'Perfect for quick AI tasks and small projects.',
+      features: ['90 AI Credits', 'One-time purchase', 'No expiration'],
       color: 'zinc',
-      cta: 'Current Plan',
-      isFree: true
+      cta: 'Buy 90 Credits',
+      type: 'prepaid'
     },
     {
-      name: 'Starter',
-      monthlyPrice: 49,
-      weeklyPrice: 12.25,
-      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_STARTER_MONTHLY || 'PLACEHOLDER_MONTHLY_STARTER',
-      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_STARTER_WEEKLY || 'PLACEHOLDER_WEEKLY_STARTER',
-      desc: 'Essential tools for launching your affiliate marketing business.',
-      features: [
-        'Website Builder',
-        'AI Blog Generator',
-        'AWeber Email Creator',
-        'Keyword Research',
-        'Ad Studio',
-        '70% Affiliate Commission',
-        'Email Support'
-      ],
-      color: 'zinc',
-      cta: 'Get Started'
-    },
-    {
-      name: 'Pro',
-      monthlyPrice: 99,
-      weeklyPrice: 24.75,
-      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_PRO_MONTHLY || 'PLACEHOLDER_MONTHLY_PRO',
-      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_PRO_WEEKLY || 'PLACEHOLDER_WEEKLY_PRO',
-      desc: 'Unlock the full power of AI video creation to dominate your niche.',
-      features: [
-        'Everything in Website Builder',
-        'AI Video Generator',
-        'Video Studio',
-        'Advanced Keyword Analysis',
-        '70% Affiliate Commission',
-        'Priority Support'
-      ],
+      name: '300 Credits',
+      price: 29.95,
+      credits: 300,
+      desc: 'Great value for regular AI content creation.',
+      features: ['300 AI Credits', 'One-time purchase', 'No expiration'],
       color: 'emerald',
-      cta: 'Go Pro',
-      popular: true
+      cta: 'Buy 300 Credits',
+      type: 'prepaid'
     },
     {
-      name: 'Diamond',
-      monthlyPrice: 199,
-      weeklyPrice: 49.75,
-      monthlyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_DIAMOND_MONTHLY || 'PLACEHOLDER_MONTHLY_DIAMOND',
-      weeklyPaypalPlanId: import.meta.env.VITE_PAYPAL_PLAN_DIAMOND_WEEKLY || 'PLACEHOLDER_WEEKLY_DIAMOND',
+      name: 'Diamond Monthly',
+      price: 99,
+      credits: 1500,
       desc: 'The ultimate infrastructure for serious affiliate entrepreneurs.',
-      features: [
-        'Everything in Pro',
-        'Done-For-You Lead Funnel Setup',
-        'Personalized Niche Analysis',
-        '1-on-1 AI Strategy Session',
-        'Unlimited* Hosted Websites',
-        '75% Commission (10+ Ref)',
-        'VIP Priority Support'
-      ],
+      features: ['1500 AI Credits', 'Monthly billing', 'Full AI Studio Access'],
       color: 'blue',
-      cta: 'Get Diamond'
+      cta: 'Get Diamond',
+      type: 'subscription'
+    },
+    {
+      name: 'Diamond Weekly',
+      price: 27.95,
+      credits: 375,
+      desc: 'The ultimate infrastructure, paid weekly.',
+      features: ['375 AI Credits / week', 'Weekly billing', 'Full AI Studio Access'],
+      color: 'blue',
+      cta: 'Get Diamond Weekly',
+      type: 'subscription'
     }
   ];
 
-  const filteredPlans = plans.filter(plan => {
-    if (!userPlan) return true; // Show all if no plan
-    const planIndex = planHierarchy[plan.name] ?? -1;
-    const userPlanIndex = planHierarchy[userPlan] ?? -1;
-    return planIndex >= userPlanIndex;
-  });
+  const filteredPlans = plans;
 
-  const handleUpgrade = async (planName: string, cycle: 'monthly' | 'weekly') => {
-    console.log('handleUpgrade called for plan:', planName, 'cycle:', cycle);
+  const handlePurchase = async (plan: any) => {
+    console.log('handlePurchase called for plan:', plan);
     if (!user) {
-      console.log('User not logged in, navigating to auth');
       navigate(authLink);
       return;
     }
 
-    setLoadingPlan(planName);
+    setLoadingPlan(plan.name);
     try {
-      console.log('Fetching user doc to get referrer...');
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const userData = userDoc.data();
-      const referrer = userData?.referrer;
-      console.log('User data fetched, referrer:', referrer);
-
-      console.log('Calling /api/upgrade...');
-      const response = await fetch('/api/upgrade', {
+      const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          planName,
-          cycle,
-          userUid: user.uid,
-          referrer
+          planName: plan.name,
+          amount: plan.price.toString(),
+          credits: plan.credits,
+          type: plan.type
         }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to upgrade');
+        throw new Error('Failed to create order');
       }
-      console.log('Upgrade successful.');
-
-      setSuccessPlan(planName);
-      setTimeout(() => {
-        console.log('Navigating to dashboard...');
-        setSuccessPlan(null);
-        navigate('/dashboard');
-      }, 2000);
+      
+      const order = await response.json();
+      
+      // After order creation, we need to capture it.
+      // The current PayPalPayment component seems to handle the capture internally.
+      // I need to see how PayPalPayment is implemented.
     } catch (error: any) {
-      console.error('Error upgrading plan:', error);
-      alert(`Failed to upgrade: ${error.message}`);
+      console.error('Error purchasing:', error);
+      alert(`Failed to purchase: ${error.message}`);
     } finally {
-      console.log('Finally block - setting loadingPlan to null');
       setLoadingPlan(null);
     }
   };
@@ -216,45 +159,31 @@ export default function Pricing() {
                 Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
               </p>
               <div className="mt-8 flex items-center justify-center gap-4">
-                <span className={cn("text-sm font-bold", billingCycle === 'monthly' ? "text-zinc-900" : "text-zinc-400")}>Pay Monthly</span>
-                <button 
-                  onClick={() => setBillingCycle(billingCycle === 'monthly' ? 'weekly' : 'monthly')}
-                  className="relative w-14 h-8 bg-zinc-200 rounded-full transition-colors hover:bg-zinc-300"
-                >
-                  <div className={cn("absolute top-1 w-6 h-6 bg-white rounded-full transition-all", billingCycle === 'monthly' ? "left-1" : "left-7")} />
-                </button>
-                <span className={cn("text-sm font-bold", billingCycle === 'weekly' ? "text-zinc-900" : "text-zinc-400")}>Pay Weekly (4 installments)</span>
+                <span className="text-sm font-bold text-zinc-900">Prepaid Credits & Diamond Plans</span>
               </div>
             </div>
 
-            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
               {filteredPlans.map((plan) => {
-                const price = billingCycle === 'monthly' ? plan.monthlyPrice : plan.weeklyPrice;
-                const paypalPlanId = billingCycle === 'monthly' ? plan.monthlyPaypalPlanId : plan.weeklyPaypalPlanId;
                 return (
                   <div 
                     key={plan.name}
                     className={cn(
                       "relative p-10 rounded-3xl bg-zinc-50 border transition-all hover:translate-y-[-8px]",
-                      plan.popular ? "border-red-500 shadow-[0_0_40px_rgba(239,68,68,0.1)]" : "border-zinc-100"
+                      "border-zinc-100"
                     )}
                   >
-                    {plan.popular && (
-                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-red-600 text-white text-xs font-bold uppercase tracking-widest rounded-full">
-                        Most Popular
-                      </div>
-                    )}
                     <div className="mb-8">
                       <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
                       <div className="flex items-baseline gap-1 mb-4">
-                        <span className="text-4xl font-bold">${price}</span>
-                        <span className="text-zinc-500">/{billingCycle === 'monthly' ? 'month' : 'week'}</span>
+                        <span className="text-4xl font-bold">${plan.price}</span>
+                        <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
                       </div>
                       <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
                     </div>
                     
                     <ul className="space-y-4 mb-10">
-                      {plan.features.map((feature) => (
+                      {plan.features.map((feature: string) => (
                         <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
                           <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
                           {feature}
@@ -262,23 +191,25 @@ export default function Pricing() {
                       ))}
                     </ul>
 
-                    {plan.isFree ? (
-                      <div className="block w-full py-4 text-center font-bold rounded-xl bg-zinc-100 text-zinc-400">
-                        {userPlan === 'Free' ? 'Current Plan' : 'Included'}
-                      </div>
-                    ) : successPlan === plan.name ? (
+                    {successPlan === plan.name ? (
                       <div className={cn(
                         "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
                         "bg-emerald-500 text-white"
                       )}>
-                        <CheckCircle2 className="w-5 h-5" /> Upgraded!
+                        <CheckCircle2 className="w-5 h-5" /> Purchased!
                       </div>
                     ) : selectedPlan === plan.name ? (
                       <div className="mt-4">
                         <PayPalPayment 
-                          planId={paypalPlanId}
-                          amount={price.toString()}
-                          onSuccess={() => handleUpgrade(plan.name, billingCycle)}
+                          planId={plan.name}
+                          amount={plan.price.toString()}
+                          userUid={user?.uid || ''}
+                          credits={plan.credits}
+                          onSuccess={() => {
+                            setSuccessPlan(plan.name);
+                            setSelectedPlan(null);
+                            navigate('/dashboard');
+                          }}
                           onError={(err) => alert(`Payment failed: ${err.message}`)}
                         />
                         <button 
@@ -291,23 +222,18 @@ export default function Pricing() {
                     ) : (
                       <button 
                         onClick={() => {
-                          console.log('Plan selected:', plan.name, 'cycle:', billingCycle);
                           if (!user) {
-                            console.log('User not logged in, navigating to auth');
                             navigate(authLink);
                           } else {
-                            console.log('Setting selected plan to:', plan.name);
                             setSelectedPlan(plan.name);
                           }
                         }}
                         className={cn(
                           "block w-full py-4 text-center font-bold rounded-xl transition-all disabled:opacity-50",
-                          plan.popular 
-                            ? "bg-red-600 text-white hover:bg-red-700" 
-                            : "bg-zinc-200 text-zinc-900 hover:bg-zinc-300"
+                          !user ? "bg-zinc-200 text-zinc-900 hover:bg-zinc-300" : "bg-red-600 text-white hover:bg-red-700"
                         )}
                       >
-                        {plan.cta}
+                        {!user ? 'Join to Access' : plan.cta}
                       </button>
                     )}
                   </div>

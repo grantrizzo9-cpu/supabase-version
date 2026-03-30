@@ -253,7 +253,13 @@ export default function DomainManagement({ user }: DomainManagementProps) {
 
       {activeTab === 'simple' && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-6 lg:p-8">
+          <div 
+            onClick={() => {
+              console.log('Banner clicked');
+              setActiveTab('connect');
+            }}
+            className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-6 lg:p-8 cursor-pointer hover:border-green-200 transition-colors"
+          >
             <div className="flex flex-col lg:flex-row gap-8 items-start">
               <div className="flex-1 space-y-6">
                 <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase tracking-wider">

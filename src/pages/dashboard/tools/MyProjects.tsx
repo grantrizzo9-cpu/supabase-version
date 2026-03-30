@@ -15,7 +15,7 @@ export default function MyProjects() {
 
   const fetchProjects = async () => {
     if (!auth.currentUser?.uid) return;
-    const q = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+    const q = query(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
     const snapshot = await getDocs(q);
     setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     setLoading(false);
@@ -33,7 +33,7 @@ export default function MyProjects() {
     if (!auth.currentUser?.uid) return;
     setSaving(true);
     try {
-      const docRef = await addDoc(collection(db, 'contentProjects'), {
+      const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), {
         uid: auth.currentUser.uid,
         name: name,
         createdAt: serverTimestamp()
@@ -53,7 +53,7 @@ export default function MyProjects() {
     setSaving(true);
     try {
       const { updateDoc } = await import('firebase/firestore');
-      await updateDoc(doc(db, 'contentProjects', editingProject.id), {
+      await updateDoc(doc(db, 'users', auth.currentUser.uid, 'contentProjects', editingProject.id), {
         name: editProjectName.trim()
       });
       setProjects(projects.map(p => p.id === editingProject.id ? { ...p, name: editProjectName.trim() } : p));
@@ -70,11 +70,11 @@ export default function MyProjects() {
     e.stopPropagation();
     if (!confirm('Are you sure you want to delete this project?')) return;
     try {
-      await deleteDoc(doc(db, 'contentProjects', projectId));
+      await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'contentProjects', projectId));
       setProjects(projects.filter(p => p.id !== projectId));
     } catch (err) {
       console.error('Delete project error:', err);
-      handleFirestoreError(err, OperationType.DELETE, `contentProjects/${projectId}`);
+      handleFirestoreError(err, OperationType.DELETE, `users/${auth.currentUser.uid}/contentProjects/${projectId}`);
     }
   };
 

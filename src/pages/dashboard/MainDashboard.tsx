@@ -41,7 +41,7 @@ export default function MainDashboard() {
         const referralsSnapshot = await getDocs(referralsQuery);
         setReferralCount(referralsSnapshot.size);
         
-        const projectsQuery = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+        const projectsQuery = query(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
         const projectsSnapshot = await getDocs(projectsQuery);
         setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } catch (err: any) {

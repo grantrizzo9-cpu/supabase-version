@@ -142,7 +142,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
               if (item.locked) {
                 return (
                   <div
-                    key={item.path}
+                    key={item.path + item.name}
                     className="flex items-center justify-between px-4 py-4 text-base font-medium text-zinc-400 rounded-xl"
                   >
                     <div className="flex items-center">
@@ -156,7 +156,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
 
               return (
                 <Link
-                  key={item.path}
+                  key={item.path + item.name}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(

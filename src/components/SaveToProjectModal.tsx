@@ -32,7 +32,7 @@ export default function SaveToProjectModal({ isOpen, onClose, contentData }: Sav
     if (!auth.currentUser) return;
     setLoading(true);
     try {
-      const q = query(collection(db, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
+      const q = query(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
       const snapshot = await getDocs(q);
       setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     } catch (err) {
@@ -46,7 +46,7 @@ export default function SaveToProjectModal({ isOpen, onClose, contentData }: Sav
     if (!newProjectName.trim() || !auth.currentUser) return;
     setSaving(true);
     try {
-      const docRef = await addDoc(collection(db, 'contentProjects'), {
+      const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), {
         uid: auth.currentUser.uid,
         name: newProjectName.trim(),
         createdAt: serverTimestamp()
@@ -65,7 +65,7 @@ export default function SaveToProjectModal({ isOpen, onClose, contentData }: Sav
     if (!auth.currentUser) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, 'contentProjects', projectId, 'generatedContents'), {
+      await addDoc(collection(db, 'users', auth.currentUser.uid, 'contentProjects', projectId, 'generatedContents'), {
         ...contentData,
         createdAt: serverTimestamp()
       });

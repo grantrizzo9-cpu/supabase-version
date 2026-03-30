@@ -1845,8 +1845,8 @@ async function startServer() {
 
   app.post('/api/paypal/capture-order', async (req, res) => {
     try {
-      const { orderId } = req.body;
-      console.log('Capturing PayPal order:', orderId);
+      const { orderId, userUid, credits } = req.body;
+      console.log('Capturing PayPal order:', orderId, 'for user:', userUid, 'credits:', credits);
       const accessToken = await getPayPalAccessToken();
       console.log('Access token obtained for capture');
 
@@ -1860,6 +1860,17 @@ async function startServer() {
 
       const captureData = await response.json();
       console.log('PayPal Capture Response:', JSON.stringify(captureData, null, 2));
+
+      if (response.ok && captureData.status === 'COMPLETED') {
+        // Add credits to user document
+        if (db && userUid) {
+          await db.collection('users').doc(userUid).update({
+            credits: FieldValue.increment(credits)
+          });
+          console.log('Credits added to user:', userUid, 'amount:', credits);
+        }
+      }
+
       res.json(captureData);
     } catch (err) {
       console.error('PayPal Capture Order Error:', err);

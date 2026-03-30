@@ -45,7 +45,7 @@ export default function ChatBot() {
 
     const userMessage = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', content: userMessage }]);
+    setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'user', content: userMessage }]);
     setIsLoading(true);
 
     // Trigger phrase check (more flexible)
@@ -56,9 +56,9 @@ export default function ChatBot() {
       
       if (auth.currentUser?.email === 'rentapog@gmail.com') {
         setIsAdminMode(true);
-        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
+        setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
       } else {
-        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `You are not authorized to activate Admin Mode. Current user: ${auth.currentUser?.email || 'None'}` }]);
+        setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: `You are not authorized to activate Admin Mode. Current user: ${auth.currentUser?.email || 'None'}` }]);
       }
       setIsLoading(false);
       return;
@@ -94,13 +94,13 @@ export default function ChatBot() {
           });
           const data = await response.json();
           if (!response.ok) {
-            setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `Error: ${data.error || 'Unknown error'}` }]);
+            setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: `Error: ${data.error || 'Unknown error'}` }]);
           } else {
-            setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: JSON.stringify(data) }]);
+            setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: JSON.stringify(data) }]);
           }
         } catch (error) {
           console.error('Admin command error:', error);
-          setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: 'Error executing admin command.' }]);
+          setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Error executing admin command.' }]);
         } finally {
           setIsLoading(false);
         }
@@ -115,7 +115,7 @@ export default function ChatBot() {
         const text = response.text;
 
         if (text) {
-          setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: text }]);
+          setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: text }]);
         } else {
           throw new Error('No response from AI');
         }
@@ -123,7 +123,7 @@ export default function ChatBot() {
     } catch (error) {
       console.error('Chat Error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Sorry, I encountered an error. Please try again later.';
-      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: `Chat Error: ${errorMessage}` }]);
+      setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: `Chat Error: ${errorMessage}` }]);
     } finally {
       setIsLoading(false);
     }

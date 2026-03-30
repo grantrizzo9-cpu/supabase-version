@@ -96,17 +96,17 @@ service cloud.firestore {
     }
 
     // Content projects
-    match /contentProjects/{projectId} {
-      allow read: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
-      allow create: if isAuthenticated() && isValidContentProject(request.resource.data) && request.resource.data.uid == request.auth.uid;
-      allow update: if (isAuthenticated() && resource.data.uid == request.auth.uid && isValidContentProject(request.resource.data) && uidNotModified()) || isAdmin();
-      allow delete: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
+    match /users/{userId}/contentProjects/{projectId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidContentProject(request.resource.data) && request.resource.data.uid == userId;
+      allow update: if (isOwner(userId) && isValidContentProject(request.resource.data) && uidNotModified()) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
     }
 
-    match /contentProjects/{projectId}/generatedContents/{contentId} {
-      allow read: if (isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid) || isAdmin();
-      allow create: if isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid;
-      allow update, delete: if (isAuthenticated() && get(/databases/$(database)/documents/contentProjects/$(projectId)).data.uid == request.auth.uid) || isAdmin();
+    match /users/{userId}/contentProjects/{projectId}/generatedContents/{contentId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId);
+      allow update, delete: if isOwner(userId) || isAdmin();
     }
 
     // Websites
@@ -155,12 +155,7 @@ service cloud.firestore {
     // AI Engine conversation history
     match /users/{userId}/ai-engine-messages/{messageId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && 
-                      request.resource.data.role in ['user', 'ai'] &&
-                      request.resource.data.content is string &&
-                      request.resource.data.content.size() < 10000 &&
-                      request.resource.data.createdAt is timestamp &&
-                      request.resource.data.timestamp is string;
+      allow create: if isOwner(userId);
       allow update, delete: if isAdmin();
     }
   }
