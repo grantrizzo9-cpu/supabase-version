@@ -63,17 +63,25 @@ export const generateText = async (
       ? [...history, { role: 'user', parts: [{ text: prompt }] }]
       : prompt;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: contents,
-      config: {
-        systemInstruction: finalSystemInstruction,
-        responseMimeType: responseMimeType as any,
-        responseSchema: responseSchema,
-        tools: tools // Pass tools here
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: contents,
+        config: {
+          systemInstruction: finalSystemInstruction,
+          responseMimeType: responseMimeType as any,
+          responseSchema: responseSchema,
+          tools: tools, // Pass tools here
+          maxOutputTokens: 2048 // Added to avoid token limit errors
+        }
+      });
+      return response.text;
+    } catch (error: any) {
+      if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
+        throw new Error('Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).');
       }
-    });
-    return response.text;
+      throw error;
+    }
   } else {
     // Call backend proxy for other models (Base44, Replit with keys, or Replicate)
     const idToken = await auth.currentUser?.getIdToken();
@@ -223,7 +231,8 @@ Return ONLY valid JSON.`;
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
-        responseMimeType: "application/json"
+        responseMimeType: "application/json",
+        maxOutputTokens: 4096 // Increased for website generation
       }
     });
     return response.text;

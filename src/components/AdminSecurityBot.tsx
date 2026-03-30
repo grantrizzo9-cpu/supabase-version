@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { collection, query, orderBy, limit, onSnapshot, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { Shield, AlertTriangle, CheckCircle, Search, Terminal, Download, Trash2 } from 'lucide-react';
 
 interface SecurityLog {
@@ -61,11 +61,19 @@ export default function AdminSecurityBot() {
         ${JSON.stringify(logsText, null, 2)}
         
         User Question: ${question}`,
+        config: {
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+        }
       });
       setAnswer(response.text || 'I could not generate a security analysis at this time.');
-    } catch (e) {
-      console.error(e);
-      setAnswer('Security Bot Error: Failed to reach the AI analysis engine. Check your API key.');
+    } catch (error: any) {
+      if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
+        setAnswer('Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).');
+      } else {
+        console.error(error);
+        setAnswer('Security Bot Error: Failed to reach the AI analysis engine. Check your API key.');
+      }
     } finally {
       setLoading(false);
     }

@@ -7,6 +7,17 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>Rizzosai | Affiliate Marketing Empire</title>
+    <script>
+      // Unregister any existing service workers to fix 404 errors on custom domains
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister();
+            console.log('Service Worker unregistered');
+          }
+        });
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

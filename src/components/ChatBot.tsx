@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
@@ -107,9 +107,14 @@ export default function ChatBot() {
       } else {
         // Normal Chat (or conversational admin request)
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      try {
         const response = await ai.models.generateContent({
           model: "gemini-3.1-pro-preview",
           contents: userMessage,
+          config: {
+            maxOutputTokens: 2048,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+          }
         });
         
         const text = response.text;
@@ -119,6 +124,13 @@ export default function ChatBot() {
         } else {
           throw new Error('No response from AI');
         }
+      } catch (error: any) {
+        if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
+          setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).' }]);
+        } else {
+          throw error;
+        }
+      }
       }
     } catch (error) {
       console.error('Chat Error:', error);

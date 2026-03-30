@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
@@ -18,24 +18,33 @@ export async function generateFollowUpEmails(websiteContent: string, niche: stri
     Return the result as a JSON array of objects, where each object has 'subject' and 'body' fields.
   `;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.1-pro-preview",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            subject: { type: Type.STRING },
-            body: { type: Type.STRING }
-          },
-          required: ["subject", "body"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3.1-pro-preview",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        maxOutputTokens: 4096, // Increased for email generation
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              subject: { type: Type.STRING },
+              body: { type: Type.STRING }
+            },
+            required: ["subject", "body"]
+          }
         }
       }
-    }
-  });
+    });
 
-  return JSON.parse(response.text || "[]");
+    return JSON.parse(response.text || "[]");
+  } catch (error: any) {
+    if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
+      throw new Error('Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).');
+    }
+    throw error;
+  }
 }
