@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { generateBlog } from '../../../services/gemini';
-import { auth } from '../../../firebase';
+import { auth, db } from '../../../firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { Sparkles, Save, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
@@ -14,6 +15,22 @@ export default function BlogGenerator() {
   const [saving, setSaving] = useState(false);
   const [quotaError, setQuotaError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [username, setUsername] = useState<string>('');
+  const [referrer, setReferrer] = useState<string>('');
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (auth.currentUser?.uid) {
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          setUsername(data.username || '');
+          setReferrer(data.referrer || '');
+        }
+      }
+    };
+    fetchUserData();
+  }, []);
 
   const handleGenerate = async () => {
     if (!topic) return;
@@ -27,7 +44,9 @@ export default function BlogGenerator() {
 
     setLoading(true);
     try {
-      const blog = await generateBlog(topic);
+      const activeRef = referrer || username;
+      const affiliateLink = activeRef ? `https://rizzosai.com/?ref=${activeRef}` : 'https://rizzosai.com';
+      const blog = await generateBlog(topic, affiliateLink);
       setResult(blog || '');
       await incrementUsage('blogs');
     } catch (err) {

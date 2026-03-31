@@ -24,17 +24,20 @@ export default function MyWebsites() {
   const [isSavingDomain, setIsSavingDomain] = useState(false);
   const [domainSuccess, setDomainSuccess] = useState(false);
   const [username, setUsername] = useState<string>('');
+  const [referrer, setReferrer] = useState<string>('');
 
   useEffect(() => {
     if (!auth.currentUser?.uid) return;
 
-    const fetchUsername = async () => {
+    const fetchUserData = async () => {
       const userDoc = await getDoc(doc(db, 'users', auth.currentUser!.uid));
       if (userDoc.exists()) {
-        setUsername(userDoc.data().username || '');
+        const data = userDoc.data();
+        setUsername(data.username || '');
+        setReferrer(data.referrer || '');
       }
     };
-    fetchUsername();
+    fetchUserData();
 
     const q = query(
       collection(db, 'users', auth.currentUser.uid, 'websites'),
@@ -203,6 +206,8 @@ export default function MyWebsites() {
                     domainName={site.domainName}
                     websiteId={site.id}
                     ownerId={auth.currentUser?.uid}
+                    username={username}
+                    referrer={referrer}
                   />
                 </div>
               </div>

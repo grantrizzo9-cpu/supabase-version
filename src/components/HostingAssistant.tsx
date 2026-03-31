@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2, ShieldCheck, Server } from 'lucide-react';
+import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2, ShieldCheck, Server, Image as ImageIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { clsx, type ClassValue } from 'clsx';
@@ -14,6 +14,10 @@ interface Message {
   id: string;
   role: 'user' | 'model';
   content: string;
+  image?: {
+    data: string;
+    mimeType: string;
+  };
 }
 
 interface HostingAssistantProps {
@@ -24,6 +28,7 @@ interface HostingAssistantProps {
 export default function HostingAssistant({ isOpen, onClose }: HostingAssistantProps) {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
+  const [selectedImage, setSelectedImage] = useState<{ data: string; mimeType: string } | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     { 
       id: '1', 
@@ -42,19 +47,62 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
     scrollToBottom();
   }, [messages]);
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please upload an image file.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      const data = base64.split(',')[1];
+      setSelectedImage({ data, mimeType: file.type });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !selectedImage) || isLoading) return;
 
     const userMessage = input.trim();
+    const currentImage = selectedImage;
+
     setInput('');
-    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', content: userMessage }]);
+    setSelectedImage(null);
+
+    setMessages(prev => [...prev, { 
+      id: Date.now().toString(), 
+      role: 'user', 
+      content: userMessage,
+      image: currentImage || undefined
+    }]);
     setIsLoading(true);
 
     try {
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      
+      const contents: any[] = [];
+      if (currentImage) {
+        contents.push({
+          inlineData: {
+            data: currentImage.data,
+            mimeType: currentImage.mimeType
+          }
+        });
+      }
+      if (userMessage) {
+        contents.push({ text: userMessage });
+      } else if (currentImage) {
+        contents.push({ text: "What is in this image?" });
+      }
+
       const response = await ai.models.generateContent({
         model: "gemini-3.1-pro-preview",
-        contents: userMessage,
+        contents: { parts: contents },
         config: {
           systemInstruction: `You are Rizzo's AI Hosting Assistant. 
           Your goal is to help users with:
@@ -146,6 +194,16 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
                       ? "bg-zinc-900 text-white rounded-tr-none" 
                       : "bg-white border border-zinc-100 text-zinc-800 rounded-tl-none"
                   )}>
+                    {msg.image && (
+                      <div className="mb-3 rounded-2xl overflow-hidden border border-white/10">
+                        <img 
+                          src={`data:${msg.image.mimeType};base64,${msg.image.data}`} 
+                          alt="Uploaded content" 
+                          className="max-w-full h-auto"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    )}
                     <div className="markdown-body prose prose-sm max-w-none">
                       <ReactMarkdown>{msg.content}</ReactMarkdown>
                     </div>
@@ -168,21 +226,61 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
 
             {/* Input */}
             <div className="p-6 bg-white border-t border-zinc-100">
-              <div className="relative">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                  placeholder="Ask about DNS, hosting, or security..."
-                  className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-4 pl-6 pr-16 text-sm focus:outline-none focus:border-red-500 transition-colors shadow-inner"
-                />
+              {selectedImage && (
+                <div className="mb-4 flex items-center gap-3 p-3 bg-zinc-50 rounded-2xl border border-zinc-100">
+                  <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-zinc-200 shadow-sm">
+                    <img 
+                      src={`data:${selectedImage.mimeType};base64,${selectedImage.data}`} 
+                      alt="Preview" 
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                    <button 
+                      onClick={() => setSelectedImage(null)}
+                      className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs font-bold text-zinc-900">Screenshot Attached</p>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5">Ready for analysis</p>
+                  </div>
+                </div>
+              )}
+              <div className="relative flex items-center gap-3">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                    placeholder="Ask about DNS, hosting, or security..."
+                    className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-4 pl-6 pr-16 text-sm focus:outline-none focus:border-red-500 transition-colors shadow-inner"
+                  />
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    <input 
+                      type="file"
+                      id="hosting-image-upload"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                    />
+                    <button
+                      onClick={() => document.getElementById('hosting-image-upload')?.click()}
+                      className="p-2 text-zinc-400 hover:text-red-600 transition-colors"
+                      title="Upload screenshot"
+                    >
+                      <ImageIcon className="w-6 h-6" />
+                    </button>
+                  </div>
+                </div>
                 <button
                   onClick={handleSend}
-                  disabled={!input.trim() || isLoading}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-600/20"
+                  disabled={(!input.trim() && !selectedImage) || isLoading}
+                  className="p-4 bg-red-600 text-white rounded-2xl hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-600/20"
                 >
-                  <Send className="w-5 h-5" />
+                  <Send className="w-6 h-6" />
                 </button>
               </div>
               <div className="flex items-center justify-center gap-4 mt-4">

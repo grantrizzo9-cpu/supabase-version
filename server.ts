@@ -30,6 +30,8 @@ async function getAdminRegistrarSettings() {
       namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
       opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
       namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+      namecheap_sandbox: data?.namecheap_sandbox || false,
+      opensrs_sandbox: data?.opensrs_sandbox || false,
       namesilo_sandbox: data?.namesilo_sandbox || false
     };
   } catch (err) {
@@ -1105,7 +1107,7 @@ async function startServer() {
       const dns = await import('dns/promises');
       
       // Standard Firebase App Hosting IPs and Cloud Run Domain Mapping IPs
-      const FIREBASE_IPS = ['35.219.200.203'];
+      const FIREBASE_IPS = ['35.219.200.203', '34.170.109.5'];
       const CLOUD_RUN_IPS = ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
       const ALLOWED_IPS = [...FIREBASE_IPS, ...CLOUD_RUN_IPS];
       
@@ -1125,7 +1127,11 @@ async function startServer() {
       try {
         foundTxtRecords = await dns.resolveTxt(domain);
         txtRecordValid = foundTxtRecords.some(records => 
-          records.some(record => record.includes('fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d'))
+          records.some(record => 
+            record.includes('fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d') ||
+            record.includes('fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be') ||
+            record.includes('fah-claim=401xrtletwx')
+          )
         );
       } catch (e) {
         console.warn(`TXT record check failed for ${domain}:`, e);
@@ -1150,10 +1156,11 @@ async function startServer() {
       let foundCnameRecords: string[] = [];
       try {
         foundCnameRecords = await dns.resolveCname(`www.${domain}`);
-        // CNAME should point to the hosted.app domain
+        // CNAME should point to the hosted.app domain or ghs.googlehosted.com
         cnameRecordValid = foundCnameRecords.some(target => 
           target.includes('hosted.app') || 
-          target.includes(BASE_DOMAIN)
+          target.includes(BASE_DOMAIN) ||
+          target.includes('ghs.googlehosted.com')
         );
       } catch (e: any) {
         if (e.code !== 'ENOTFOUND') {
@@ -1508,6 +1515,8 @@ async function startServer() {
         namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
         opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
         namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+        namecheap_sandbox: data?.namecheap_sandbox || false,
+        opensrs_sandbox: data?.opensrs_sandbox || false,
         namesilo_sandbox: data?.namesilo_sandbox || false
       };
       res.json({ settings });
@@ -1540,6 +1549,8 @@ async function startServer() {
         namecheap_api_key: settings.namecheap_api_key ? Buffer.from(settings.namecheap_api_key, 'utf-8').toString('base64') : '',
         opensrs_api_key: settings.opensrs_api_key ? Buffer.from(settings.opensrs_api_key, 'utf-8').toString('base64') : '',
         namesilo_api_key: settings.namesilo_api_key ? Buffer.from(settings.namesilo_api_key, 'utf-8').toString('base64') : '',
+        namecheap_sandbox: settings.namecheap_sandbox || false,
+        opensrs_sandbox: settings.opensrs_sandbox || false,
         namesilo_sandbox: settings.namesilo_sandbox || false
       };
       
@@ -1585,7 +1596,7 @@ async function startServer() {
 
       if (registrar === 'namecheap') {
         if (!namecheapApiKey || !namecheapUsername) return res.status(400).json({ error: 'Namecheap credentials missing' });
-        const isSandbox = process.env.NAMECHEAP_SANDBOX === 'true';
+        const isSandbox = adminSettings.namecheap_sandbox;
         const baseUrl = isSandbox 
           ? 'https://api.sandbox.namecheap.com/xml.response' 
           : 'https://api.namecheap.com/xml.response';
@@ -1604,7 +1615,7 @@ async function startServer() {
           'TTL1': '60',
           'HostName2': 'www',
           'RecordType2': 'CNAME',
-          'Address2': 'rizzosai--gen-lang-client-0406469660.us-east4.hosted.app',
+          'Address2': 'ghs.googlehosted.com',
           'TTL2': '60'
         });
         console.log(`Calling Namecheap API: ${baseUrl}?${params.toString()}`);
@@ -1621,7 +1632,8 @@ async function startServer() {
         }
       } else if (registrar === 'opensrs') {
         if (!opensrsApiKey || !opensrsUsername) return res.status(400).json({ error: 'OpenSRS credentials missing' });
-        const host = 'https://rr-n1-tor.opensrs.net:55443';
+        const isSandbox = adminSettings.opensrs_sandbox;
+        const host = isSandbox ? 'https://horizon.opensrs.net:55443' : 'https://rr-n1-tor.opensrs.net:55443';
         const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
 <!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
 <OPS_envelope>
@@ -1658,7 +1670,7 @@ async function startServer() {
                             <dt_assoc>
                                 <item key="type">CNAME</item>
                                 <item key="name">www</item>
-                                <item key="value">rizzosai--gen-lang-client-0406469660.us-east4.hosted.app</item>
+                                <item key="value">ghs.googlehosted.com</item>
                             </dt_assoc>
                         </item>
                     </dt_array>
@@ -1692,11 +1704,13 @@ async function startServer() {
         
         if (response.data.includes('<item key="is_success">0</item>')) {
           let errorMsg = response.data;
-          if (response.data.includes('invalid ip address')) {
+          if (response.data.includes('invalid ip address') || response.data.includes('Access denied')) {
             // Try to extract the IP from the response if it's there
-            const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i);
+            const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i) || response.data.match(/IP address\s+([0-9.]+)/i);
             const detectedIp = ipMatch ? ipMatch[1] : publicIp;
             errorMsg = `OpenSRS API Access Denied: Your server IP (${detectedIp}) is not whitelisted in your OpenSRS Reseller Control Panel. Please go to your OpenSRS dashboard and whitelist this IP.`;
+          } else if (response.data.includes('Authentication Failed')) {
+            errorMsg = 'OpenSRS Authentication Failed: Please check your OpenSRS Username and API Key (Private Key). Ensure you are using the correct credentials for the selected environment (Sandbox or Production).';
           }
           throw new Error(errorMsg);
         }
@@ -1712,7 +1726,7 @@ async function startServer() {
         }
         
         // Add CNAME record
-        const responseCNAME = await axios.get(`${baseUrl}/dnsAddRecord?version=1&type=xml&key=${namesiloApiKey}&domain=${domain}&rrtype=CNAME&rrhost=www&rrvalue=rizzosai--gen-lang-client-0406469660.us-east4.hosted.app&rrttl=3600`);
+        const responseCNAME = await axios.get(`${baseUrl}/dnsAddRecord?version=1&type=xml&key=${namesiloApiKey}&domain=${domain}&rrtype=CNAME&rrhost=www&rrvalue=ghs.googlehosted.com&rrttl=3600`);
         if (responseCNAME.data && responseCNAME.data.includes('<code>300</code>') && responseCNAME.data.includes('Access denied')) {
           throw new Error('NameSilo API Access Denied: Your server IP is not whitelisted in your NameSilo API settings. Please go to your NameSilo account and whitelist the IP displayed in your Registrar Settings.');
         }

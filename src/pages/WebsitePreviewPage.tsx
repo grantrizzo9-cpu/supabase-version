@@ -11,6 +11,7 @@ export default function WebsitePreviewPage() {
   const { userId, websiteId } = useParams<{ userId: string; websiteId: string }>();
   const [websiteData, setWebsiteData] = useState<any>(null);
   const [username, setUsername] = useState<string>('');
+  const [referrer, setReferrer] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -26,7 +27,9 @@ export default function WebsitePreviewPage() {
         const userDocRef = doc(db, 'users', userId);
         const userDocSnap = await getDoc(userDocRef);
         if (userDocSnap.exists()) {
-          setUsername(userDocSnap.data().username || '');
+          const userData = userDocSnap.data();
+          setUsername(userData.username || '');
+          setReferrer(userData.referrer || '');
         }
         
         if (docSnap.exists()) {
@@ -121,6 +124,7 @@ export default function WebsitePreviewPage() {
           ownerId={userId}
           domainName={websiteData.domainName}
           username={username}
+          referrer={referrer}
         />
       </div>
     </div>

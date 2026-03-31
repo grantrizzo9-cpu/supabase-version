@@ -225,9 +225,13 @@ export const generateText = async (
   }
 };
 
-export const generateBlog = async (topic: string) => {
+export const generateBlog = async (topic: string, affiliateLink?: string) => {
+  const affiliateInstruction = affiliateLink 
+    ? `\n\nCRITICAL: Naturally embed this affiliate link: ${affiliateLink} at least twice in the article (e.g., in a call-to-action or as a helpful resource).`
+    : "";
+
   return generateText(
-    `Generate a full, SEO-optimized blog article about: ${topic}. Include a title, introduction, subheadings, and a conclusion.`,
+    `Generate a full, SEO-optimized blog article about: ${topic}. Include a title, introduction, subheadings, and a conclusion.${affiliateInstruction}`,
     "You are an expert blog writer for Rizzos AI. Your goal is to create high-value content that encourages users to leverage the Rizzos AI ecosystem for their marketing needs.",
     undefined,
     undefined,

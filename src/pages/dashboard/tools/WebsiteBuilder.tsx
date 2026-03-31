@@ -105,6 +105,7 @@ export default function WebsiteBuilder() {
   const [selectedWebsite, setSelectedWebsite] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [username, setUsername] = useState<string>('');
+  const [referrer, setReferrer] = useState<string>('');
   const topRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const editId = searchParams.get('edit');
@@ -223,6 +224,7 @@ export default function WebsiteBuilder() {
         if (userDoc.exists()) {
           const data = userDoc.data();
           setUsername(data.username || '');
+          setReferrer(data.referrer || '');
           if (data.defaultAffiliateLink) {
             setAffiliateLink(data.defaultAffiliateLink);
           }
@@ -410,7 +412,7 @@ export default function WebsiteBuilder() {
       }
       
       // Save to user's websites
-      const userAffiliateLink = affiliateLink || `https://${BASE_URL}/auth?mode=signup&ref=${username}`;
+      const userAffiliateLink = affiliateLink || (referrer ? `https://rizzosai.com/?ref=${referrer}` : (username ? `https://rizzosai.com/?ref=${username}` : `https://rizzosai.com`));
       const websiteData: any = {
         niche: domainName || 'Custom Website',
         affiliateLink: userAffiliateLink,
@@ -831,6 +833,8 @@ export default function WebsiteBuilder() {
                         domainName={site.domainName}
                         keywords={site.keywords}
                         googleMetaTag={site.googleMetaTag}
+                        username={username}
+                        referrer={referrer}
                       />
                     </div>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">

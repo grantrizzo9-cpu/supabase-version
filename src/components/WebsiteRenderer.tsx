@@ -87,6 +87,7 @@ export default function WebsiteRenderer({
   ownerId,
   domainName = 'My Website',
   username = '',
+  referrer = '',
   isEditing = false,
   onUpdateContent,
   keywords = [],
@@ -99,6 +100,7 @@ export default function WebsiteRenderer({
   ownerId?: string,
   domainName?: string,
   username?: string,
+  referrer?: string,
   isEditing?: boolean,
   onUpdateContent?: (newContentJson: string) => void,
   keywords?: string[],
@@ -998,6 +1000,21 @@ The ${domainName} Team
               &copy; {new Date().getFullYear()} {data.hero?.headline || domainName}. {username && `Created by ${username}.`} All rights reserved. 
             </p>
           </div>
+
+          {/* Silent Referral Badge */}
+          {!isEditing && (
+            <div className="pt-4">
+              <a 
+                href={`https://rizzosai.com/?ref=${referrer || username}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-zinc-200 rounded-full text-[10px] font-bold text-zinc-400 hover:text-zinc-900 hover:border-zinc-300 transition-all shadow-sm group"
+              >
+                Powered by Rizzos AI
+                <Wand2 className="w-3 h-3 text-red-500 group-hover:scale-110 transition-transform" />
+              </a>
+            </div>
+          )}
         </div>
       </footer>
     </div>

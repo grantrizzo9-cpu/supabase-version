@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2 } from 'lucide-react';
+import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2, Image as ImageIcon, Paperclip } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { clsx, type ClassValue } from 'clsx';
@@ -16,12 +16,17 @@ interface Message {
   id: string;
   role: 'user' | 'model';
   content: string;
+  image?: {
+    data: string;
+    mimeType: string;
+  };
 }
 
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
+  const [selectedImage, setSelectedImage] = useState<{ data: string; mimeType: string } | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     { id: '1', role: 'model', content: 'Hello! I am your Rizzo\'s AI assistant. How can I help you today?' }
   ]);
@@ -41,12 +46,39 @@ export default function ChatBot() {
     scrollToBottom();
   }, [messages]);
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please upload an image file.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      const data = base64.split(',')[1];
+      setSelectedImage({ data, mimeType: file.type });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !selectedImage) || isLoading) return;
 
     const userMessage = input.trim();
+    const currentImage = selectedImage;
+    
     setInput('');
-    setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'user', content: userMessage }]);
+    setSelectedImage(null);
+
+    setMessages(prev => [...prev, { 
+      id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), 
+      role: 'user', 
+      content: userMessage,
+      image: currentImage || undefined
+    }]);
     setIsLoading(true);
 
     // Trigger phrase check (more flexible)
@@ -108,9 +140,25 @@ export default function ChatBot() {
       } else {
         // Normal Chat (or conversational admin request)
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+        
+        const contents: any[] = [];
+        if (currentImage) {
+          contents.push({
+            inlineData: {
+              data: currentImage.data,
+              mimeType: currentImage.mimeType
+            }
+          });
+        }
+        if (userMessage) {
+          contents.push({ text: userMessage });
+        } else if (currentImage) {
+          contents.push({ text: "What is in this image?" });
+        }
+
         const response = await ai.models.generateContent({
           model: "gemini-3.1-pro-preview",
-          contents: userMessage,
+          contents: { parts: contents },
           config: {
             maxOutputTokens: 2048,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
@@ -206,6 +254,16 @@ export default function ChatBot() {
                           ? "bg-zinc-900 text-white rounded-tr-none" 
                           : "bg-white border border-zinc-100 text-zinc-800 shadow-sm rounded-tl-none"
                       )}>
+                        {msg.image && (
+                          <div className="mb-2 rounded-lg overflow-hidden border border-white/10">
+                            <img 
+                              src={`data:${msg.image.mimeType};base64,${msg.image.data}`} 
+                              alt="Uploaded content" 
+                              className="max-w-full h-auto"
+                              referrerPolicy="no-referrer"
+                            />
+                          </div>
+                        )}
                         <div className="markdown-body">
                           <ReactMarkdown>{msg.content}</ReactMarkdown>
                         </div>
@@ -228,24 +286,63 @@ export default function ChatBot() {
 
                 {/* Input */}
                 <div className="p-4 bg-white border-t border-zinc-100">
-                  <div className="relative">
-                    <label htmlFor="chat-input" className="sr-only">Ask Rizzo's AI anything</label>
-                    <input
-                      id="chat-input"
-                      name="chat-input"
-                      type="text"
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                      placeholder="Ask Rizzo's AI anything..."
-                      className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:border-red-500 transition-colors"
-                    />
+                  {selectedImage && (
+                    <div className="mb-3 flex items-center gap-2 p-2 bg-zinc-50 rounded-xl border border-zinc-100">
+                      <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-zinc-200">
+                        <img 
+                          src={`data:${selectedImage.mimeType};base64,${selectedImage.data}`} 
+                          alt="Preview" 
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                        <button 
+                          onClick={() => setSelectedImage(null)}
+                          className="absolute top-0.5 right-0.5 bg-black/50 text-white rounded-full p-0.5 hover:bg-black/70 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <span className="text-xs text-zinc-500 font-medium truncate flex-1">
+                        Screenshot ready to send
+                      </span>
+                    </div>
+                  )}
+                  <div className="relative flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <label htmlFor="chat-input" className="sr-only">Ask Rizzo's AI anything</label>
+                      <input
+                        id="chat-input"
+                        name="chat-input"
+                        type="text"
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                        placeholder="Ask Rizzo's AI anything..."
+                        className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:border-red-500 transition-colors"
+                      />
+                      <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        <input 
+                          type="file"
+                          id="image-upload"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                        />
+                        <button
+                          onClick={() => document.getElementById('image-upload')?.click()}
+                          className="p-1.5 text-zinc-400 hover:text-red-600 transition-colors"
+                          title="Upload screenshot"
+                        >
+                          <ImageIcon className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
                     <button
                       onClick={handleSend}
-                      disabled={!input.trim() || isLoading}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={(!input.trim() && !selectedImage) || isLoading}
+                      className="p-3 bg-red-600 text-white rounded-2xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-600/20"
                     >
-                      <Send className="w-4 h-4" />
+                      <Send className="w-5 h-5" />
                     </button>
                   </div>
                   <p className="text-[10px] text-center text-zinc-400 mt-3 font-medium">

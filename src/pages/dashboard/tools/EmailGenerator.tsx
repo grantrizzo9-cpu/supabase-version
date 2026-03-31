@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { generateText } from '../../../services/aiService';
-import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare } from 'lucide-react';
+import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare, ExternalLink } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { auth, db } from '../../../firebase';
+import { doc, getDoc } from 'firebase/firestore';
 
 interface GeneratedEmail {
   subject: string;
@@ -16,6 +18,26 @@ export default function EmailGenerator() {
   const [loadingEmail, setLoadingEmail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
+  const [referrer, setReferrer] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (auth.currentUser) {
+        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          setUsername(data.username);
+          setReferrer(data.referrer);
+        }
+      }
+    };
+    fetchUser();
+  }, []);
+
+  // Silent Referral System: Use referrer's link if available, otherwise the user's own link
+  const activeRef = referrer || username;
+  const affiliateLink = activeRef ? `https://rizzosai.com/?ref=${activeRef}` : 'https://rizzosai.com';
 
   const generateEmails = async () => {
     if (!niche) return;
@@ -23,9 +45,11 @@ export default function EmailGenerator() {
     setEmails([]);
     setError(null);
     try {
+      const affiliateInstruction = `IMPORTANT: Naturally include the user's affiliate link (${affiliateLink}) in a call-to-action within each email. The link should point to Rizzos AI as the solution for their business needs.`;
+
       const prompt = type === 'list-building' 
-        ? `Write ${count} compelling marketing email(s) for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. ${count > 10 ? 'Keep each email concise but high-impact.' : ''}`
-        : `Write a sequence of ${count} persuasive follow-up emails for a niche in: ${niche}. These emails should nurture leads who have already joined the list, providing value and eventually leading to a sale or specific action. Ensure a logical progression throughout the sequence. ${count > 10 ? 'Keep each email concise but high-impact.' : ''}`;
+        ? `Write ${count} compelling marketing email(s) for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. ${count > 10 ? 'Keep each email concise but high-impact.' : ''} ${affiliateInstruction}`
+        : `Write a sequence of ${count} persuasive follow-up emails for a niche in: ${niche}. These emails should nurture leads who have already joined the list, providing value and eventually leading to a sale or specific action. Ensure a logical progression throughout the sequence. ${count > 10 ? 'Keep each email concise but high-impact.' : ''} ${affiliateInstruction}`;
 
       const text = await generateText(
         `${prompt} Provide a subject line for each email. Return the result as a JSON array of objects with 'subject' and 'body' fields.`,
@@ -158,9 +182,22 @@ export default function EmailGenerator() {
             <Mail className="w-8 h-8 text-blue-600" />
           </div>
           <h4 className="text-lg font-bold text-zinc-900 mb-2">Ready to Build Your List?</h4>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 mb-4">
             Our AI will craft persuasive copy designed to convert visitors into loyal subscribers. Choose "Follow-up" to create a sequence that keeps them engaged!
           </p>
+          <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 text-left">
+            <div className="flex items-center gap-2 text-blue-600 font-bold text-xs uppercase tracking-wider mb-1">
+              <ExternalLink className="w-3 h-3" /> {referrer ? 'Silent Referral Link' : 'Your Affiliate Link'}
+            </div>
+            <code className="text-[10px] text-blue-800 break-all font-mono">
+              {affiliateLink}
+            </code>
+            <p className="text-[10px] text-blue-600 mt-2 italic">
+              {referrer 
+                ? `This link (from your referrer ${referrer}) will be automatically embedded in your generated emails.`
+                : 'This link will be automatically embedded in your generated emails.'}
+            </p>
+          </div>
         </div>
       </div>
 

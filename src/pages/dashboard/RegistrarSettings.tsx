@@ -19,6 +19,8 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
     namecheap_api_key: '',
     opensrs_api_key: '',
     namesilo_api_key: '',
+    namecheap_sandbox: false,
+    opensrs_sandbox: false,
     namesilo_sandbox: false
   });
   const [loading, setLoading] = useState(true);
@@ -186,15 +188,37 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             className="w-full p-2 border rounded"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <input 
-            type="checkbox" 
-            id="namesilo_sandbox"
-            checked={settings.namesilo_sandbox}
-            onChange={e => setSettings({...settings, namesilo_sandbox: e.target.checked})}
-            className="w-4 h-4"
-          />
-          <label htmlFor="namesilo_sandbox" className="text-sm font-medium">NameSilo Sandbox Mode</label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex items-center gap-2">
+            <input 
+              type="checkbox" 
+              id="namecheap_sandbox"
+              checked={settings.namecheap_sandbox}
+              onChange={e => setSettings({...settings, namecheap_sandbox: e.target.checked})}
+              className="w-4 h-4"
+            />
+            <label htmlFor="namecheap_sandbox" className="text-sm font-medium">Namecheap Sandbox</label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input 
+              type="checkbox" 
+              id="opensrs_sandbox"
+              checked={settings.opensrs_sandbox}
+              onChange={e => setSettings({...settings, opensrs_sandbox: e.target.checked})}
+              className="w-4 h-4"
+            />
+            <label htmlFor="opensrs_sandbox" className="text-sm font-medium">OpenSRS Sandbox</label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input 
+              type="checkbox" 
+              id="namesilo_sandbox"
+              checked={settings.namesilo_sandbox}
+              onChange={e => setSettings({...settings, namesilo_sandbox: e.target.checked})}
+              className="w-4 h-4"
+            />
+            <label htmlFor="namesilo_sandbox" className="text-sm font-medium">NameSilo Sandbox</label>
+          </div>
         </div>
         <button 
           onClick={handleSave}

@@ -12,6 +12,7 @@ export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUs
   const siteId = forcedSiteId || params.siteId;
   const [websiteData, setWebsiteData] = useState<any>(null);
   const [username, setUsername] = useState<string>('');
+  const [referrer, setReferrer] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +34,9 @@ export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUs
         const userDocRef = doc(db, 'users', userId);
         const userDocSnap = await getDoc(userDocRef);
         if (userDocSnap.exists()) {
-          setUsername(userDocSnap.data().username || '');
+          const userData = userDocSnap.data();
+          setUsername(userData.username || '');
+          setReferrer(userData.referrer || '');
         }
 
         if (docSnap.exists()) {
@@ -100,6 +103,7 @@ export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUs
         ownerId={userId}
         domainName={websiteData.domainName}
         username={username}
+        referrer={referrer}
       />
     </div>
   );
