@@ -162,6 +162,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["role", "content", "timestamp", "createdAt"]
+    },
+    "Todo": {
+      "title": "To-do Task",
+      "description": "A task in the user's to-do list",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "deadline": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "completed", "createdAt"]
     }
   },
   "firestore": {
@@ -176,6 +188,7 @@
     "/leads/{leadId}": { "schema": "Lead", "description": "Captured leads" },
     "/registrar_settings/{userId}": { "schema": "RegistrarSettings", "description": "Registrar settings for a specific user." },
     "/users/{userId}/downloads/{downloadId}": { "schema": "DownloadHistory", "description": "User download history" },
-    "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." }
+    "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." },
+    "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" }
   }
 }

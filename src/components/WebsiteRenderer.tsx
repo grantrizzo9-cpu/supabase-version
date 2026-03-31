@@ -13,6 +13,8 @@ import { regenerateSection } from '../services/gemini';
 import { saveAs } from 'file-saver';
 import { generateGuide } from '../utils/guideGenerator';
 
+import { jsonrepair } from 'jsonrepair';
+
 interface ContentBlock {
   type: 'text' | 'info' | 'tip' | 'highlight' | 'warning';
   title?: string;
@@ -119,38 +121,40 @@ export default function WebsiteRenderer({
     
     const tryParse = (json: string) => {
       try {
+        // First try standard parse
         const parsed = JSON.parse(json);
         return parsed.website || parsed.data || parsed.content || parsed;
       } catch (e) {
-        // Try to fix common issues like unescaped newlines in strings
-        // This regex looks for newlines that are NOT preceded by a backslash
-        const fixedJson = json.replace(/(?<!\\)\n/g, '\\n').replace(/(?<!\\)\r/g, '\\r');
         try {
-          const parsed = JSON.parse(fixedJson);
+          // Try jsonrepair for more robust fixing
+          const repaired = jsonrepair(json);
+          const parsed = JSON.parse(repaired);
           return parsed.website || parsed.data || parsed.content || parsed;
         } catch (e2) {
-          // If it's still failing, it might be truncated
-          // Try to close open structures (very basic repair)
-          let repaired = json;
-          
-          // If truncated mid-string
-          if ((repaired.match(/"/g) || []).length % 2 !== 0) {
-            repaired += '"';
-          }
-          
-          const openBraces = (repaired.match(/\{/g) || []).length;
-          const closeBraces = (repaired.match(/\}/g) || []).length;
-          const openBrackets = (repaired.match(/\[/g) || []).length;
-          const closeBrackets = (repaired.match(/\]/g) || []).length;
-          
-          for (let i = 0; i < openBrackets - closeBrackets; i++) repaired += ']';
-          for (let i = 0; i < openBraces - closeBraces; i++) repaired += '}';
-          
+          // Fallback to manual cleaning if jsonrepair fails
+          const fixedJson = json.replace(/(?<!\\)\n/g, '\\n').replace(/(?<!\\)\r/g, '\\r');
           try {
+            const repaired = jsonrepair(fixedJson);
             const parsed = JSON.parse(repaired);
             return parsed.website || parsed.data || parsed.content || parsed;
           } catch (e3) {
-            throw e; // Throw original error if repair fails
+            // If it's still failing, it might be severely truncated
+            // Try one last-ditch effort with manual closing
+            let manualRepair = json;
+            if ((manualRepair.match(/"/g) || []).length % 2 !== 0) manualRepair += '"';
+            const openBraces = (manualRepair.match(/\{/g) || []).length;
+            const closeBraces = (manualRepair.match(/\}/g) || []).length;
+            const openBrackets = (manualRepair.match(/\[/g) || []).length;
+            const closeBrackets = (manualRepair.match(/\]/g) || []).length;
+            for (let i = 0; i < openBrackets - closeBrackets; i++) manualRepair += ']';
+            for (let i = 0; i < openBraces - closeBraces; i++) manualRepair += '}';
+            
+            try {
+              const parsed = JSON.parse(manualRepair);
+              return parsed.website || parsed.data || parsed.content || parsed;
+            } catch (e4) {
+              throw e; // Throw original error if all repair attempts fail
+            }
           }
         }
       }

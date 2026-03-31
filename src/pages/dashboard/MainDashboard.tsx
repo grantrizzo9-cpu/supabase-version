@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
-import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { BASE_URL } from '../../constants';
+import { format } from 'date-fns';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -27,6 +28,11 @@ export default function MainDashboard() {
   const searchRef = useRef<HTMLDivElement>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallBtn, setShowInstallBtn] = useState(false);
+  const [todos, setTodos] = useState<any[]>([]);
+  const [newTodo, setNewTodo] = useState('');
+  const [newDeadline, setNewDeadline] = useState('');
+  const [loadingTodos, setLoadingTodos] = useState(true);
+  const [addingTodo, setAddingTodo] = useState(false);
 
   useEffect(() => {
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -64,7 +70,66 @@ export default function MainDashboard() {
       }
     };
     fetchData();
+
+    // To-do list subscription
+    const todosQuery = query(
+      collection(db, 'users', auth.currentUser.uid, 'todos'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubscribeTodos = onSnapshot(todosQuery, (snapshot) => {
+      setTodos(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setLoadingTodos(false);
+    }, (error) => {
+      console.error("Todos subscription error:", error);
+      setLoadingTodos(false);
+    });
+
+    return () => {
+      unsubscribeTodos();
+    };
   }, []);
+
+  const handleAddTodo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTodo.trim() || !auth.currentUser) return;
+
+    setAddingTodo(true);
+    try {
+      await addDoc(collection(db, 'users', auth.currentUser.uid, 'todos'), {
+        text: newTodo.trim(),
+        completed: false,
+        deadline: newDeadline || null,
+        createdAt: serverTimestamp()
+      });
+      setNewTodo('');
+      setNewDeadline('');
+    } catch (err) {
+      console.error("Error adding todo:", err);
+    } finally {
+      setAddingTodo(false);
+    }
+  };
+
+  const toggleTodo = async (todoId: string, completed: boolean) => {
+    if (!auth.currentUser) return;
+    try {
+      await updateDoc(doc(db, 'users', auth.currentUser.uid, 'todos', todoId), {
+        completed: !completed
+      });
+    } catch (err) {
+      console.error("Error updating todo:", err);
+    }
+  };
+
+  const deleteTodo = async (todoId: string) => {
+    if (!auth.currentUser) return;
+    try {
+      await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'todos', todoId));
+    } catch (err) {
+      console.error("Error deleting todo:", err);
+    }
+  };
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -124,30 +189,92 @@ export default function MainDashboard() {
             <p className="text-sm text-zinc-500">Your site is performing in the top 15% of your niche.</p>
         </div>
 
-        {/* AI Action Plan */}
-        <div className="lg:col-span-2 p-8 rounded-3xl bg-zinc-900 text-white shadow-xl flex gap-8">
-            <div className="flex-1">
-                <div className="flex items-center gap-3 mb-6">
-                    <BrainCircuit className="w-8 h-8 text-red-500" />
-                    <h3 className="text-2xl font-bold">AI Action Plan</h3>
+        {/* To-Do List */}
+        <div className="lg:col-span-2 p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <Target className="w-8 h-8 text-red-500" />
+                    <h3 className="text-2xl font-bold text-zinc-900">To-Do List</h3>
                 </div>
-                <ul className="space-y-4">
-                    <li className="flex items-start gap-3">
-                        <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0" />
-                        <p>Update your landing page headline to "Unlock Your Affiliate Potential" for higher conversions.</p>
-                    </li>
-                    <li className="flex items-start gap-3">
-                        <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0" />
-                        <p>Generate 3 new blog posts based on trending keywords in your niche.</p>
-                    </li>
-                </ul>
+                <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                    {todos.filter(t => !t.completed).length} Tasks Remaining
+                </p>
             </div>
-            <img 
-                src="https://picsum.photos/seed/ai-growth/400/300" 
-                alt="AI Growth" 
-                className="w-48 h-48 rounded-2xl object-cover hidden md:block"
-                referrerPolicy="no-referrer"
-            />
+
+            <form onSubmit={handleAddTodo} className="flex flex-col md:flex-row gap-3">
+                <input 
+                    type="text" 
+                    placeholder="What needs to be done?" 
+                    value={newTodo}
+                    onChange={(e) => setNewTodo(e.target.value)}
+                    className="flex-1 px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-sm focus:outline-none focus:border-red-500"
+                />
+                <div className="flex gap-2">
+                    <div className="relative flex-1 md:w-48">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                        <input 
+                            type="date" 
+                            value={newDeadline}
+                            onChange={(e) => setNewDeadline(e.target.value)}
+                            className="w-full pl-10 pr-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-xs focus:outline-none focus:border-red-500"
+                        />
+                    </div>
+                    <button 
+                        type="submit"
+                        disabled={addingTodo || !newTodo.trim()}
+                        className="px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 disabled:opacity-50 flex items-center gap-2 transition-all"
+                    >
+                        {addingTodo ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                        <span className="hidden sm:inline">Add Task</span>
+                    </button>
+                </div>
+            </form>
+
+            <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                {loadingTodos ? (
+                    <div className="flex justify-center py-12">
+                        <Loader2 className="w-8 h-8 animate-spin text-zinc-200" />
+                    </div>
+                ) : todos.length > 0 ? (
+                    todos.map((todo) => (
+                        <div key={todo.id} className="group flex items-center gap-4 p-4 hover:bg-zinc-50 rounded-2xl border border-transparent hover:border-zinc-100 transition-all">
+                            <button 
+                                onClick={() => toggleTodo(todo.id, todo.completed)}
+                                className={`shrink-0 transition-all transform active:scale-90 ${todo.completed ? 'text-green-500' : 'text-zinc-200 hover:text-zinc-400'}`}
+                            >
+                                <CheckCircle2 className="w-7 h-7" />
+                            </button>
+                            <div className="flex-1 min-w-0">
+                                <p className={`text-base font-medium leading-tight truncate ${todo.completed ? 'text-zinc-400 line-through' : 'text-zinc-800'}`}>
+                                    {todo.text}
+                                </p>
+                                {todo.deadline && (
+                                    <p className={`text-[11px] font-bold mt-1 flex items-center gap-1.5 ${
+                                        new Date(todo.deadline) < new Date() && !todo.completed ? 'text-red-500' : 'text-zinc-400'
+                                    }`}>
+                                        <Calendar className="w-3.5 h-3.5" />
+                                        Deadline: {format(new Date(todo.deadline), 'MMMM d, yyyy')}
+                                        {new Date(todo.deadline) < new Date() && !todo.completed && (
+                                            <span className="bg-red-50 px-1.5 py-0.5 rounded text-[9px] uppercase tracking-tighter ml-1">Overdue</span>
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+                            <button 
+                                onClick={() => deleteTodo(todo.id)}
+                                className="opacity-0 group-hover:opacity-100 p-2 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                            >
+                                <Trash2 className="w-5 h-5" />
+                            </button>
+                        </div>
+                    ))
+                ) : (
+                    <div className="text-center py-12 border-2 border-dashed border-zinc-50 rounded-3xl">
+                        <Target className="w-12 h-12 text-zinc-100 mx-auto mb-3" />
+                        <p className="text-sm text-zinc-400 font-medium">Your action plan is clear. Add a task to get started!</p>
+                    </div>
+                )}
+            </div>
         </div>
       </div>
 

@@ -121,8 +121,21 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
               )}
             </div>
           </div>
-          <div className="text-xs text-blue-600 font-medium max-w-[200px]">
-            Copy this IP to your registrar's API whitelist settings.
+          <div className="flex flex-col gap-2">
+            <button 
+              onClick={() => {
+                if (serverIp) {
+                  navigator.clipboard.writeText(serverIp);
+                  alert('IP copied to clipboard!');
+                }
+              }}
+              className="px-3 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Copy IP
+            </button>
+            <div className="text-[10px] text-blue-600 font-medium max-w-[150px]">
+              Copy this IP to your registrar's API whitelist settings.
+            </div>
           </div>
         </div>
       </div>

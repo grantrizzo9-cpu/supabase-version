@@ -158,5 +158,17 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update, delete: if isAdmin();
     }
+
+    // To-do list tasks
+    match /users/{userId}/todos/{todoId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+                      request.resource.data.text is string && 
+                      request.resource.data.text.size() > 0 && 
+                      request.resource.data.text.size() < 500 &&
+                      request.resource.data.completed is bool;
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
   }
 }
