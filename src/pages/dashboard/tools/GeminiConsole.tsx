@@ -47,7 +47,7 @@ export default function GeminiConsole() {
         userMsg,
         systemInstruction,
         undefined,
-        undefined,
+        'gemini',
         messages.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
         localStorage.getItem('gemini_api_key') || undefined,
         1

@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } fro
 import { db } from '../../firebase';
 import { User } from 'firebase/auth';
 import DNSInstructions from '../../components/DNSInstructions';
+import DNSUpdateForm from '../../components/DNSUpdateForm';
 import { useSearchParams } from 'react-router-dom';
 import HostingAssistant from '../../components/HostingAssistant';
 
@@ -642,6 +643,13 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                   </p>
                   
                   <DNSInstructions instructions={dnsInstructions} />
+                  
+                  <div className="mt-8">
+                    <DNSUpdateForm 
+                      onUpdateSuccess={(res) => alert('DNS Updated: ' + JSON.stringify(res))}
+                      onUpdateError={(err) => alert('Error: ' + err)}
+                    />
+                  </div>
                 </div>
               </div>
 

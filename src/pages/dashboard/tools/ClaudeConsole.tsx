@@ -151,9 +151,9 @@ export default function ClaudeConsole() {
 
       const response = await generateText(
         userMsg, 
-        "You are Claude 3.5 Sonnet, a highly capable and nuanced AI assistant. You are integrated into the Rizzos AI platform. Respond in a helpful, concise, and professional manner.",
+        "You are Claude 3.5 Sonnet, a highly capable and nuanced AI assistant. You are integrated into the Rizzos AI platform. Respond in a helpful, concise, and professional manner. If the user asks you to build or generate a website, explain that you can provide the code here, but for a full interactive building experience with live preview, they should use the 'Rizzos AI Website Generator' tool in the sidebar.",
         undefined,
-        undefined,
+        'claude',
         history,
         undefined,
         1,

@@ -123,9 +123,19 @@ export default function APIKeys({ user }: APIKeysProps) {
 
               {/* Anthropic */}
               <div className="space-y-2">
-                <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  Anthropic API Key
-                  <span className="text-[10px] font-normal text-zinc-400 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100">Claude 3.5 Sonnet</span>
+                <label className="text-sm font-bold text-zinc-700 flex items-center gap-2 justify-between">
+                  <div className="flex items-center gap-2">
+                    Anthropic API Key
+                    <span className="text-[10px] font-normal text-zinc-400 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100">Claude 3.5 Sonnet</span>
+                  </div>
+                  <a 
+                    href="https://console.anthropic.com/settings/keys" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-red-600 hover:underline flex items-center gap-1"
+                  >
+                    Get Key <ExternalLink className="w-2 h-2" />
+                  </a>
                 </label>
                 <div className="relative">
                   <input
@@ -143,6 +153,7 @@ export default function APIKeys({ user }: APIKeysProps) {
                     {showKeys['anthropic'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <p className="text-[10px] text-zinc-400">Required for Claude 3.5 Sonnet. Ensure you have credits in your Anthropic account.</p>
               </div>
 
               {/* Google Gemini */}

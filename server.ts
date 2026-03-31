@@ -670,6 +670,40 @@ async function startServer() {
     }
   });
 
+  // DNS Management Route
+  app.post('/api/dns/update', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const { recordId, type, name, content, proxied } = req.body;
+      if (!recordId || !type || !name || !content) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const result = await callCloudflare('PUT', `dns_records/${recordId}`, {
+        type,
+        name,
+        content,
+        proxied: proxied !== undefined ? proxied : true,
+        ttl: 1
+      });
+
+      res.json({ success: true, result });
+    } catch (err: any) {
+      console.error('DNS Update Error:', err);
+      res.status(500).json({ error: err.message || 'Failed to update DNS' });
+    }
+  });
+
   // Sitemap Route
   app.get('/sitemap.xml', async (req, res) => {
     const host = req.get('host');
@@ -909,8 +943,6 @@ async function startServer() {
         messages.push({ role: 'user', content: prompt });
 
         // Anthropic requires alternating roles starting with user
-        // If the first message is assistant, we might need to prepend a dummy user message or filter it
-        // But usually history starts with user. Let's just ensure we don't have consecutive same roles.
         const filteredMessages = messages.reduce((acc: any[], curr: any) => {
           if (acc.length === 0) {
             if (curr.role === 'user') acc.push(curr);
@@ -926,8 +958,10 @@ async function startServer() {
         }, []);
 
         try {
+          // Use SDK if possible, but axios is fine too if we handle it right
+          // Let's stick with axios but use the latest model name and better error handling
           const response = await axios.post('https://api.anthropic.com/v1/messages', {
-            model: 'claude-3-5-sonnet-20240620',
+            model: 'claude-3-5-sonnet-latest',
             max_tokens: 8192,
             system: systemInstruction,
             messages: filteredMessages
@@ -941,10 +975,25 @@ async function startServer() {
           return res.json({ text: response.data.content[0].text });
         } catch (anthropicError: any) {
           console.error('Anthropic API Error Details:', JSON.stringify(anthropicError.response?.data || {}, null, 2));
-          const msg = anthropicError.response?.data?.error?.message || anthropicError.message || 'Anthropic API error';
+          
+          const errorData = anthropicError.response?.data;
+          let msg = 'Anthropic API error';
+          
+          if (errorData?.error?.message) {
+            msg = errorData.error.message;
+          } else if (anthropicError.message) {
+            msg = anthropicError.message;
+          }
+
+          // If the error is about the model, it might be that the user's key doesn't have access to 3.5 Sonnet
+          // We can try to provide a more helpful message
+          if (msg.toLowerCase().includes('model') || msg.toLowerCase().includes('not found')) {
+            msg += ". This might mean your Anthropic account doesn't have access to Claude 3.5 Sonnet yet, or your API key is invalid.";
+          }
+
           return res.status(anthropicError.response?.status || 500).json({ 
             error: `Claude Error: ${msg}`,
-            details: anthropicError.response?.data
+            details: errorData
           });
         }
 
