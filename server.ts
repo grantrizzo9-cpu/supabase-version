@@ -725,6 +725,38 @@ async function startServer() {
     res.send(sitemap);
   });
 
+  app.post('/api/domains/cloudflare/setup', async (req, res) => {
+    const { userId, domain } = req.body;
+    if (!userId || !domain) return res.status(400).json({ error: 'Missing required fields' });
+
+    try {
+      const records = [
+        { type: 'A', name: '@', content: '216.239.32.21', proxied: false },
+        { type: 'A', name: '@', content: '216.239.34.21', proxied: false },
+        { type: 'A', name: '@', content: '216.239.36.21', proxied: false },
+        { type: 'A', name: '@', content: '216.239.38.21', proxied: false },
+        { type: 'TXT', name: '@', content: 'fah-claim=401xrtletwx' },
+        { type: 'CNAME', name: '_acme-challenge_gmymgfc4s1t', content: 'fkyss90acmi.10.authorize.certificatemanager.goog.', proxied: false },
+        { type: 'CNAME', name: 'www', content: 'ghs.googlehosted.com', proxied: false }
+      ];
+
+      const results = [];
+      for (const record of records) {
+        try {
+          const result = await callCloudflare('POST', 'dns_records', record);
+          results.push({ record, success: true, result });
+        } catch (err: any) {
+          results.push({ record, success: false, error: err.message });
+        }
+      }
+
+      res.json({ success: true, results });
+    } catch (error: any) {
+      console.error('Cloudflare Setup Error:', error.message);
+      res.status(500).json({ error: 'Failed to setup Cloudflare DNS', details: error.message });
+    }
+  });
+
   // Cloudflare Helper Function
   async function callCloudflare(method: string, endpoint: string, data?: any) {
     const token = process.env.CLOUDFLARE_API_TOKEN;

@@ -12,9 +12,9 @@ interface DNSInstructionsProps {
 
 export default function DNSInstructions({ instructions }: DNSInstructionsProps) {
   const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
-  const txtRecord = instructions?.txtRecord || 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d';
-  const acmeCname = instructions?.acmeCname || '_acme-challenge_67w7b3voeym4z3gv';
-  const acmeTarget = instructions?.acmeTarget || '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.';
+  const txtRecord = instructions?.txtRecord || 'fah-claim=401xrtletwx';
+  const acmeCname = instructions?.acmeCname || '_acme-challenge_gmymgfc4s1t';
+  const acmeTarget = instructions?.acmeTarget || 'fkyss90acmi.10.authorize.certificatemanager.goog.';
   const wwwCname = instructions?.cname || 'ghs.googlehosted.com';
 
   return (

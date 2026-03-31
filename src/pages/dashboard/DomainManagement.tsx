@@ -133,6 +133,33 @@ export default function DomainManagement({ user }: DomainManagementProps) {
     }
   };
 
+  const handleCloudflareSetup = async () => {
+    if (!domainToConnect) {
+      setVerificationResult('Please enter a domain name.');
+      return;
+    }
+    setVerifying(true);
+    setVerificationResult(null);
+    try {
+      const response = await fetch('/api/domains/cloudflare/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user?.uid, domain: domainToConnect })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setVerificationResult('Success! Cloudflare DNS records have been updated.');
+      } else {
+        setVerificationResult('Error: ' + (data.error || 'Failed to setup Cloudflare DNS'));
+      }
+    } catch (err) {
+      console.error('Cloudflare setup error:', err);
+      setVerificationResult('An error occurred during Cloudflare setup.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   useEffect(() => {
     const fetchWebsites = async () => {
       if (!user) return;
@@ -368,20 +395,22 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-4">
-                  <button 
-                    onClick={() => setActiveTab('connect')}
-                    className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2"
-                  >
-                    <Rocket className="w-5 h-5" /> Enable Cloudflare Bridge
-                  </button>
-                  <button 
-                    onClick={() => window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank')}
-                    className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all"
-                  >
-                    View Setup Guide
-                  </button>
-                </div>
+                  <div className="flex flex-wrap gap-4">
+                    <button 
+                      onClick={handleCloudflareSetup}
+                      disabled={verifying}
+                      className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {verifying ? <Loader2 className="w-5 h-5 animate-spin" /> : <Rocket className="w-5 h-5" />}
+                      One-Click Cloudflare Setup
+                    </button>
+                    <button 
+                      onClick={() => window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank')}
+                      className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all"
+                    >
+                      View Setup Guide
+                    </button>
+                  </div>
               </div>
               
               <div className="w-full lg:w-1/3 space-y-4">
