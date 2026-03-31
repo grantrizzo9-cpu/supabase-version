@@ -14,7 +14,8 @@ import {
   Info,
   ShieldAlert,
   Server,
-  Zap
+  Zap,
+  ExternalLink
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
