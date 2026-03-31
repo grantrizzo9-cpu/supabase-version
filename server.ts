@@ -842,7 +842,9 @@ async function startServer() {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      const apiKeys = userData.apiKeys || {};
+      // Fetch API keys from user_secrets
+      const secretsDoc = await db.collection('user_secrets').doc(userId).get();
+      const apiKeys = secretsDoc.exists ? secretsDoc.data() : {};
 
       if (modelId === 'base44') {
         const apiKey = apiKeys.base44;
@@ -880,6 +882,32 @@ async function startServer() {
         });
         return res.json({ text: response.data.text });
 
+      } else if (modelId === 'claude') {
+        const apiKey = apiKeys.anthropic;
+        if (!apiKey) return res.status(400).json({ error: 'Anthropic API Key missing. Please configure it in Settings.' });
+
+        const messages = [
+          ...(history || []).map((m: any) => ({
+            role: m.role === 'user' ? 'user' : 'assistant',
+            content: m.parts[0].text
+          })),
+          { role: 'user', content: prompt }
+        ];
+
+        const response = await axios.post('https://api.anthropic.com/v1/messages', {
+          model: 'claude-3-5-sonnet-20240620',
+          max_tokens: 4096,
+          system: systemInstruction,
+          messages: messages
+        }, {
+          headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json'
+          }
+        });
+        return res.json({ text: response.data.content[0].text });
+
       } else {
         return res.status(400).json({ error: 'Unsupported or unconfigured model' });
       }
@@ -908,7 +936,9 @@ async function startServer() {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      const apiKeys = userData.apiKeys || {};
+      // Fetch API keys from user_secrets
+      const secretsDoc = await db.collection('user_secrets').doc(userId).get();
+      const apiKeys = secretsDoc.exists ? secretsDoc.data() : {};
 
       if (modelId === 'replicate') {
         const apiKey = apiKeys.replicate;

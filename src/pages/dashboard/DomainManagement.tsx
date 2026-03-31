@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { User } from 'firebase/auth';
 import DNSInstructions from '../../components/DNSInstructions';
 import { useSearchParams } from 'react-router-dom';
+import HostingAssistant from '../../components/HostingAssistant';
 
 import { BASE_URL } from '../../constants';
 
@@ -40,6 +41,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [loadingWebsites, setLoadingWebsites] = useState(true);
   const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
 
@@ -249,7 +251,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       if (data.success) {
         setDnsInstructions(data.instructions);
         setVerificationResult(
-          `Success! Your domain ${domainToConnect} has been provisioned. ` +
+          `Success! Your domain ${domainToConnect} has been provisioned on Rizzo's AI Secure Hosting. ` +
           `Please update your DNS records as shown below.`
         );
       } else {
@@ -295,14 +297,24 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   };
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-6">
-      <section>
-        <h1 className="text-xl lg:text-2xl font-bold mb-0.5 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
-          Domain & Hosting Setup
-        </h1>
-        <p className="text-zinc-500 text-sm lg:text-base">
-          Get your custom domain and connect it to your hosting.
-        </p>
+    <>
+      <div className="space-y-4 max-w-5xl mx-auto pb-6">
+      <section className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl lg:text-2xl font-bold mb-0.5 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
+            Rizzo's AI Domain & Hosting Setup
+          </h1>
+          <p className="text-zinc-500 text-sm lg:text-base">
+            Connect your custom domain to our secure Google Cloud infrastructure.
+          </p>
+        </div>
+        <button 
+          onClick={() => setIsAssistantOpen(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-xs font-bold rounded-lg hover:bg-zinc-800 transition-all"
+        >
+          <HelpCircle className="w-4 h-4" /> Hosting Assistant
+        </button>
+      </section>
         
         {configStatus && (
           <div className="mt-4 flex gap-4">
@@ -316,7 +328,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
             </div>
           </div>
         )}
-      </section>
 
       {/* Tabs */}
       <div className="flex space-x-1 bg-zinc-100/50 p-1 rounded-xl w-fit">
@@ -891,5 +902,10 @@ export default function DomainManagement({ user }: DomainManagementProps) {
         </div>
       )}
     </div>
+    <HostingAssistant 
+      isOpen={isAssistantOpen} 
+      onClose={() => setIsAssistantOpen(false)} 
+    />
+    </>
   );
 }

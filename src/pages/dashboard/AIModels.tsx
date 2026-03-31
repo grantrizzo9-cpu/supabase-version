@@ -78,6 +78,15 @@ export default function AIModels() {
       icon: Zap,
       color: 'text-orange-600 bg-orange-50',
       toolPath: '/dashboard/ai-content/image'
+    },
+    {
+      id: 'claude',
+      name: 'Anthropic Claude 3.5 Sonnet',
+      description: 'Experience the power of Claude 3.5 Sonnet for highly creative and nuanced content generation. Requires your own Anthropic API key.',
+      status: 'Active',
+      icon: Sparkles,
+      color: 'text-zinc-600 bg-zinc-50',
+      toolPath: '/dashboard/ai-content/engine'
     }
   ];
 
@@ -171,7 +180,7 @@ export default function AIModels() {
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               <Link 
-                to="/dashboard/settings?tab=ai"
+                to="/dashboard/api-keys"
                 className="px-6 py-3 bg-white border border-zinc-200 text-zinc-900 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center gap-2"
               >
                 Configure API Keys <ArrowRight className="w-4 h-4" />

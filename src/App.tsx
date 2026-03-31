@@ -40,6 +40,8 @@ import SearchConsole from './pages/dashboard/SearchConsole';
 import Leads from './pages/dashboard/tools/Leads';
 import GettingStarted from './pages/dashboard/GettingStarted';
 import AIModels from './pages/dashboard/AIModels';
+import APIKeys from './pages/dashboard/APIKeys';
+import AppDownload from './pages/dashboard/AppDownload';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -185,6 +187,8 @@ export default function App() {
                   <Route path="ai-models" element={<AIModels />} />
                   <Route path="leads" element={<Leads />} />
                   <Route path="settings" element={<Settings />} />
+                  <Route path="api-keys" element={<APIKeys user={user} />} />
+                  <Route path="download" element={<AppDownload />} />
                   <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
                   <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
                   <Route path="getting-started" element={<GettingStarted />} />

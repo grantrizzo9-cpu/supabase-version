@@ -23,7 +23,7 @@ export default function ChatBot() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'model', content: 'Hello! I am your Rizzosai assistant. How can I help you today?' }
+    { id: '1', role: 'model', content: 'Hello! I am your Rizzo\'s AI assistant. How can I help you today?' }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(() => localStorage.getItem('isAdminMode') === 'true');
@@ -159,7 +159,7 @@ export default function ChatBot() {
                   <Bot className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold">Rizzosai Assistant</h3>
+                  <h3 className="text-sm font-bold">Rizzo's AI Assistant</h3>
                   <div className="flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
                     <span className="text-[10px] text-zinc-400 uppercase font-bold tracking-wider">Online</span>
@@ -229,7 +229,7 @@ export default function ChatBot() {
                 {/* Input */}
                 <div className="p-4 bg-white border-t border-zinc-100">
                   <div className="relative">
-                    <label htmlFor="chat-input" className="sr-only">Ask Rizzosai anything</label>
+                    <label htmlFor="chat-input" className="sr-only">Ask Rizzo's AI anything</label>
                     <input
                       id="chat-input"
                       name="chat-input"
@@ -237,7 +237,7 @@ export default function ChatBot() {
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                      placeholder="Ask Rizzosai anything..."
+                      placeholder="Ask Rizzo's AI anything..."
                       className="w-full bg-zinc-50 border border-zinc-200 rounded-2xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:border-red-500 transition-colors"
                     />
                     <button

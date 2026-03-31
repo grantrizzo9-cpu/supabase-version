@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy, getDoc } from 'firebase/firestore';
-import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search } from 'lucide-react';
+import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
@@ -147,7 +147,7 @@ export default function MyWebsites() {
           <p className="text-zinc-500">Manage and deploy your AI-generated affiliate sites.</p>
         </div>
         <Link 
-          to="/dashboard/ai-studio/website"
+          to="/dashboard/ai-content/website"
           className="flex items-center gap-2 px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
         >
           <Plus className="w-5 h-5" /> Build New Site
@@ -178,7 +178,7 @@ export default function MyWebsites() {
                 ) : (
                   <div className="flex gap-2">
                     <Link
-                      to={`/dashboard/ai-studio/website?edit=${site.id}`}
+                      to={`/dashboard/ai-content/website?edit=${site.id}`}
                       className="p-2 text-zinc-600 bg-white/90 backdrop-blur-sm hover:bg-zinc-50 rounded-full transition-all border border-zinc-100 shadow-md"
                       title="Edit Website"
                     >
@@ -207,15 +207,20 @@ export default function MyWebsites() {
                 </div>
               </div>
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold truncate text-zinc-900">{site.niche}</h3>
-                  <span className={cn(
-                    "px-2 py-1 rounded-md text-[10px] font-bold border uppercase tracking-tighter",
-                    site.status === 'Live' ? "bg-red-500/10 text-red-600 border-red-500/20" : "bg-zinc-100 text-zinc-500 border-zinc-200"
-                  )}>
-                    {site.status}
-                  </span>
-                </div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold truncate text-zinc-900">{site.niche}</h3>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[8px] font-bold uppercase tracking-wider border border-blue-100">
+                        <ShieldCheck className="w-2.5 h-2.5" /> Secure Hosting
+                      </span>
+                      <span className={cn(
+                        "px-2 py-1 rounded-md text-[10px] font-bold border uppercase tracking-tighter",
+                        site.status === 'Live' ? "bg-red-500/10 text-red-600 border-red-500/20" : "bg-zinc-100 text-zinc-500 border-zinc-200"
+                      )}>
+                        {site.status}
+                      </span>
+                    </div>
+                  </div>
                 <p className="text-xs text-zinc-500">Created on {site.createdAt ? format(site.createdAt.toDate(), 'MMM d, yyyy') : 'N/A'}</p>
                 
                 {site.status === 'Live' && (

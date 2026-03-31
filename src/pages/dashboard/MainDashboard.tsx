@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2 } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -313,13 +313,13 @@ export default function MainDashboard() {
               Install Rizzos AI on your phone for a native experience. Access your dashboard, generate content, and track earnings on the go.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <button 
-                onClick={copyAppLink}
+              <Link 
+                to="/dashboard/download"
                 className="flex items-center gap-2 px-4 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-bold text-zinc-700 hover:bg-zinc-50 transition-all shadow-sm"
               >
-                <Copy className="w-3 h-3" />
-                {copied ? 'Link Copied!' : 'Copy App Link'}
-              </button>
+                <Download className="w-3 h-3" />
+                Installation Guide
+              </Link>
               {showInstallBtn && (
                 <button 
                   onClick={handleInstallClick}

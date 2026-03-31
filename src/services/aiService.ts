@@ -156,24 +156,29 @@ export const generateText = async (
   // Check for API keys to determine if we should fallback to Gemini
   let useFallback = false;
   let finalSystemInstruction = systemInstruction;
+  let userApiKey = apiKey;
 
-  if (modelId === 'base44' || modelId === 'replit') {
-    if (auth.currentUser) {
-      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      const apiKeys = userDoc.data()?.apiKeys || {};
-      
-      if (modelId === 'base44' && !apiKeys.base44) {
-        useFallback = true;
-        finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
-      } else if (modelId === 'replit' && !apiKeys.replit) {
-        useFallback = true;
-        finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
-      }
+  if (auth.currentUser) {
+    const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
+    const apiKeys = secretsDoc.exists() ? secretsDoc.data() : {};
+    
+    if (modelId === 'base44' && !apiKeys.base44) {
+      useFallback = true;
+    } else if (modelId === 'replit' && !apiKeys.replit) {
+      useFallback = true;
+    } else if (modelId === 'claude' && !apiKeys.anthropic) {
+      useFallback = true;
+    } else if (modelId === 'gemini' && apiKeys.google) {
+      userApiKey = apiKeys.google;
+    }
+
+    if (useFallback) {
+      finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
     }
   }
 
   if (modelId === 'gemini' || useFallback) {
-    const ai = new GoogleGenAI({ apiKey: apiKey || process.env.GEMINI_API_KEY || '' });
+    const ai = new GoogleGenAI({ apiKey: userApiKey || process.env.GEMINI_API_KEY || '' });
     
     // Format history for Gemini
     const contents = history.length > 0 

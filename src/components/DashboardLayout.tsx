@@ -18,7 +18,9 @@ import {
   X,
   Home,
   Rocket,
-  Lock
+  Lock,
+  Key,
+  Smartphone
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import ErrorBoundary from './ErrorBoundary';
@@ -98,6 +100,8 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree },
+    { name: 'API Keys', path: '/dashboard/api-keys', icon: Key },
+    { name: 'Download App', path: '/dashboard/download', icon: Smartphone },
     ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock }] : []),
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen },
     { name: 'Referrals', path: '/dashboard/referrals', icon: Users },
