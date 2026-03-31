@@ -144,6 +144,7 @@ export default function Auth() {
           username: username.toLowerCase(),
           plan: 'Free',
           isPaid: false,
+          credits: 10,
           referrer: referrer,
           createdAt: serverTimestamp(),
           isAdmin: user.email === ADMIN_EMAIL
@@ -249,6 +250,7 @@ export default function Auth() {
           username: generatedUsername.toLowerCase(),
           plan: 'Free',
           isPaid: false,
+          credits: 10,
           referrer: referrer,
           createdAt: serverTimestamp(),
           isAdmin: user.email === ADMIN_EMAIL

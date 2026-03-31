@@ -14,7 +14,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && 
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true || 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true || 
          (request.auth.token.email == "rentapog@gmail.com" && request.auth.token.email_verified == true));
     }
 
@@ -41,9 +41,9 @@ service cloud.firestore {
       return data.uid is string && data.uid.size() > 0 && data.uid.size() < 128 &&
              data.email is string && data.email.size() < 256 &&
              data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
-             data.plan in ['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'] &&
-             data.isPaid is bool &&
-             data.credits is number;
+             data.get('plan', 'Free') in ['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'] &&
+             data.get('isPaid', false) is bool &&
+             data.get('credits', 0) is number;
     }
 
     function isValidAffiliateProfile(data) {
@@ -59,6 +59,13 @@ service cloud.firestore {
              data.name is string && data.name.size() > 0 && data.name.size() < 100;
     }
 
+    function isValidAIMessage(data) {
+      return data.role in ['user', 'ai'] &&
+             data.content is string && data.content.size() > 0 &&
+             data.timestamp is string &&
+             data.createdAt is timestamp;
+    }
+
     // ===============================================================
     // Rules
     // ===============================================================
@@ -68,11 +75,68 @@ service cloud.firestore {
       allow read: if isAuthenticated();
     }
 
-    // User profiles
+    // User profiles and subcollections
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.isAdmin == false;
-      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.isAdmin == resource.data.isAdmin) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('isAdmin', false) == false;
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)) || isAdmin();
+
+      // Content projects
+      match /contentProjects/{projectId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidContentProject(request.resource.data) && request.resource.data.uid == userId;
+        allow update: if (isOwner(userId) && isValidContentProject(request.resource.data) && uidNotModified()) || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
+
+        match /generatedContents/{contentId} {
+          allow read: if isOwner(userId) || isAdmin();
+          allow create: if isOwner(userId);
+          allow update, delete: if isOwner(userId) || isAdmin();
+        }
+      }
+
+      // Websites
+      match /websites/{websiteId} {
+        allow read: if isOwner(userId) || isAdmin() || resource.data.status == 'Live';
+        allow write: if isOwner(userId) || isAdmin();
+      }
+
+      // Downloads history
+      match /downloads/{downloadId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && 
+                        request.resource.data.name is string && 
+                        request.resource.data.name.size() < 256 &&
+                        request.resource.data.type == 'project-zip';
+        allow delete: if isOwner(userId) || isAdmin();
+        allow update: if isAdmin();
+      }
+
+      // AI Engine conversation history
+      match /ai-engine-messages/{messageId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidAIMessage(request.resource.data);
+        allow update, delete: if isAdmin();
+      }
+
+      // Claude conversation history
+      match /claude-messages/{messageId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidAIMessage(request.resource.data);
+        allow update, delete: if isAdmin();
+      }
+
+      // To-do list tasks
+      match /todos/{todoId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && 
+                        request.resource.data.text is string && 
+                        request.resource.data.text.size() > 0 && 
+                        request.resource.data.text.size() < 500 &&
+                        request.resource.data.completed is bool;
+        allow update: if isOwner(userId) || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
+      }
     }
 
     // User secrets (API Keys) - ONLY owner can read/write
@@ -100,26 +164,6 @@ service cloud.firestore {
       allow create: if isAuthenticated() && request.auth.uid == referredUserId;
     }
 
-    // Content projects
-    match /users/{userId}/contentProjects/{projectId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && isValidContentProject(request.resource.data) && request.resource.data.uid == userId;
-      allow update: if (isOwner(userId) && isValidContentProject(request.resource.data) && uidNotModified()) || isAdmin();
-      allow delete: if isOwner(userId) || isAdmin();
-    }
-
-    match /users/{userId}/contentProjects/{projectId}/generatedContents/{contentId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId);
-      allow update, delete: if isOwner(userId) || isAdmin();
-    }
-
-    // Websites
-    match /users/{userId}/websites/{websiteId} {
-      allow read: if isOwner(userId) || isAdmin() || resource.data.status == 'Live';
-      allow write: if isOwner(userId) || isAdmin();
-    }
-
     // Domain mappings
     match /domain_mappings/{domainName} {
       allow read: if true;
@@ -144,36 +188,6 @@ service cloud.firestore {
     // Registrar settings - ONLY owner can read/write
     match /registrar_settings/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // User downloads history
-    match /users/{userId}/downloads/{downloadId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && 
-                      request.resource.data.name is string && 
-                      request.resource.data.name.size() < 256 &&
-                      request.resource.data.type == 'project-zip';
-      allow delete: if isOwner(userId) || isAdmin();
-      allow update: if isAdmin();
-    }
-
-    // AI Engine conversation history
-    match /users/{userId}/ai-engine-messages/{messageId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId);
-      allow update, delete: if isAdmin();
-    }
-
-    // To-do list tasks
-    match /users/{userId}/todos/{todoId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && 
-                      request.resource.data.text is string && 
-                      request.resource.data.text.size() > 0 && 
-                      request.resource.data.text.size() < 500 &&
-                      request.resource.data.completed is bool;
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isOwner(userId) || isAdmin();
     }
   }
 }

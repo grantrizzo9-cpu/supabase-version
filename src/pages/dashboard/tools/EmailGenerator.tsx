@@ -24,8 +24,8 @@ export default function EmailGenerator() {
     setError(null);
     try {
       const prompt = type === 'list-building' 
-        ? `Write ${count} compelling marketing email(s) for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable.`
-        : `Write a sequence of ${count} persuasive follow-up emails for a niche in: ${niche}. These emails should nurture leads who have already joined the list, providing value and eventually leading to a sale or specific action. Ensure a logical progression throughout the sequence.`;
+        ? `Write ${count} compelling marketing email(s) for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. ${count > 10 ? 'Keep each email concise but high-impact.' : ''}`
+        : `Write a sequence of ${count} persuasive follow-up emails for a niche in: ${niche}. These emails should nurture leads who have already joined the list, providing value and eventually leading to a sale or specific action. Ensure a logical progression throughout the sequence. ${count > 10 ? 'Keep each email concise but high-impact.' : ''}`;
 
       const text = await generateText(
         `${prompt} Provide a subject line for each email. Return the result as a JSON array of objects with 'subject' and 'body' fields.`,
@@ -46,7 +46,7 @@ export default function EmailGenerator() {
         undefined,
         0.1 * count, // Cost scales with count
         undefined,
-        Math.max(4096, count * 800) // Increase token limit for large counts
+        Math.min(8192, Math.max(4096, count * 600)) // Cap at 8192 for Flash model stability
       );
 
       const result = JSON.parse(text || '[]');

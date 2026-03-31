@@ -189,6 +189,7 @@
     "/registrar_settings/{userId}": { "schema": "RegistrarSettings", "description": "Registrar settings for a specific user." },
     "/users/{userId}/downloads/{downloadId}": { "schema": "DownloadHistory", "description": "User download history" },
     "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." },
+    "/users/{userId}/claude-messages/{messageId}": { "schema": "AIMessage", "description": "User's Claude conversation history." },
     "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" }
   }
 }

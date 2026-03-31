@@ -32,6 +32,58 @@ const KEYWORDS = [
   "Tech Startup"
 ];
 
+// Define OperationType and FirestoreErrorInfo interfaces
+enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId: string | undefined;
+    email: string | undefined;
+    emailVerified: boolean | undefined;
+    isAnonymous: boolean | undefined;
+    tenantId: string | undefined;
+    providerInfo: {
+      providerId: string;
+      displayName: string | null;
+      email: string | null;
+      photoUrl: string | null;
+    }[];
+  }
+}
+
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo: auth.currentUser?.providerData.map(provider => ({
+        providerId: provider.providerId,
+        displayName: provider.displayName,
+        email: provider.email,
+        photoUrl: provider.photoURL
+      })) || []
+    },
+    operationType,
+    path
+  }
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
 export default function WebsiteBuilder() {
   const [prompt, setPrompt] = useState('');
   const [affiliateLink, setAffiliateLink] = useState('');
@@ -390,19 +442,31 @@ export default function WebsiteBuilder() {
       let siteId = selectedWebsite?.id;
 
       if (selectedWebsite) {
-        await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedWebsite.id), websiteData);
+        try {
+          await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', selectedWebsite.id), websiteData);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser.uid}/websites/${selectedWebsite.id}`);
+        }
       } else {
-        const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
-        siteId = docRef.id;
+        try {
+          const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
+          siteId = docRef.id;
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `users/${auth.currentUser.uid}/websites`);
+        }
       }
 
       // Update Domain Mapping
       if (domainName) {
-        await setDoc(doc(db, 'domain_mappings', domainName), {
-          userId: auth.currentUser.uid,
-          siteId: siteId,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
+        try {
+          await setDoc(doc(db, 'domain_mappings', domainName), {
+            userId: auth.currentUser.uid,
+            siteId: siteId,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `domain_mappings/${domainName}`);
+        }
       }
 
       setGeneratedContent(content);
@@ -427,8 +491,7 @@ export default function WebsiteBuilder() {
       await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'websites', siteId));
       setDeletingId(null);
     } catch (err: any) {
-      console.error("Error deleting website:", err);
-      setError(err.message || "Failed to delete website.");
+      handleFirestoreError(err, OperationType.DELETE, `users/${auth.currentUser.uid}/websites/${siteId}`);
     } finally {
       setLoading(false);
     }
@@ -444,7 +507,7 @@ export default function WebsiteBuilder() {
         publishedAt: newStatus === 'Live' ? serverTimestamp() : null
       });
     } catch (err) {
-      console.error("Error updating website status:", err);
+      handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser.uid}/websites/${siteId}`);
     }
   };
 

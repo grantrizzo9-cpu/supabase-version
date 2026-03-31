@@ -9,7 +9,12 @@ import {
   DollarSign,
   Users,
   Target,
-  ArrowLeft
+  ArrowLeft,
+  MousePointer2,
+  Calendar,
+  FileText,
+  Image as ImageIcon,
+  Video
 } from 'lucide-react';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -118,6 +123,122 @@ export default function Affiliates() {
                   <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Payments</div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Silent Referral System Section */}
+      <section className="py-24 px-6 border-t border-zinc-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div className="order-2 lg:order-1 relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-purple-500/20 blur-3xl rounded-full opacity-30" />
+              <div className="relative p-8 rounded-[40px] bg-white border border-zinc-100 shadow-xl overflow-hidden">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-3 h-3 rounded-full bg-red-500" />
+                  <div className="w-3 h-3 rounded-full bg-zinc-200" />
+                  <div className="w-3 h-3 rounded-full bg-zinc-200" />
+                </div>
+                <div className="space-y-4">
+                  <div className="h-8 w-1/3 bg-zinc-100 rounded-lg animate-pulse" />
+                  <div className="h-32 w-full bg-zinc-50 rounded-2xl border border-zinc-100 flex items-center justify-center">
+                    <p className="text-zinc-400 text-sm font-mono">Your AI Generated Content...</p>
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="px-3 py-1.5 rounded-full bg-zinc-900 text-[10px] text-white font-bold flex items-center gap-2">
+                      Powered by Rizzos AI <Zap className="w-3 h-3 text-red-500 fill-red-500" />
+                    </div>
+                  </div>
+                </div>
+                <div className="absolute -bottom-4 -right-4 p-4 bg-red-600 text-white rounded-2xl shadow-lg transform rotate-3">
+                  <p className="text-xs font-bold">Auto-Embedded Affiliate Link</p>
+                </div>
+              </div>
+            </div>
+            <div className="order-1 lg:order-2">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-red-600 text-sm font-bold mb-6">
+                <MousePointer2 className="w-4 h-4" /> Exclusive Feature
+              </div>
+              <h2 className="text-4xl font-bold mb-6 leading-tight">The Silent Referral System</h2>
+              <p className="text-zinc-600 text-lg mb-8 leading-relaxed">
+                Every tool, blog post, and website your audience creates using Rizzos AI includes a subtle, high-converting "Powered by Rizzos AI" badge.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  "Automatic ID Injection: Your affiliate ID is baked into every asset created.",
+                  "Passive Growth: Earn from users who discover Rizzos through your content creators.",
+                  "Non-Intrusive Design: Professional badges that enhance trust while driving clicks.",
+                  "Viral Loop: One referral can lead to dozens more through their own generated sites."
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-red-600 shrink-0" />
+                    <span className="text-zinc-700 font-medium">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Payouts & Resources Section */}
+      <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {/* Payouts */}
+            <div className="p-10 rounded-[40px] bg-white border border-zinc-100 shadow-sm">
+              <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mb-8 text-emerald-600">
+                <Calendar className="w-7 h-7" />
+              </div>
+              <h3 className="text-3xl font-bold mb-6">Reliable Payouts</h3>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between py-4 border-b border-zinc-50">
+                  <span className="text-zinc-500 font-medium">Schedule</span>
+                  <span className="font-bold">Monthly (Net-30)</span>
+                </div>
+                <div className="flex items-center justify-between py-4 border-b border-zinc-50">
+                  <span className="text-zinc-500 font-medium">Minimum Payout</span>
+                  <span className="font-bold">$50.00</span>
+                </div>
+                <div className="flex items-center justify-between py-4 border-b border-zinc-50">
+                  <span className="text-zinc-500 font-medium">Methods</span>
+                  <span className="font-bold">PayPal, Stripe, Wire</span>
+                </div>
+              </div>
+              <p className="mt-8 text-zinc-500 text-sm italic">
+                * Commissions are verified after a 30-day window to account for our money-back guarantee.
+              </p>
+            </div>
+
+            {/* Resources */}
+            <div className="p-10 rounded-[40px] bg-zinc-900 text-white shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-10">
+                <Target className="w-32 h-32" />
+              </div>
+              <div className="w-14 h-14 bg-red-600 rounded-2xl flex items-center justify-center mb-8 text-white">
+                <Zap className="w-7 h-7" />
+              </div>
+              <h3 className="text-3xl font-bold mb-6">Marketing Resources</h3>
+              <p className="text-zinc-400 mb-8 leading-relaxed">
+                We provide everything you need to succeed. Access your partner portal for high-converting assets:
+              </p>
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { icon: ImageIcon, label: "Banners & Ads" },
+                  { icon: FileText, label: "Email Swipes" },
+                  { icon: Video, label: "Video Assets" },
+                  { icon: Target, label: "Landing Pages" }
+                ].map((item, i) => (
+                  <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                    <item.icon className="w-5 h-5 text-red-500" />
+                    <span className="text-sm font-bold">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+              <Link to="/auth" className="mt-10 w-full py-4 bg-white text-zinc-900 font-bold rounded-2xl hover:bg-zinc-100 transition-all flex items-center justify-center gap-2">
+                Access Portal <ArrowRight className="w-5 h-5" />
+              </Link>
             </div>
           </div>
         </div>
