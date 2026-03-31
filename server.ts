@@ -1815,8 +1815,8 @@ async function startServer() {
       content: (name: string) => `
         <p>Hi ${name},</p>
         <p>The biggest reason niche sites fail is "Content Burnout." Writing 2,000 words a day is hard.</p>
-        <p>Our <strong>AI Content Studio</strong> does the heavy lifting for you. It doesn't just "spin" text; it researches and writes SEO-optimized articles that actually read like a human wrote them.</p>
-        <p><a href="${process.env.APP_URL}/dashboard/ai-studio">Try the Studio here.</a></p>
+        <p>Our <strong>Rizzos AI Content</strong> does the heavy lifting for you. It doesn't just "spin" text; it researches and writes SEO-optimized articles that actually read like a human wrote them.</p>
+        <p><a href="${process.env.APP_URL}/dashboard/ai-content">Try Rizzos AI Content here.</a></p>
       `
     },
     {

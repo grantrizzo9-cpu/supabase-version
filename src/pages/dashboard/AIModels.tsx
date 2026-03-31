@@ -50,7 +50,7 @@ export default function AIModels() {
       status: 'Active',
       icon: Sparkles,
       color: 'text-blue-600 bg-blue-50',
-      toolPath: '/dashboard/ai-studio/engine'
+      toolPath: '/dashboard/ai-content/engine'
     },
     {
       id: 'base44',
@@ -59,7 +59,7 @@ export default function AIModels() {
       status: 'Active',
       icon: Cpu,
       color: 'text-purple-600 bg-purple-50',
-      toolPath: '/dashboard/ai-studio/engine'
+      toolPath: '/dashboard/ai-content/engine'
     },
     {
       id: 'replit',
@@ -68,7 +68,7 @@ export default function AIModels() {
       status: 'Active',
       icon: Code,
       color: 'text-red-600 bg-red-50',
-      toolPath: '/dashboard/ai-studio/code'
+      toolPath: '/dashboard/ai-content/code'
     },
     {
       id: 'replicate',
@@ -77,7 +77,7 @@ export default function AIModels() {
       status: 'Available',
       icon: Zap,
       color: 'text-orange-600 bg-orange-50',
-      toolPath: '/dashboard/ai-studio/image'
+      toolPath: '/dashboard/ai-content/image'
     }
   ];
 

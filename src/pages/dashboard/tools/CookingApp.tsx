@@ -71,7 +71,7 @@ export default function CookingApp() {
           <ChefHat className="w-6 h-6" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-zinc-900">Culinary Creative Studio</h2>
+          <h2 className="text-lg font-bold text-zinc-900">Culinary Creative Assistant</h2>
           <p className="text-xs text-zinc-500">Your open-minded cooking companion</p>
         </div>
       </div>

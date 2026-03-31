@@ -93,7 +93,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const navItems = [
     { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'AI Content Studio', path: '/dashboard/ai-studio', icon: Sparkles, locked: isFree },
+    { name: 'Rizzos AI Content', path: '/dashboard/ai-content', icon: Sparkles, locked: isFree },
     { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
@@ -187,9 +187,9 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
       <main className="flex-1 overflow-y-auto pt-14 md:pt-0 bg-white">
         <div className={cn(
           "min-h-full flex flex-col",
-          location.pathname.includes('/ai-studio/') ? "p-0" : "p-6 md:p-10 max-w-7xl mx-auto"
+          location.pathname.includes('/ai-content/') ? "p-0" : "p-6 md:p-10 max-w-7xl mx-auto"
         )}>
-          {!location.pathname.includes('/ai-studio/') && <BackButton />}
+          {!location.pathname.includes('/ai-content/') && <BackButton />}
           <div className="flex-1">
             <ErrorBoundary key="dashboard-outlet">
               <Outlet context={{ userPlan, isAdmin }} />

@@ -85,7 +85,7 @@ export default function Pricing() {
       price: 99,
       credits: 1500,
       desc: 'The ultimate infrastructure for serious affiliate entrepreneurs.',
-      features: ['1500 AI Credits', 'Monthly billing', 'Full AI Studio Access'],
+      features: ['1500 AI Credits', 'Monthly billing', 'Full AI Content Access'],
       color: 'blue',
       cta: 'Get Diamond',
       type: 'subscription'
@@ -95,7 +95,7 @@ export default function Pricing() {
       price: 27.95,
       credits: 375,
       desc: 'The ultimate infrastructure, paid weekly.',
-      features: ['375 AI Credits / week', 'Weekly billing', 'Full AI Studio Access'],
+      features: ['375 AI Credits / week', 'Weekly billing', 'Full AI Content Access'],
       color: 'blue',
       cta: 'Get Diamond Weekly',
       type: 'subscription'

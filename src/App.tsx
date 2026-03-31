@@ -28,7 +28,7 @@ import WebsiteSignup from './pages/WebsiteSignup';
 // Dashboard Pages
 import DashboardLayout from './components/DashboardLayout';
 import MainDashboard from './pages/dashboard/MainDashboard';
-import AIStudio from './pages/dashboard/AiStudio';
+import AIContent from './pages/dashboard/AiContent';
 import MyWebsites from './pages/dashboard/MyWebsites';
 import DomainManagement from './pages/dashboard/DomainManagement';
 import MarketingGuides from './pages/dashboard/MarketingGuides';
@@ -167,10 +167,10 @@ export default function App() {
                 >
                   <Route index element={<MainDashboard />} />
                   <Route 
-                    path="ai-studio/*" 
+                    path="ai-content/*" 
                     element={
                       user ? (
-                        <AIStudio />
+                        <AIContent />
                       ) : (
                         <div className="flex items-center justify-center h-64 bg-white text-zinc-900">
                           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>

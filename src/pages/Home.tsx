@@ -13,7 +13,7 @@ const Navbar = () => (
     </div>
     <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
       <a href="#features" className="hover:text-red-600 transition">Infrastructure</a>
-      <a href="#ai" className="hover:text-red-600 transition">AI Studio</a>
+      <a href="#ai" className="hover:text-red-600 transition">Rizzos AI</a>
       <Link to="/contact" className="hover:text-red-600 transition">Contact</Link>
     </div>
     <Link to="/auth" className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
@@ -42,8 +42,8 @@ export default function Home() {
   return (
     <div className="min-h-screen font-sans bg-white text-zinc-900 selection:bg-red-600 selection:text-white">
       <SEO 
-        title="Professional Affiliate Infrastructure & AI Content Studio"
-        description="Rizzosai provides high-performance NVMe hosting, automated deployment, and an AI-powered content studio for modern affiliate entrepreneurs. Build your empire today."
+        title="Professional Affiliate Infrastructure & Rizzos AI Content"
+        description="Rizzosai provides high-performance NVMe hosting, automated deployment, and an AI-powered content generator for modern affiliate entrepreneurs. Build your empire today."
       />
       <Navbar />
 
@@ -142,7 +142,7 @@ export default function Home() {
         <FeatureCard 
           index={1} 
           icon={Sparkles} 
-          title="AI Content Studio" 
+          title="Rizzos AI Content" 
           description="Access advanced generative AI models to produce SEO-optimized blog posts, high-converting ad copy, and full-scale website content. Scale your marketing without the overhead." 
         />
         <FeatureCard 
@@ -189,7 +189,7 @@ export default function Home() {
               { 
                 step: "02", 
                 title: "Generate", 
-                desc: "Use the AI Studio to build out your content strategy. From niche research to full-length articles, our AI is trained for conversion." 
+                desc: "Use Rizzos AI to build out your content strategy. From niche research to full-length articles, our AI is trained for conversion." 
               },
               { 
                 step: "03", 
@@ -239,7 +239,7 @@ export default function Home() {
               <div className="text-red-500"># Initializing Rizzosai Infrastructure...</div>
               <div>{">"} Provisioning NVMe storage block... <span className="text-green-500">DONE</span></div>
               <div>{">"} Deploying Global Edge nodes... <span className="text-green-500">DONE</span></div>
-              <div>{">"} Activating AI Content Studio... <span className="text-green-500">DONE</span></div>
+              <div>{">"} Activating Rizzos AI Content... <span className="text-green-500">DONE</span></div>
               <div>{">"} Configuring SSL/TLS certificates... <span className="text-green-500">DONE</span></div>
               <div className="pt-4 text-zinc-500">// System ready for deployment</div>
             </div>
@@ -257,10 +257,10 @@ export default function Home() {
             <span className="text-red-600 italic serif lowercase font-normal">Sales Agent</span>
           </h2>
           <p className="text-zinc-400 text-lg font-light mb-12 max-w-md">
-            Stop wrestling with content. Our integrated AI Studio generates 20+ tailored follow-up emails, SEO articles, and video scripts in seconds.
+            Stop wrestling with content. Rizzos AI generates 20+ tailored follow-up emails, SEO articles, and video scripts in seconds.
           </p>
           <Link to="/auth" className="inline-flex items-center gap-4 text-sm font-bold uppercase tracking-widest hover:text-red-500 transition-colors">
-            Explore the Studio <ArrowRight size={16} />
+            Explore Rizzos AI <ArrowRight size={16} />
           </Link>
         </div>
         <div className="p-12 lg:p-24 flex flex-col justify-center bg-white">
@@ -288,7 +288,7 @@ export default function Home() {
           <div className="grid lg:grid-cols-3 gap-16">
             {[
               { quote: "The speed increase was immediate. Our scores went from red to green overnight. This isn't hosting; it's a performance engine.", name: "Alex Johnson", role: "Empire Builder" },
-              { quote: "The AI Studio is my secret weapon. I generate a month of content in an afternoon. It's like having a 10-person marketing team.", name: "Samantha Lee", role: "Affiliate Pro" },
+              { quote: "Rizzos AI is my secret weapon. I generate a month of content in an afternoon. It's like having a 10-person marketing team.", name: "Samantha Lee", role: "Affiliate Pro" },
               { quote: "Clean infrastructure, automated deployments, and absolute reliability. Rizzosai is the only platform I trust with my traffic.", name: "David Chen", role: "Growth Hacker" }
             ].map((t, i) => (
               <div key={i} className="relative">

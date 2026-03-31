@@ -22,8 +22,8 @@ import {
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
 import KeywordResearch from './tools/KeywordResearch';
-import AdStudio from './tools/AdStudio';
-import VideoStudio from './tools/VideoStudio';
+import AdGenerator from './tools/AdGenerator';
+import VideoGenerator from './tools/VideoGenerator';
 import WebsiteBuilder from './tools/WebsiteBuilder';
 import EmailGenerator from './tools/EmailGenerator';
 import ImageGenerator from './tools/ImageGenerator';
@@ -42,28 +42,28 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export default function AIStudio() {
+export default function AIContent() {
   const location = useLocation();
   const { userPlan, isAdmin } = useOutletContext<{ userPlan: string | null, isAdmin: boolean }>();
 
   const tools = [
-    { name: 'My Projects', path: '/dashboard/ai-studio/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
-    { name: 'Rizzos AI Website Generator', path: '/dashboard/ai-studio/engine', icon: Cpu, desc: 'High-performance AI processing unit.' },
-    { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-studio/code', icon: Code, desc: 'Full AI-powered IDE for your projects.' },
-    { name: 'Gemini Console', path: '/dashboard/ai-studio/console', icon: Bot, desc: 'Direct Gemini interaction.' },
-    { name: 'Blog Generator', path: '/dashboard/ai-studio/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
-    { name: 'Keyword Research', path: '/dashboard/ai-studio/keywords', icon: Search, desc: 'Analyze competition and intent.' },
-    { name: 'Ad Studio', path: '/dashboard/ai-studio/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
-    { name: 'Video Studio', path: '/dashboard/ai-studio/video', icon: Video, desc: 'Scripts and short video clips.' },
-    { name: 'Website Builder', path: '/dashboard/ai-studio/website', icon: Globe, desc: '1-click affiliate sites.' },
-    { name: 'Email Generator', path: '/dashboard/ai-studio/email', icon: Mail, desc: 'Generate high-converting emails.' },
-    { name: 'Nano Banana 2', path: '/dashboard/ai-studio/image', icon: ImageIcon, desc: 'Create or edit images.' },
-    { name: 'Speech Generator', path: '/dashboard/ai-studio/speech', icon: Mic, desc: 'Convert text to speech.' },
-    { name: 'Rizzos Solitaire', path: '/dashboard/ai-studio/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.' },
-    { name: 'Export Project', path: '/dashboard/ai-studio/export', icon: Download, desc: 'Download the entire source code.' },
+    { name: 'My Projects', path: '/dashboard/ai-content/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
+    { name: 'Rizzos AI Website Generator', path: '/dashboard/ai-content/engine', icon: Cpu, desc: 'High-performance AI processing unit.' },
+    { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-content/code', icon: Code, desc: 'Full AI-powered IDE for your projects.' },
+    { name: 'Gemini Console', path: '/dashboard/ai-content/console', icon: Bot, desc: 'Direct Gemini interaction.' },
+    { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
+    { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.' },
+    { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
+    { name: 'Video Generator', path: '/dashboard/ai-content/video', icon: Video, desc: 'Scripts and short video clips.' },
+    { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.' },
+    { name: 'Email Generator', path: '/dashboard/ai-content/email', icon: Mail, desc: 'Generate high-converting emails.' },
+    { name: 'Nano Banana 2', path: '/dashboard/ai-content/image', icon: ImageIcon, desc: 'Create or edit images.' },
+    { name: 'Speech Generator', path: '/dashboard/ai-content/speech', icon: Mic, desc: 'Convert text to speech.' },
+    { name: 'Rizzos Solitaire', path: '/dashboard/ai-content/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.' },
+    { name: 'Export Project', path: '/dashboard/ai-content/export', icon: Download, desc: 'Download the entire source code.' },
   ];
 
-  const isRoot = location.pathname === '/dashboard/ai-studio' || location.pathname === '/dashboard/ai-studio/';
+  const isRoot = location.pathname === '/dashboard/ai-content' || location.pathname === '/dashboard/ai-content/';
   const isUpgraded = isAdmin || userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
 
   return (
@@ -71,7 +71,7 @@ export default function AIStudio() {
       {/* Tool Sidebar */}
       <div className="w-64 border-r border-zinc-200 bg-zinc-50 flex flex-col">
         <div className="p-6 border-b border-zinc-200">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-900">Studio Tools</h2>
+          <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-900">AI Tools</h2>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
           {tools.map((tool) => {
@@ -101,7 +101,7 @@ export default function AIStudio() {
           <div className="max-w-4xl space-y-8">
             <div className="space-y-2">
               <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-                AI Content Studio
+                Rizzos AI Content
               </h1>
               <p className="text-zinc-500">
                 Select a tool from the sidebar to begin processing.
@@ -125,8 +125,8 @@ export default function AIStudio() {
           <Routes>
             <Route path="blog" element={<BlogGenerator />} />
             <Route path="keywords" element={<KeywordResearch />} />
-            <Route path="ads" element={<AdStudio />} />
-            <Route path="video" element={<VideoStudio />} />
+            <Route path="ads" element={<AdGenerator />} />
+            <Route path="video" element={<VideoGenerator />} />
             <Route path="website" element={<WebsiteBuilder />} />
             <Route path="email" element={<EmailGenerator />} />
             <Route path="image" element={<ImageGenerator />} />

@@ -8,7 +8,7 @@ export const FAQS = [
     a: "Not at all. Our platform is designed for both beginners and experts. Our AI Website Builder can create a complete site for you in minutes, and our dashboard makes managing your sites simple. For advanced users, you still have all the power and flexibility you need."
   },
   {
-    q: "What is an AI Content Studio?",
+    q: "What is Rizzos AI Content?",
     a: "It's a suite of integrated tools that use artificial intelligence to help you create content. This includes a blog post generator for creating SEO-optimized articles, an ad copy generator for marketing campaigns, and even a full website builder that can create a niche site from a simple prompt."
   },
   {

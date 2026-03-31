@@ -29,7 +29,7 @@ export const blogPosts: BlogPost[] = [
       In the old world, launching a niche site took weeks. You had to buy a domain, set up hosting, install a CMS, find a theme, and then—the hardest part—write dozens of articles to establish authority. With Rizzo AI, that timeline has been compressed from weeks to minutes. Our AI-powered site builder doesn't just give you a template; it builds a structured, SEO-optimized foundation that is ready for traffic immediately.
 
       ### Content at Scale without Sacrificing Quality
-      The biggest bottleneck for any affiliate has always been content. You can't rank without it, but high-quality content is expensive to buy and time-consuming to write. Rizzo AI's Content Studio uses advanced linguistic models specifically tuned for conversion. It understands the nuances of "buyer intent" versus "informational intent," ensuring that your content doesn't just get clicks—it gets sales.
+      The biggest bottleneck for any affiliate has always been content. You can't rank without it, but high-quality content is expensive to buy and time-consuming to write. Rizzo AI's Rizzos AI Content uses advanced linguistic models specifically tuned for conversion. It understands the nuances of "buyer intent" versus "informational intent," ensuring that your content doesn't just get clicks—it gets sales.
 
       ### Data-Driven Decision Making
       The future of affiliate marketing is not about guessing; it's about data. Rizzo AI integrates deep keyword research and market analysis directly into the workflow. When you generate a blog post, the AI is already looking at what's ranking, what the competition is doing, and what specific "hooks" are currently working in your niche.
@@ -86,7 +86,7 @@ export const blogPosts: BlogPost[] = [
       At Rizzo AI, we've developed a framework for content that doesn't just fill up a page, but actually moves the needle for your affiliate business.
 
       ### Step 1: The Intent-First Approach
-      Before you generate a single word, you must define the intent. Are you writing for someone who is just starting to research (Informational) or someone who is ready to buy (Transactional)? Rizzo AI's Content Studio allows you to set the "Intent Profile" for every piece of content. This changes the tone, the structure, and the call-to-action to match the reader's psychological state.
+      Before you generate a single word, you must define the intent. Are you writing for someone who is just starting to research (Informational) or someone who is ready to buy (Transactional)? Rizzo AI's Rizzos AI Content allows you to set the "Intent Profile" for every piece of content. This changes the tone, the structure, and the call-to-action to match the reader's psychological state.
 
       ### Step 2: The "Human-in-the-Loop" Strategy
       AI is a powerful co-pilot, but you are the captain. The most successful blog posts are those where the AI handles the heavy lifting—research, drafting, and formatting—while the human adds the "soul." This means adding personal anecdotes, unique insights, and that specific brand voice that your audience trusts.
@@ -202,7 +202,7 @@ export const blogPosts: BlogPost[] = [
       Go to "My Websites" and click "Create New Site." Tell the AI what your site is about. Our engine will generate a clean, professional layout, set up your core pages (About, Contact, Privacy), and install the necessary SEO framework.
 
       ### Minute 8-9: Generate Your First 5 Posts
-      Head over to the "AI Content Studio." Enter 5 keywords related to your niche. Let the AI generate 5 high-quality, SEO-optimized blog posts. Review them quickly, add your affiliate links, and hit publish.
+      Head over to the "Rizzos AI Content." Enter 5 keywords related to your niche. Let the AI generate 5 high-quality, SEO-optimized blog posts. Review them quickly, add your affiliate links, and hit publish.
 
       ### Minute 10: The Launch
       That's it. Your site is live, it's fast, and it has content. You are now officially an affiliate business owner.
@@ -230,7 +230,7 @@ export const blogPosts: BlogPost[] = [
       ### AI Content: Quality Over Quantity
       There was a time when you could "blast" the web with low-quality AI content and see results. Those days are over. Search engines have become incredibly sophisticated at detecting "thin" content that provides no value. 
 
-      The Rizzo AI Content Studio is built to produce "Expertise, Authoritativeness, and Trustworthiness" (E-A-T). Our models are trained to include data, citations, and structured data (Schema) that signal to search engines that your content is a high-quality resource.
+      The Rizzo AI Rizzos AI Content is built to produce "Expertise, Authoritativeness, and Trustworthiness" (E-A-T). Our models are trained to include data, citations, and structured data (Schema) that signal to search engines that your content is a high-quality resource.
 
       ### The Rise of "Answer Engine Optimization" (AEO)
       People are no longer just searching for keywords; they are asking questions. Your content needs to be structured to provide direct, clear answers. Rizzo AI's "Q&A Module" helps you identify the most common questions in your niche and generate content that is perfectly formatted for "Featured Snippets" and AI search results.
@@ -285,7 +285,7 @@ export const blogPosts: BlogPost[] = [
       Every great business starts with a single step. For many in our community, that step was joining Rizzo AI. Today, we want to share a few stories of people who have used our infrastructure to build something truly remarkable.
 
       ### Sarah: The "Niche Site" Queen
-      Sarah was a full-time teacher who wanted to earn an extra $500 a month to help with her mortgage. She launched a small site in the "Sustainable Gardening" niche using Rizzo AI. By leveraging our AI Content Studio, she was able to publish 3 high-quality articles a week while still working her day job. Within 6 months, her "side hustle" was making $2,000 a month. Today, she manages a portfolio of 5 sites and has retired from teaching to focus on her digital empire full-time.
+      Sarah was a full-time teacher who wanted to earn an extra $500 a month to help with her mortgage. She launched a small site in the "Sustainable Gardening" niche using Rizzo AI. By leveraging our Rizzos AI Content, she was able to publish 3 high-quality articles a week while still working her day job. Within 6 months, her "side hustle" was making $2,000 a month. Today, she manages a portfolio of 5 sites and has retired from teaching to focus on her digital empire full-time.
 
       ### Mark: The Paid Ads Specialist
       Mark had a background in digital ads but struggled with the technical side of building landing pages and hosting. He switched to Rizzo AI for its speed and simplicity. By using our AI to generate high-converting ad copy and video scripts, he was able to lower his "Cost Per Acquisition" (CPA) by 40%. He now manages over $50,000 a month in ad spend and generates a massive six-figure profit.
@@ -320,7 +320,7 @@ export const blogPosts: BlogPost[] = [
       Most people don't buy on the first visit. Use the tracking pixels integrated into Rizzo AI to retarget your visitors with ads. Pair this with a 30-day "Affiliate Masterclass" email sequence (generated by our AI) to stay top-of-mind and drive conversions over time.
 
       ### 4. Comparison and Review Content
-      Some of the highest-converting content on the web is "Product A vs. Product B" or "Top 10 Tools for X." Use the AI Content Studio to create deep, objective reviews that highlight the Rizzo AI advantage. When you show people *why* we are better than the competition, the sale becomes easy.
+      Some of the highest-converting content on the web is "Product A vs. Product B" or "Top 10 Tools for X." Use the Rizzos AI Content to create deep, objective reviews that highlight the Rizzo AI advantage. When you show people *why* we are better than the competition, the sale becomes easy.
 
       ### 5. Leveraging the "Diamond" Tier
       If you have more than 10 referrals, you qualify for our 75% commission tier. This 5% jump might seem small, but at scale, it adds thousands of dollars to your bottom line. Focus your efforts on hitting that 10-referral milestone as quickly as possible to unlock your maximum earning potential.

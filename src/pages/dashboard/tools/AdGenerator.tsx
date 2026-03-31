@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
 import { checkQuota, incrementUsage } from '../../../services/usageService';
 
-export default function AdStudio() {
+export default function AdGenerator() {
   const [details, setDetails] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);

@@ -25,7 +25,7 @@ green.
 
 2. AI CONTENT VELOCITY
 The biggest bottleneck in affiliate marketing is 
-content creation. With Rizzosai's Content Studio, 
+content creation. With Rizzosai's AI Content Tools, 
 you can generate:
 - SEO-optimized blog posts in seconds.
 - High-converting ad copy.

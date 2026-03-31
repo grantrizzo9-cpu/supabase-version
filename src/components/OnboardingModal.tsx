@@ -171,7 +171,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       isUsernameStep: true
     },
     {
-      title: "AI Content Studio",
+      title: "Rizzos AI Content",
       desc: "Generate high-converting blogs, ads, and video scripts in seconds. Your content empire starts here.",
       icon: Sparkles,
       color: "text-blue-600",
