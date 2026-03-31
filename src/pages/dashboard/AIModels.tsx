@@ -86,7 +86,7 @@ export default function AIModels() {
       status: 'Active',
       icon: Sparkles,
       color: 'text-zinc-600 bg-zinc-50',
-      toolPath: '/dashboard/ai-content/engine'
+      toolPath: '/dashboard/ai-content/claude'
     }
   ];
 

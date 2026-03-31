@@ -141,7 +141,8 @@ export const generateText = async (
   history: any[] = [],
   apiKey?: string,
   creditCost: number = 1,
-  tools?: any[] // Added tools parameter
+  tools?: any[],
+  maxOutputTokens?: number
 ) => {
   if (!auth.currentUser) throw new Error('User not authenticated');
   const userId = auth.currentUser.uid;
@@ -162,7 +163,12 @@ export const generateText = async (
     const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
     const apiKeys = secretsDoc.exists() ? secretsDoc.data() : {};
     
-    if (modelId === 'base44' && !apiKeys.base44) {
+    // Fallback to Gemini if model is not supported for text or if user hasn't provided their own key
+    const supportedTextModels = ['base44', 'replit', 'claude'];
+    
+    if (!supportedTextModels.includes(modelId) && modelId !== 'gemini') {
+      useFallback = true;
+    } else if (modelId === 'base44' && !apiKeys.base44) {
       useFallback = true;
     } else if (modelId === 'replit' && !apiKeys.replit) {
       useFallback = true;
@@ -192,8 +198,8 @@ export const generateText = async (
         systemInstruction: finalSystemInstruction,
         responseMimeType: responseMimeType as any,
         responseSchema: responseSchema,
-        tools: tools, // Pass tools here
-        maxOutputTokens: responseMimeType === "application/json" ? 8192 : 4096 // Increased for JSON
+        tools: tools,
+        maxOutputTokens: maxOutputTokens
       }
     });
     return response.text;
@@ -206,7 +212,7 @@ export const generateText = async (
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history, tools }) // Pass tools here
+      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history, tools, maxOutputTokens })
     });
     
     if (!response.ok) {

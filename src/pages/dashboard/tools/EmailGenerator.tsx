@@ -1,39 +1,72 @@
 import { useState } from 'react';
 import { generateText } from '../../../services/aiService';
-import { Mail, Loader2 } from 'lucide-react';
+import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+
+interface GeneratedEmail {
+  subject: string;
+  body: string;
+}
 
 export default function EmailGenerator() {
   const [niche, setNiche] = useState('');
-  const [generatedEmail, setGeneratedEmail] = useState('');
-  const [subjectLines, setSubjectLines] = useState<string[]>([]);
+  const [type, setType] = useState<'list-building' | 'follow-up'>('list-building');
+  const [count, setCount] = useState(1);
+  const [emails, setEmails] = useState<GeneratedEmail[]>([]);
   const [loadingEmail, setLoadingEmail] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
-  const generateEmail = async () => {
+  const generateEmails = async () => {
     if (!niche) return;
     setLoadingEmail(true);
+    setEmails([]);
+    setError(null);
     try {
+      const prompt = type === 'list-building' 
+        ? `Write ${count} compelling marketing email(s) for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable.`
+        : `Write a sequence of ${count} persuasive follow-up emails for a niche in: ${niche}. These emails should nurture leads who have already joined the list, providing value and eventually leading to a sale or specific action. Ensure a logical progression throughout the sequence.`;
+
       const text = await generateText(
-        `Write a compelling marketing email for a niche in: ${niche}. The goal is to get subscribers to join an email list. Explain why an email list is crucial for their business and emphasize that without one, they are leaving money on the table. Keep it professional, persuasive, and actionable. Also, provide 3 compelling subject lines for this email.`,
+        `${prompt} Provide a subject line for each email. Return the result as a JSON array of objects with 'subject' and 'body' fields.`,
         "You are an expert email marketer.",
         "application/json",
         {
-          type: "OBJECT",
-          properties: {
-            emailBody: { type: "STRING" },
-            subjectLines: { type: "ARRAY", items: { type: "STRING" } }
-          },
-          required: ["emailBody", "subjectLines"]
-        }
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              subject: { type: "STRING" },
+              body: { type: "STRING" }
+            },
+            required: ["subject", "body"]
+          }
+        },
+        [],
+        undefined,
+        0.1 * count, // Cost scales with count
+        undefined,
+        Math.max(4096, count * 800) // Increase token limit for large counts
       );
 
-      const result = JSON.parse(text || '{}');
-      setGeneratedEmail(result.emailBody || '');
-      setSubjectLines(result.subjectLines || []);
-    } catch (error) {
-      console.error('Error generating email:', error);
+      const result = JSON.parse(text || '[]');
+      if (Array.isArray(result) && result.length > 0) {
+        setEmails(result);
+      } else {
+        throw new Error('No emails were generated. Please try again with a smaller count or a clearer niche.');
+      }
+    } catch (err: any) {
+      console.error('Error generating email:', err);
+      setError(err.message || 'An unexpected error occurred while generating your emails.');
     } finally {
       setLoadingEmail(false);
     }
+  };
+
+  const copyToClipboard = (text: string, index: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 2000);
   };
 
   return (
@@ -42,39 +75,129 @@ export default function EmailGenerator() {
         <Mail className="w-6 h-6 text-blue-600" />
         <h3 className="text-xl font-bold text-zinc-900">AI Email Generator</h3>
       </div>
-      <p className="text-zinc-600 mb-6">
-        An email list is your most valuable asset. It allows you to build a direct relationship with your audience, drive traffic to your content, and monetize your niche. <strong>If you aren't building an email list, you are literally leaving money on the table.</strong>
-      </p>
-      <p className="text-zinc-600 mb-6">
-        Enter your niche below, and our AI will generate a persuasive email and compelling subject lines to help you start building your list today.
-      </p>
-      <div className="flex flex-col gap-4">
-        <input
-          type="text"
-          placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
-          value={niche}
-          onChange={(e) => setNiche(e.target.value)}
-          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
-        />
-        <button 
-          onClick={generateEmail}
-          disabled={loadingEmail || !niche}
-          className="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all disabled:bg-zinc-300 flex items-center justify-center gap-2"
-        >
-          {loadingEmail ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating...</> : 'Generate Email'}
-        </button>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+        <div className="space-y-6">
+          <p className="text-zinc-600">
+            An email list is your most valuable asset. It allows you to build a direct relationship with your audience, drive traffic to your content, and monetize your niche. <strong>If you aren't building an email list, you are literally leaving money on the table.</strong>
+          </p>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-zinc-700 mb-2 uppercase tracking-wider">Your Niche</label>
+              <input
+                type="text"
+                placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
+                value={niche}
+                onChange={(e) => setNiche(e.target.value)}
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-zinc-700 mb-2 uppercase tracking-wider">Email Type</label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setType('list-building')}
+                    className={cn(
+                      "flex-1 py-2 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2",
+                      type === 'list-building' 
+                        ? "bg-blue-50 border-blue-200 text-blue-600" 
+                        : "bg-white border-zinc-200 text-zinc-500 hover:border-zinc-300"
+                    )}
+                  >
+                    <ListChecks className="w-4 h-4" />
+                    List Building
+                  </button>
+                  <button
+                    onClick={() => setType('follow-up')}
+                    className={cn(
+                      "flex-1 py-2 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2",
+                      type === 'follow-up' 
+                        ? "bg-blue-50 border-blue-200 text-blue-600" 
+                        : "bg-white border-zinc-200 text-zinc-500 hover:border-zinc-300"
+                    )}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    Follow-up
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-zinc-700 mb-2 uppercase tracking-wider">Count (1-20)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={count}
+                  onChange={(e) => setCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))}
+                  className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
+                />
+              </div>
+            </div>
+
+            <button 
+              onClick={generateEmails}
+              disabled={loadingEmail || !niche}
+              className="w-full px-6 py-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 disabled:bg-zinc-300 flex items-center justify-center gap-2"
+            >
+              {loadingEmail ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating {count} Emails...</> : `Generate ${count} Email${count > 1 ? 's' : ''}`}
+            </button>
+
+            {error && (
+              <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm font-medium">
+                {error}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-zinc-50 rounded-2xl p-6 border border-zinc-100 flex flex-col justify-center text-center">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Mail className="w-8 h-8 text-blue-600" />
+          </div>
+          <h4 className="text-lg font-bold text-zinc-900 mb-2">Ready to Build Your List?</h4>
+          <p className="text-sm text-zinc-500">
+            Our AI will craft persuasive copy designed to convert visitors into loyal subscribers. Choose "Follow-up" to create a sequence that keeps them engaged!
+          </p>
+        </div>
       </div>
-      {generatedEmail && (
-        <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-100">
-          <h4 className="font-bold text-zinc-900 mb-4">Suggested Subject Lines:</h4>
-          <ul className="list-disc pl-5 mb-6 text-zinc-700">
-            {subjectLines.map((line, index) => (
-              <li key={index} className="font-medium">{line}</li>
+
+      {emails.length > 0 && (
+        <div className="space-y-8 mt-12">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xl font-bold text-zinc-900">Generated Sequence</h4>
+            <span className="text-sm text-zinc-500 font-medium">{emails.length} Emails Ready</span>
+          </div>
+          
+          <div className="grid grid-cols-1 gap-6">
+            {emails.map((email, index) => (
+              <div key={index} className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all">
+                <div className="bg-zinc-50 px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 bg-blue-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                      {index + 1}
+                    </span>
+                    <h5 className="font-bold text-zinc-900 truncate max-w-md">
+                      Subject: {email.subject}
+                    </h5>
+                  </div>
+                  <button
+                    onClick={() => copyToClipboard(`${email.subject}\n\n${email.body}`, index)}
+                    className="p-2 hover:bg-zinc-200 rounded-lg transition-all text-zinc-500"
+                    title="Copy to clipboard"
+                  >
+                    {copiedIndex === index ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+                <div className="p-6">
+                  <div className="text-zinc-700 whitespace-pre-wrap font-mono text-sm leading-relaxed">
+                    {email.body}
+                  </div>
+                </div>
+              </div>
             ))}
-          </ul>
-          <h4 className="font-bold text-zinc-900 mb-4">Generated Email:</h4>
-          <div className="text-zinc-700 whitespace-pre-wrap font-mono text-sm">
-            {generatedEmail}
           </div>
         </div>
       )}

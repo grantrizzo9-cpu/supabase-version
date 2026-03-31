@@ -72,7 +72,7 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
                   : "text-zinc-400 hover:text-white hover:bg-white/5"
               )}
             >
-              <Icon className={cn("w-4 h-4 mr-3", isActive ? "text-white" : "text-zinc-500")} />
+              <Icon className={cn("w-4 h-4 mr-3", isActive ? "text-white" : (item.color || "text-zinc-500"))} />
               {item.name}
             </Link>
           );

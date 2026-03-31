@@ -35,7 +35,7 @@ export default function GettingStarted() {
               Now that you've upgraded, let's build your first site!
             </p>
             <p className="text-zinc-800 font-medium mt-2">
-              Go 3 steps down on the left side of the dashboard to <strong className="text-blue-600">My Websites</strong>. Click it, then click the big "Build New Site" button.
+              Go 5 steps down on the left side of the dashboard to <Link to="/dashboard/my-websites" className="text-blue-600 font-bold hover:underline">My Websites</Link>. Click it, then click the big "Build New Site" button.
             </p>
           </div>
         </div>
@@ -49,7 +49,7 @@ export default function GettingStarted() {
               Finally, let's make your site live on your own domain.
             </p>
             <p className="text-zinc-800 font-medium mt-2">
-              Go 5 steps down on the left side of the dashboard to <strong className="text-green-600">Domains</strong>. Follow the instructions there to connect your domain.
+              Go 7 steps down on the left side of the dashboard to <Link to="/dashboard/domains" className="text-green-600 font-bold hover:underline">Domains</Link>. Follow the instructions there to connect your domain where it says <Link to="/dashboard/my-websites" className="text-blue-600 font-bold hover:underline">My Websites</Link>.
             </p>
           </div>
         </div>

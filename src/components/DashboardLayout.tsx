@@ -93,23 +93,23 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const isFree = userPlan === 'Free' && !isAdmin;
 
   const navItems = [
-    { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket },
-    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Rizzos AI Content', path: '/dashboard/ai-content', icon: Sparkles, locked: isFree },
-    { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree },
-    { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree },
-    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree },
-    { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree },
-    { name: 'API Keys', path: '/dashboard/api-keys', icon: Key },
-    { name: 'Download App', path: '/dashboard/download', icon: Smartphone },
-    ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock }] : []),
-    { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen },
-    { name: 'Referrals', path: '/dashboard/referrals', icon: Users },
-    { name: 'Settings', path: '/dashboard/settings', icon: Settings },
+    { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket, color: 'text-red-500' },
+    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, color: 'text-zinc-500' },
+    { name: 'Rizzos AI Content', path: '/dashboard/ai-content', icon: Sparkles, locked: isFree, color: 'text-purple-500' },
+    { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree, color: 'text-blue-400' },
+    { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree, color: 'text-blue-500' },
+    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
+    { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
+    { name: 'API Keys', path: '/dashboard/api-keys', icon: Key, color: 'text-purple-600' },
+    { name: 'Download App', path: '/dashboard/download', icon: Smartphone, color: 'text-blue-500' },
+    ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock, color: 'text-zinc-500' }] : []),
+    { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen, color: 'text-zinc-500' },
+    { name: 'Referrals', path: '/dashboard/referrals', icon: Users, color: 'text-zinc-500' },
+    { name: 'Settings', path: '/dashboard/settings', icon: Settings, color: 'text-zinc-500' },
   ];
 
   if (isAdmin) {
-    navItems.push({ name: 'Admin Panel', path: '/dashboard/admin871', icon: ShieldCheck });
+    navItems.push({ name: 'Admin Panel', path: '/dashboard/admin871', icon: ShieldCheck, color: 'text-red-600' });
   }
 
   return (

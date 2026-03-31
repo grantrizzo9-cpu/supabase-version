@@ -24,12 +24,14 @@ export default function AdGenerator() {
     }
 
     setLoading(true);
+    setResult('');
     try {
       const ads = await generateAdCopy(details);
       setResult(ads || '');
       await incrementUsage('ads');
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setQuotaError(err.message || 'Failed to generate ad copy. Please try again.');
     } finally {
       setLoading(false);
     }

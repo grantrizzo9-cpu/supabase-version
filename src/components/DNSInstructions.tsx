@@ -11,7 +11,7 @@ interface DNSInstructionsProps {
 }
 
 export default function DNSInstructions({ instructions }: DNSInstructionsProps) {
-  const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
+  const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21'];
   const txtRecord = instructions?.txtRecord || 'fah-claim=401xrtletwx';
   const acmeCname = instructions?.acmeCname || '_acme-challenge_gmymgfc4s1t';
   const acmeTarget = instructions?.acmeTarget || 'fkyss90acmi.10.authorize.certificatemanager.goog.';
@@ -21,7 +21,7 @@ export default function DNSInstructions({ instructions }: DNSInstructionsProps) 
     <div className="space-y-4">
       <h3 className="text-lg font-bold text-zinc-900">Required DNS Records</h3>
       <p className="text-zinc-600">
-        Add these exact records to your domain provider's DNS settings to point <strong>any</strong> domain connected to our platform to our hosting servers:
+        Add these records to your domain provider's DNS settings. <strong>Note:</strong> You only need to add <strong>one</strong> A record, but adding two provides better reliability.
       </p>
       
       <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">

@@ -852,7 +852,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <p className="text-sm text-zinc-600 mt-1">
                   If you get stuck adding these records, your domain registrar's support team can help. Just tell them: 
                   <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '34.170.109.5'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
+                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '216.239.32.21, 216.239.34.21'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
                   </em>
                 </p>
               </div>

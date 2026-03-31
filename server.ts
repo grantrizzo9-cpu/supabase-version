@@ -833,6 +833,9 @@ async function startServer() {
     const { prompt, modelId, systemInstruction, history } = req.body;
 
     try {
+      if (!admin.apps.length) {
+        throw new Error('Firebase Admin not initialized. Please ensure FIREBASE_SERVICE_ACCOUNT_KEY is set in your environment variables.');
+      }
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userId = decodedToken.uid;
       const userDoc = await db.collection('users').doc(userId).get();
@@ -886,35 +889,71 @@ async function startServer() {
         const apiKey = apiKeys.anthropic;
         if (!apiKey) return res.status(400).json({ error: 'Anthropic API Key missing. Please configure it in Settings.' });
 
-        const messages = [
-          ...(history || []).map((m: any) => ({
-            role: m.role === 'user' ? 'user' : 'assistant',
-            content: m.parts[0].text
-          })),
-          { role: 'user', content: prompt }
-        ];
+        const messages: any[] = [];
+        
+        // Add history if it exists and is valid
+        if (history && Array.isArray(history)) {
+          history.forEach((m: any) => {
+            if (m.parts && m.parts[0] && m.parts[0].text) {
+              messages.push({
+                role: m.role === 'user' ? 'user' : 'assistant',
+                content: m.parts[0].text
+              });
+            }
+          });
+        }
 
-        const response = await axios.post('https://api.anthropic.com/v1/messages', {
-          model: 'claude-3-5-sonnet-20240620',
-          max_tokens: 4096,
-          system: systemInstruction,
-          messages: messages
-        }, {
-          headers: {
-            'x-api-key': apiKey,
-            'anthropic-version': '2023-06-01',
-            'content-type': 'application/json'
+        // Ensure the last message is from the user
+        messages.push({ role: 'user', content: prompt });
+
+        // Anthropic requires alternating roles starting with user
+        // If the first message is assistant, we might need to prepend a dummy user message or filter it
+        // But usually history starts with user. Let's just ensure we don't have consecutive same roles.
+        const filteredMessages = messages.reduce((acc: any[], curr: any) => {
+          if (acc.length === 0) {
+            if (curr.role === 'user') acc.push(curr);
+            return acc;
           }
-        });
-        return res.json({ text: response.data.content[0].text });
+          if (acc[acc.length - 1].role !== curr.role) {
+            acc.push(curr);
+          } else {
+            // Combine consecutive same-role messages
+            acc[acc.length - 1].content += '\n\n' + curr.content;
+          }
+          return acc;
+        }, []);
+
+        try {
+          const response = await axios.post('https://api.anthropic.com/v1/messages', {
+            model: 'claude-3-5-sonnet-20240620',
+            max_tokens: 8192,
+            system: systemInstruction,
+            messages: filteredMessages
+          }, {
+            headers: {
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'content-type': 'application/json'
+            }
+          });
+          return res.json({ text: response.data.content[0].text });
+        } catch (anthropicError: any) {
+          console.error('Anthropic API Error Details:', JSON.stringify(anthropicError.response?.data || {}, null, 2));
+          const msg = anthropicError.response?.data?.error?.message || anthropicError.message || 'Anthropic API error';
+          return res.status(anthropicError.response?.status || 500).json({ 
+            error: `Claude Error: ${msg}`,
+            details: anthropicError.response?.data
+          });
+        }
 
       } else {
-        return res.status(400).json({ error: 'Unsupported or unconfigured model' });
+        return res.status(400).json({ error: `Unsupported or unconfigured model: ${modelId}` });
       }
 
     } catch (error: any) {
       console.error('AI Proxy Error:', error.response?.data || error.message);
-      res.status(500).json({ error: 'Failed to generate content with the selected model.' });
+      const errorMessage = error.response?.data?.error?.message || error.message || 'Failed to generate content';
+      res.status(500).json({ error: errorMessage });
     }
   });
 
@@ -1139,7 +1178,7 @@ async function startServer() {
         recommendedAcme: '9ed19d2f-c9e5-4dbd-8a96-5e1ce1139fdd.10.authorize.certificatemanager.goog.',
         message: (aRecordValid || cnameRecordValid || txtRecordValid || acmeRecordValid) 
           ? 'DNS settings look good!' 
-          : 'DNS settings not found yet. Please ensure you have added the A records, TXT record, or CNAME record pointing to our hosting servers.'
+          : 'DNS settings not found yet. Please ensure you have added the A record, TXT record, or CNAME record pointing to our hosting servers.'
       });
     } catch (err) {
       console.error('DNS Verification Error:', err);
@@ -1222,7 +1261,7 @@ async function startServer() {
         success: true, 
         message: 'Domain connected successfully to our hosting platform.',
         instructions: {
-          aRecords: ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'],
+          aRecords: ['216.239.32.21', '216.239.34.21'],
           txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
           cname: 'ghs.googlehosted.com',
           acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
