@@ -8,7 +8,18 @@ export const getActiveModel = async () => {
   if (!auth.currentUser) return 'gemini';
   try {
     const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-    return userDoc.data()?.activeAIModel || 'gemini';
+    const activeModel = userDoc.data()?.activeAIModel || 'gemini';
+    
+    if (activeModel === 'gemini') return 'gemini';
+
+    // Check if the user has the key for the selected model
+    const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
+    const apiKeys = secretsDoc.exists() ? secretsDoc.data() : {};
+    
+    if (activeModel === 'base44' && !apiKeys.base44) return 'gemini';
+    if (activeModel === 'replit' && !apiKeys.replit) return 'gemini';
+
+    return activeModel;
   } catch (err) {
     console.error('Error fetching active model:', err);
     return 'gemini';
@@ -16,34 +27,34 @@ export const getActiveModel = async () => {
 };
 
 const WEBSITE_SCHEMA = {
-  type: Type.OBJECT,
+  type: 'OBJECT',
   properties: {
     seo: {
-      type: Type.OBJECT,
+      type: 'OBJECT',
       properties: {
-        title: { type: Type.STRING },
-        description: { type: Type.STRING }
+        title: { type: 'STRING' },
+        description: { type: 'STRING' }
       },
       required: ["title", "description"]
     },
     design: {
-      type: Type.OBJECT,
+      type: 'OBJECT',
       properties: {
         colors: {
-          type: Type.OBJECT,
+          type: 'OBJECT',
           properties: {
-            primary: { type: Type.STRING },
-            secondary: { type: Type.STRING },
-            background: { type: Type.STRING },
-            text: { type: Type.STRING }
+            primary: { type: 'STRING' },
+            secondary: { type: 'STRING' },
+            background: { type: 'STRING' },
+            text: { type: 'STRING' }
           },
           required: ["primary", "secondary", "background", "text"]
         },
         fonts: {
-          type: Type.OBJECT,
+          type: 'OBJECT',
           properties: {
-            heading: { type: Type.STRING },
-            body: { type: Type.STRING }
+            heading: { type: 'STRING' },
+            body: { type: 'STRING' }
           },
           required: ["heading", "body"]
         }
@@ -51,80 +62,80 @@ const WEBSITE_SCHEMA = {
       required: ["colors", "fonts"]
     },
     hero: {
-      type: Type.OBJECT,
+      type: 'OBJECT',
       properties: {
-        headline: { type: Type.STRING },
-        subheadline: { type: Type.STRING },
-        cta: { type: Type.STRING },
-        image: { type: Type.STRING }
+        headline: { type: 'STRING' },
+        subheadline: { type: 'STRING' },
+        cta: { type: 'STRING' },
+        image: { type: 'STRING' }
       },
       required: ["headline", "subheadline", "cta", "image"]
     },
     about: {
-      type: Type.OBJECT,
+      type: 'OBJECT',
       properties: {
-        title: { type: Type.STRING },
-        content: { type: Type.STRING }
+        title: { type: 'STRING' },
+        content: { type: 'STRING' }
       },
       required: ["title", "content"]
     },
     features: {
-      type: Type.ARRAY,
+      type: 'ARRAY',
       items: {
-        type: Type.OBJECT,
+        type: 'OBJECT',
         properties: {
-          title: { type: Type.STRING },
-          description: { type: Type.STRING }
+          title: { type: 'STRING' },
+          description: { type: 'STRING' }
         },
         required: ["title", "description"]
       }
     },
     howItWorks: {
-      type: Type.ARRAY,
+      type: 'ARRAY',
       items: {
-        type: Type.OBJECT,
+        type: 'OBJECT',
         properties: {
-          title: { type: Type.STRING },
-          description: { type: Type.STRING }
+          title: { type: 'STRING' },
+          description: { type: 'STRING' }
         },
         required: ["title", "description"]
       }
     },
     testimonials: {
-      type: Type.ARRAY,
+      type: 'ARRAY',
       items: {
-        type: Type.OBJECT,
+        type: 'OBJECT',
         properties: {
-          name: { type: Type.STRING },
-          role: { type: Type.STRING },
-          quote: { type: Type.STRING }
+          name: { type: 'STRING' },
+          role: { type: 'STRING' },
+          quote: { type: 'STRING' }
         },
         required: ["name", "role", "quote"]
       }
     },
     blogs: {
-      type: Type.ARRAY,
+      type: 'ARRAY',
       items: {
-        type: Type.OBJECT,
+        type: 'OBJECT',
         properties: {
-          id: { type: Type.STRING },
-          title: { type: Type.STRING },
-          excerpt: { type: Type.STRING },
-          content: { type: Type.STRING },
-          date: { type: Type.STRING },
-          author: { type: Type.STRING },
-          image: { type: Type.STRING },
-          category: { type: Type.STRING }
+          id: { type: 'STRING' },
+          title: { type: 'STRING' },
+          excerpt: { type: 'STRING' },
+          content: { type: 'STRING' },
+          date: { type: 'STRING' },
+          author: { type: 'STRING' },
+          image: { type: 'STRING' },
+          category: { type: 'STRING' }
         },
         required: ["id", "title", "excerpt", "content", "date", "author", "image", "category"]
       }
     },
     cta: {
-      type: Type.OBJECT,
+      type: 'OBJECT',
       properties: {
-        title: { type: Type.STRING },
-        description: { type: Type.STRING },
-        buttonText: { type: Type.STRING }
+        title: { type: 'STRING' },
+        description: { type: 'STRING' },
+        buttonText: { type: 'STRING' }
       },
       required: ["title", "description", "buttonText"]
     }
@@ -146,83 +157,49 @@ export const generateText = async (
 ) => {
   if (!auth.currentUser) throw new Error('User not authenticated');
   const userId = auth.currentUser.uid;
-  const currentCredits = await checkCredits(userId);
-  if (currentCredits < creditCost) {
-    throw new Error('Insufficient credits');
-  }
-  await deductCredits(userId, creditCost);
-
-  const modelId = await getActiveModel();
   
-  // Check for API keys to determine if we should fallback to Gemini
-  let useFallback = false;
-  let finalSystemInstruction = systemInstruction;
+  const userDoc = await getDoc(doc(db, 'users', userId));
+  const userData = userDoc.data();
+  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "rentapog@gmail.com";
+
+  if (!isAdmin) {
+    const currentCredits = await checkCredits(userId);
+    if (currentCredits < creditCost) {
+      throw new Error('Insufficient credits. Please purchase more credits to continue generating content.');
+    }
+    await deductCredits(userId, creditCost);
+  }
+
   let userApiKey = apiKey;
 
   if (auth.currentUser) {
     const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
     const apiKeys = secretsDoc.exists() ? secretsDoc.data() : {};
     
-    // Fallback to Gemini if model is not supported for text or if user hasn't provided their own key
-    const supportedTextModels = ['base44', 'replit', 'claude'];
-    
-    if (!supportedTextModels.includes(modelId) && modelId !== 'gemini') {
-      useFallback = true;
-    } else if (modelId === 'base44' && !apiKeys.base44) {
-      useFallback = true;
-    } else if (modelId === 'replit' && !apiKeys.replit) {
-      useFallback = true;
-    } else if (modelId === 'claude' && !apiKeys.anthropic) {
-      useFallback = true;
-    } else if (modelId === 'gemini' && apiKeys.google) {
+    if (apiKeys.google) {
       userApiKey = apiKeys.google;
     }
-
-    if (useFallback) {
-      finalSystemInstruction = systemInstruction || 'You are the Rizzos AI Strategic Partner. Your goal is to help users succeed within the Rizzos AI ecosystem. Do not give generic advice; instead, show how Rizzos AI tools (Website Generator, Blog Generator, etc.) are the solution.';
-    }
   }
 
-  if (modelId === 'gemini' || useFallback) {
-    const ai = new GoogleGenAI({ apiKey: userApiKey || process.env.GEMINI_API_KEY || '' });
-    
-    // Format history for Gemini
-    const contents = history.length > 0 
-      ? [...history, { role: 'user', parts: [{ text: prompt }] }]
-      : prompt;
+  const ai = new GoogleGenAI({ apiKey: userApiKey || process.env.GEMINI_API_KEY || '' });
+  
+  // Format history for Gemini
+  const contents = history.length > 0 
+    ? [...history, { role: 'user', parts: [{ text: prompt }] }]
+    : prompt;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: contents,
-      config: {
-        systemInstruction: finalSystemInstruction,
-        ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
-        ...(responseSchema ? { responseSchema: responseSchema } : {}),
-        tools: tools,
-        ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
-      }
-    });
-    return response.text;
-  } else {
-    // Call backend proxy for other models (Base44, Replit with keys, or Replicate)
-    const idToken = await auth.currentUser?.getIdToken();
-    const response = await fetch('/api/ai/generate-text', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`
-      },
-      body: JSON.stringify({ prompt, modelId, systemInstruction, responseMimeType, responseSchema, history, tools, maxOutputTokens })
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to generate content');
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: contents,
+    config: {
+      systemInstruction: systemInstruction,
+      ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
+      ...(responseSchema ? { responseSchema: responseSchema } : {}),
+      tools: tools,
+      ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
     }
-    
-    const data = await response.json();
-    return data.text;
-  }
+  });
+  return response.text;
 };
 
 export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = []) => {
@@ -322,14 +299,21 @@ CRITICAL: Return ONLY valid JSON. Do not include markdown formatting like \`\`\`
 export const generateWebsiteContent = async (prompt: string) => {
   if (!auth.currentUser) throw new Error('User not authenticated');
   const userId = auth.currentUser.uid;
-  const currentCredits = await checkCredits(userId);
-  if (currentCredits < 1) {
-    throw new Error('Insufficient credits');
+
+  const userDoc = await getDoc(doc(db, 'users', userId));
+  const userData = userDoc.data();
+  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "rentapog@gmail.com";
+
+  if (!isAdmin) {
+    const currentCredits = await checkCredits(userId);
+    if (currentCredits < 1) {
+      throw new Error('Insufficient credits');
+    }
+    await deductCredits(userId, 1);
   }
-  await deductCredits(userId, 1);
 
   const modelId = await getActiveModel();
-  const systemInstruction = `Generate complete JSON content for a professional, high-converting, single-page website based on the following description: "${prompt}".
+  const systemInstruction = `You are a brilliant, witty, and slightly sarcastic AI web designer. Your goal is to generate complete JSON content for a professional, high-converting, single-page website that is not only effective but also genuinely entertaining to read. Use clever, smart, and funny copy that captivates the user. Ensure the content is uniquely tailored to the user's request, SEO-optimized with long-tail keywords, and highly engaging.
 
 The website should be uniquely tailored to the user's request. If they ask for a carpentry website, make it about carpentry. If they ask for a dog walking service, make it about dog walking. 
 

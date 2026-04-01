@@ -55,7 +55,7 @@ export default function AIModels() {
     {
       id: 'base44',
       name: 'Rizzos AI Engine',
-      description: 'High-performance AI engine for complex data processing and technical analysis. Free to use with our built-in engine, or connect your own Base44 key for pro features.',
+      description: 'High-performance AI engine for complex data processing and technical analysis. Free to use with our built-in engine.',
       status: 'Active',
       icon: Cpu,
       color: 'text-purple-600 bg-purple-50',
@@ -64,7 +64,7 @@ export default function AIModels() {
     {
       id: 'replit',
       name: 'Rizzos Ghostwriter',
-      description: 'AI-powered coding assistant for generating and refactoring code. Free for all users, or use your own Replit key for advanced IDE features.',
+      description: 'AI-powered coding assistant for generating and refactoring code. Free for all users.',
       status: 'Active',
       icon: Code,
       color: 'text-red-600 bg-red-50',
@@ -78,15 +78,6 @@ export default function AIModels() {
       icon: Zap,
       color: 'text-orange-600 bg-orange-50',
       toolPath: '/dashboard/ai-content/image'
-    },
-    {
-      id: 'claude',
-      name: 'Anthropic Claude 3.5 Sonnet',
-      description: 'Experience the power of Claude 3.5 Sonnet for highly creative and nuanced content generation. Requires your own Anthropic API key.',
-      status: 'Active',
-      icon: Sparkles,
-      color: 'text-zinc-600 bg-zinc-50',
-      toolPath: '/dashboard/ai-content/claude'
     }
   ];
 
@@ -175,7 +166,7 @@ export default function AIModels() {
           <div className="flex-1 space-y-4">
             <h2 className="text-2xl font-bold text-zinc-900">Custom API Integration</h2>
             <p className="text-zinc-600 leading-relaxed">
-              Want to use your own API keys for OpenAI, Anthropic, or Replicate? 
+              Want to use your own API keys for Replicate? 
               You can connect your own accounts to bypass platform limits and use custom fine-tuned models.
             </p>
             <div className="flex flex-wrap gap-4 pt-2">

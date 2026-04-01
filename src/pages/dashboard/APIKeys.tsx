@@ -98,85 +98,46 @@ export default function APIKeys({ user }: APIKeysProps) {
         <div className="lg:col-span-2 space-y-6">
           <form onSubmit={handleSave} className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
             <div className="space-y-4">
-              {/* OpenAI */}
+              {/* PayPal */}
               <div className="space-y-2">
                 <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  OpenAI API Key
-                  <span className="text-[10px] font-normal text-zinc-400 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100">GPT-4o, DALL-E 3</span>
+                  PayPal Client ID
                 </label>
                 <div className="relative">
                   <input
-                    type={showKeys['openai'] ? 'text' : 'password'}
-                    value={keys.openai || ''}
-                    onChange={(e) => setKeys({ ...keys, openai: e.target.value })}
-                    placeholder="sk-..."
+                    type={showKeys['paypal_id'] ? 'text' : 'password'}
+                    value={keys.paypal_id || ''}
+                    onChange={(e) => setKeys({ ...keys, paypal_id: e.target.value })}
+                    placeholder="PayPal Client ID"
                     className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
                   />
                   <button
                     type="button"
-                    onClick={() => toggleShow('openai')}
+                    onClick={() => toggleShow('paypal_id')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
                   >
-                    {showKeys['openai'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showKeys['paypal_id'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
-
-              {/* Anthropic */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-zinc-700 flex items-center gap-2 justify-between">
-                  <div className="flex items-center gap-2">
-                    Anthropic API Key
-                    <span className="text-[10px] font-normal text-zinc-400 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100">Claude 3.5 Sonnet</span>
-                  </div>
-                  <a 
-                    href="https://console.anthropic.com/settings/keys" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-[10px] text-red-600 hover:underline flex items-center gap-1"
-                  >
-                    Get Key <ExternalLink className="w-2 h-2" />
-                  </a>
-                </label>
-                <div className="relative">
-                  <input
-                    type={showKeys['anthropic'] ? 'text' : 'password'}
-                    value={keys.anthropic || ''}
-                    onChange={(e) => setKeys({ ...keys, anthropic: e.target.value })}
-                    placeholder="sk-ant-..."
-                    className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleShow('anthropic')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
-                  >
-                    {showKeys['anthropic'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <p className="text-[10px] text-zinc-400">Required for Claude 3.5 Sonnet. Ensure you have credits in your Anthropic account.</p>
-              </div>
-
-              {/* Google Gemini */}
               <div className="space-y-2">
                 <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  Google Gemini API Key
-                  <span className="text-[10px] font-normal text-zinc-400 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100">Gemini 1.5 Pro</span>
+                  PayPal Client Secret
                 </label>
                 <div className="relative">
                   <input
-                    type={showKeys['google'] ? 'text' : 'password'}
-                    value={keys.google || ''}
-                    onChange={(e) => setKeys({ ...keys, google: e.target.value })}
-                    placeholder="AIza..."
+                    type={showKeys['paypal_secret'] ? 'text' : 'password'}
+                    value={keys.paypal_secret || ''}
+                    onChange={(e) => setKeys({ ...keys, paypal_secret: e.target.value })}
+                    placeholder="PayPal Client Secret"
                     className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
                   />
                   <button
                     type="button"
-                    onClick={() => toggleShow('google')}
+                    onClick={() => toggleShow('paypal_secret')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
                   >
-                    {showKeys['google'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showKeys['paypal_secret'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>

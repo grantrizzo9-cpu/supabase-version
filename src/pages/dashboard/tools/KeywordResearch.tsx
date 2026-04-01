@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { keywordResearch } from '../../../services/gemini';
-import { Loader2, Search, TrendingUp, Save } from 'lucide-react';
+import { keywordResearch, generateText } from '../../../services/aiService';
+import { Loader2, Search, TrendingUp, Save, Wand2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import { trackInteraction } from '../../../services/interactionTracker';
 import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 function cn(...inputs: ClassValue[]) {
@@ -15,8 +16,11 @@ export default function KeywordResearch() {
   const [results, setResults] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [improving, setImproving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [quotaError, setQuotaError] = useState('');
+
+  const suggestions = ["Digital Marketing", "Sustainable Fashion", "Remote Work Tools", "Healthy Recipes"];
 
   const handleSearch = async () => {
     if (!topic) return;
@@ -29,6 +33,7 @@ export default function KeywordResearch() {
     }
 
     setLoading(true);
+    await trackInteraction('analyze_keywords', { topic });
     try {
       const data = await keywordResearch(topic, history);
       setResults(data);
@@ -44,22 +49,65 @@ export default function KeywordResearch() {
     }
   };
 
+  const handleImprove = async () => {
+    if (!topic) return;
+    setImproving(true);
+    await trackInteraction('improve_keyword_topic', { topic });
+    try {
+      const improvedTopic = await generateText(`Improve this keyword research topic to be more specific and targeted: "${topic}"`);
+      if (improvedTopic) {
+        setTopic(improvedTopic.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const handleSave = async () => {
+    await trackInteraction('save_keywords', { topic });
+    setIsModalOpen(true);
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1 relative">
-          <label htmlFor="keyword-topic" className="sr-only">Keyword Topic</label>
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
-          <input
-            id="keyword-topic"
-            name="topic"
-            type="text"
-            autoComplete="off"
-            placeholder="Enter a niche or topic..."
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-          />
+        <div className="flex-1 flex flex-col gap-2">
+          <div className="relative flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+              <input
+                id="keyword-topic"
+                name="topic"
+                type="text"
+                autoComplete="off"
+                placeholder="Enter a niche or topic..."
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+              />
+            </div>
+            <button
+              onClick={handleImprove}
+              disabled={improving || !topic}
+              className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              title="Improve topic"
+            >
+              {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map(s => (
+              <button 
+                key={s} 
+                onClick={() => setTopic(s)} 
+                className="text-xs bg-zinc-100 text-zinc-600 px-3 py-1 rounded-full hover:bg-zinc-200 transition-colors"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
         <button
           onClick={handleSearch}
@@ -70,8 +118,8 @@ export default function KeywordResearch() {
           Analyze Keywords
         </button>
         <button
-          onClick={() => setHistory([])}
-          disabled={history.length === 0 || loading}
+          onClick={() => { setHistory([]); setResults([]); }}
+          disabled={(history.length === 0 && results.length === 0) || loading}
           className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium disabled:opacity-50"
         >
           Clear History
@@ -89,7 +137,7 @@ export default function KeywordResearch() {
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-zinc-900">Keyword Results</h3>
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={handleSave}
               className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
             >
               <Save className="w-4 h-4" />

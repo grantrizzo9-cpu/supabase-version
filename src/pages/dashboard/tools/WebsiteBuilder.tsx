@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { GoogleGenAI, Type } from "@google/genai";
-import { generateWebsiteContent } from '../../../services/gemini';
+import { generateWebsiteContent, generateText } from '../../../services/aiService';
 import { db, auth } from '../../../firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, setDoc, limit } from 'firebase/firestore';
-import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette, Download, TrendingUp } from 'lucide-react';
+import { Sparkles, Loader2, Globe, Layout, CheckCircle2, Trash2, ExternalLink, Rocket, Clock, Palette, Download, TrendingUp, Wand2 } from 'lucide-react';
+import { GenerateButton } from '../../../components/GenerateButton';
 import { motion, AnimatePresence } from 'framer-motion';
 import WebsiteRenderer from '../../../components/WebsiteRenderer';
 import { format } from 'date-fns';
@@ -12,6 +13,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { THEMES } from '../../../constants/themes';
 import { PLAN_QUOTAS, PlanType, BASE_URL } from '../../../constants';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -96,6 +98,8 @@ export default function WebsiteBuilder() {
   const [customKeywords, setCustomKeywords] = useState('');
   const [googleMetaTag, setGoogleMetaTag] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldLoading, setFieldLoading] = useState<string | null>(null);
+  const [improvingPrompt, setImprovingPrompt] = useState(false);
   const [fetchingTrends, setFetchingTrends] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +126,39 @@ export default function WebsiteBuilder() {
       }
     }
   }, [editId, websites]);
+
+  const generateField = async (field: 'title' | 'description') => {
+    setFieldLoading(field);
+    try {
+      const promptText = field === 'title' 
+        ? "Generate a catchy, professional title for a website about: " + prompt
+        : "Generate a compelling, SEO-friendly description for a website about: " + prompt;
+      
+      const content = await generateText(promptText, "You are a creative copywriter.");
+      if (field === 'title') setWebsiteTitle(content || '');
+      else setWebsiteDescription(content || '');
+    } catch (err) {
+      setError(`Failed to generate ${field}`);
+    } finally {
+      setFieldLoading(null);
+    }
+  };
+
+  const handleImprovePrompt = async () => {
+    if (!prompt) return;
+    setImprovingPrompt(true);
+    await trackInteraction('improve_website_prompt', { prompt });
+    try {
+      const improvedPrompt = await generateText(`Improve this website description to be more specific, professional, and actionable: "${prompt}"`);
+      if (improvedPrompt) {
+        setPrompt(improvedPrompt.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImprovingPrompt(false);
+    }
+  };
 
   const fetchTrends = async () => {
     setFetchingTrends(true);
@@ -195,6 +232,7 @@ export default function WebsiteBuilder() {
     }
 
     const websiteToDownload = selectedWebsite || websites[0];
+    await trackInteraction('download_website', { websiteId: websiteToDownload.id });
     
     try {
       const response = await fetch(`/api/website/export/${auth.currentUser.uid}/${websiteToDownload.id}`);
@@ -229,6 +267,7 @@ export default function WebsiteBuilder() {
     }
 
     const websiteToDeploy = selectedWebsite || websites[0];
+    await trackInteraction('deploy_to_cloudflare', { websiteId: websiteToDeploy.id });
     
     try {
       const response = await fetch('/api/deploy/cloudflare', {
@@ -367,6 +406,7 @@ export default function WebsiteBuilder() {
     setSuccess(false);
     setError(null);
     setGeneratedContent(null);
+    await trackInteraction('build_website', { prompt: prompt.trim(), themeId: selectedThemeId });
     try {
       const allKeywords = userPlan?.toLowerCase() === 'diamond' 
         ? [...selectedKeywords, ...customKeywords.split(',').map(k => k.trim()).filter(k => k)]
@@ -520,6 +560,7 @@ export default function WebsiteBuilder() {
     if (!auth.currentUser) return;
     
     setLoading(true);
+    await trackInteraction('delete_website', { websiteId: siteId });
     try {
       await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'websites', siteId));
       setDeletingId(null);
@@ -533,6 +574,7 @@ export default function WebsiteBuilder() {
   const handlePublish = async (siteId: string, currentStatus: string) => {
     if (!auth.currentUser) return;
     const newStatus = currentStatus === 'Live' ? 'Saved' : 'Live';
+    await trackInteraction('publish_website', { websiteId: siteId, newStatus });
     
     try {
       await updateDoc(doc(db, 'users', auth.currentUser.uid, 'websites', siteId), {
@@ -592,26 +634,32 @@ export default function WebsiteBuilder() {
               </div>
               <div className="space-y-4">
                 <label htmlFor="website-title" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Website Customization</label>
-                <input
-                  id="website-title"
-                  name="website-title"
-                  type="text"
-                  autoComplete="off"
-                  placeholder="Website Title"
-                  value={websiteTitle}
-                  onChange={(e) => setWebsiteTitle(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                />
+                <div className="relative">
+                  <input
+                    id="website-title"
+                    name="website-title"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Website Title"
+                    value={websiteTitle}
+                    onChange={(e) => setWebsiteTitle(e.target.value)}
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                  />
+                  <GenerateButton onGenerate={() => generateField('title')} isLoading={fieldLoading === 'title'} />
+                </div>
                 <label htmlFor="website-description" className="sr-only">Website Description</label>
-                <textarea
-                  id="website-description"
-                  name="website-description"
-                  placeholder="Website Description"
-                  value={websiteDescription}
-                  onChange={(e) => setWebsiteDescription(e.target.value)}
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                  rows={3}
-                />
+                <div className="relative">
+                  <textarea
+                    id="website-description"
+                    name="website-description"
+                    placeholder="Website Description"
+                    value={websiteDescription}
+                    onChange={(e) => setWebsiteDescription(e.target.value)}
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    rows={3}
+                  />
+                  <GenerateButton onGenerate={() => generateField('description')} isLoading={fieldLoading === 'description'} />
+                </div>
                 <label htmlFor="website-theme" className="sr-only">Website Theme</label>
                 <select
                   id="website-theme"
@@ -627,7 +675,18 @@ export default function WebsiteBuilder() {
               </div>
 
               <div className="space-y-4">
-                <label htmlFor="website-prompt" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Describe Your Website</label>
+                <label htmlFor="website-prompt" className="text-sm font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                  Describe Your Website
+                  <button
+                    onClick={handleImprovePrompt}
+                    disabled={improvingPrompt || !prompt}
+                    className="flex items-center gap-1 text-xs font-bold text-red-600 hover:text-red-700 disabled:opacity-50"
+                    title="Improve prompt"
+                  >
+                    {improvingPrompt ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
+                    Improve
+                  </button>
+                </label>
                 <textarea
                   id="website-prompt"
                   name="prompt"

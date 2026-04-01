@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GoogleGenAI, Modality } from "@google/genai";
 import { Mic, Loader2 } from 'lucide-react';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 export default function SpeechGenerator() {
   const [text, setText] = useState('');
@@ -13,6 +14,7 @@ export default function SpeechGenerator() {
     setLoading(true);
     setAudioUrl(null);
     setError(null);
+    await trackInteraction('generate_speech', { text });
     
     for (let i = 0; i < retries; i++) {
       try {

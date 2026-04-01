@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
-import { generateVideoScript } from '../../../services/gemini';
-import { Sparkles, Loader2, Video, FileText, Play, Save, Lock } from 'lucide-react';
+import { GoogleGenAI, Type } from "@google/genai";
+import { generateVideoScript, generateText } from '../../../services/aiService';
+import { Sparkles, Loader2, Video, FileText, Play, Save, Lock, Wand2, TrendingUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
 import VideoGeneratorComponent from '../../../components/VideoGenerator';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
+import { trackInteraction } from '../../../services/interactionTracker';
 import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 export default function VideoGenerator() {
@@ -14,9 +16,13 @@ export default function VideoGenerator() {
   const [result, setResult] = useState('');
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [improving, setImproving] = useState(false);
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
   const [quotaError, setQuotaError] = useState('');
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
   useEffect(() => {
     const fetchPlan = async () => {
@@ -38,6 +44,7 @@ export default function VideoGenerator() {
     }
 
     setLoading(true);
+    await trackInteraction('generate_video_script', { topic });
     try {
       const script = await generateVideoScript(topic, history);
       setResult(script || '');
@@ -51,6 +58,59 @@ export default function VideoGenerator() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImprove = async () => {
+    if (!topic) return;
+    setImproving(true);
+    await trackInteraction('improve_video_topic', { topic });
+    try {
+      const improvedTopic = await generateText(`Improve this video script topic to be more engaging and viral: "${topic}"`);
+      if (improvedTopic) {
+        setTopic(improvedTopic.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const fetchTrends = async () => {
+    setFetchingTrends(true);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: "What are the top 3 trending video topics for social media right now? Provide a brief description for each.",
+        config: {
+          tools: [{ googleSearch: {} }],
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                description: { type: Type.STRING }
+              }
+            }
+          }
+        },
+      });
+      
+      const trends = JSON.parse(response.text);
+      if (trends.length > 0) {
+        setTopic(trends[0].description);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
+
+  const handleSave = async () => {
+    await trackInteraction('save_video_script', { topic });
+    setIsModalOpen(true);
   };
 
   if (plan === 'Starter' || plan === 'Free') {
@@ -73,19 +133,36 @@ export default function VideoGenerator() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1 relative">
-          <label htmlFor="video-topic" className="sr-only">Video Topic</label>
-          <Video className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
-          <input
-            id="video-topic"
-            name="topic"
-            type="text"
-            autoComplete="off"
-            placeholder="What is your video about?"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-          />
+        <div className="flex-1 relative flex gap-2">
+          <div className="relative flex-1">
+            <Video className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              id="video-topic"
+              name="topic"
+              type="text"
+              autoComplete="off"
+              placeholder="What is your video about?"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-4 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+            />
+          </div>
+          <button
+            onClick={fetchTrends}
+            disabled={fetchingTrends}
+            className="px-4 py-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            title="Fetch Trends"
+          >
+            {fetchingTrends ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={handleImprove}
+            disabled={improving || !topic}
+            className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            title="Improve topic"
+          >
+            {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+          </button>
         </div>
         <button
           onClick={handleGenerate}
@@ -118,7 +195,7 @@ export default function VideoGenerator() {
               Video Script
             </h3>
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={handleSave}
               className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
             >
               <Save className="w-4 h-4" />
@@ -129,7 +206,7 @@ export default function VideoGenerator() {
             <ReactMarkdown>{result}</ReactMarkdown>
           </div>
           
-          <VideoGeneratorComponent />
+          <VideoGeneratorComponent defaultPrompt={result} />
         </div>
       )}
 

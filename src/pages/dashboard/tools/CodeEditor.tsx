@@ -5,6 +5,7 @@ import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
 import { Code, AlertTriangle, Send, Sparkles, Loader2, MessageSquare, X, ChevronRight, ChevronLeft, Download } from 'lucide-react';
 import { generateText } from '../../../services/aiService';
 import { motion, AnimatePresence } from 'framer-motion';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 export default function CodeEditor() {
   const [files, setFiles] = useState<string[]>([]);
@@ -21,6 +22,7 @@ export default function CodeEditor() {
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const handleDownload = async () => {
+    await trackInteraction('download_code_project', {});
     try {
       const filename = 'Rizzos-Ghostwriter-Project.zip';
       const response = await fetch(`/api/user-project/export?filename=${filename}`);
@@ -83,6 +85,7 @@ export default function CodeEditor() {
 
   const handleSave = async () => {
     if (!selectedFile) return;
+    await trackInteraction('save_file', { fileName: selectedFile });
     await fetch('/api/files/write', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -99,6 +102,7 @@ export default function CodeEditor() {
     setAiInput('');
     setAiMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setIsAiLoading(true);
+    await trackInteraction('ai_code_assistant_chat', { message: userMsg, fileName: selectedFile });
 
     try {
       const history = aiMessages.map(m => ({

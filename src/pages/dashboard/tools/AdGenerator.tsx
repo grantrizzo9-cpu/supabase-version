@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { generateAdCopy } from '../../../services/gemini';
-import { Sparkles, Loader2, Copy, Check, Save } from 'lucide-react';
+import { GoogleGenAI, Type } from "@google/genai";
+import { generateAdCopy, generateText } from '../../../services/aiService';
+import { Sparkles, Loader2, Copy, Check, Save, Wand2, TrendingUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import { trackInteraction } from '../../../services/interactionTracker';
 import { checkQuota, incrementUsage } from '../../../services/usageService';
 
 export default function AdGenerator() {
@@ -10,9 +12,13 @@ export default function AdGenerator() {
   const [result, setResult] = useState('');
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [improving, setImproving] = useState(false);
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [quotaError, setQuotaError] = useState('');
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
   const handleGenerate = async () => {
     if (!details) return;
@@ -25,6 +31,7 @@ export default function AdGenerator() {
     }
 
     setLoading(true);
+    await trackInteraction('generate_ad', { details });
     setResult('');
     try {
       const ads = await generateAdCopy(details, history);
@@ -42,7 +49,56 @@ export default function AdGenerator() {
     }
   };
 
-  const handleCopy = () => {
+  const handleImprove = async () => {
+    if (!details) return;
+    setImproving(true);
+    await trackInteraction('improve_ad_details', { details });
+    try {
+      const improvedDetails = await generateText(`Improve this ad description to be more persuasive and engaging: "${details}"`);
+      if (improvedDetails) {
+        setDetails(improvedDetails.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const fetchTrends = async () => {
+    setFetchingTrends(true);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: "What are the top 3 trending ad copy styles or angles right now? Provide a brief description for each.",
+        config: {
+          tools: [{ googleSearch: {} }],
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                description: { type: Type.STRING }
+              }
+            }
+          }
+        },
+      });
+      
+      const trends = JSON.parse(response.text);
+      if (trends.length > 0) {
+        setDetails(trends[0].description);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    await trackInteraction('copy_ad_result', { details });
     navigator.clipboard.writeText(result);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -52,15 +108,35 @@ export default function AdGenerator() {
     <div className="space-y-8">
       <div className="space-y-4">
         <label htmlFor="ad-details" className="sr-only">Ad Details</label>
-        <textarea
-          id="ad-details"
-          name="details"
-          placeholder="Describe your product or service in detail..."
-          value={details}
-          onChange={(e) => setDetails(e.target.value)}
-          rows={4}
-          className="w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors resize-none text-zinc-900"
-        />
+        <div className="flex gap-2">
+          <textarea
+            id="ad-details"
+            name="details"
+            placeholder="Describe your product or service in detail..."
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            rows={4}
+            className="flex-1 bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors resize-none text-zinc-900"
+          />
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={fetchTrends}
+              disabled={fetchingTrends}
+              className="px-4 py-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              title="Fetch Trends"
+            >
+              {fetchingTrends ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+            </button>
+            <button
+              onClick={handleImprove}
+              disabled={improving || !details}
+              className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              title="Improve description"
+            >
+              {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
         <button
           onClick={handleGenerate}
           disabled={loading}

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
-import { generateBlog } from '../../../services/gemini';
+import { GoogleGenAI, Type } from "@google/genai";
+import { generateBlog, generateText } from '../../../services/aiService';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { Sparkles, Save, Loader2 } from 'lucide-react';
+import { Sparkles, Save, Loader2, Wand2, TrendingUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 import { checkQuota, incrementUsage } from '../../../services/usageService';
 
@@ -13,11 +15,15 @@ export default function BlogGenerator() {
   const [result, setResult] = useState('');
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [improving, setImproving] = useState(false);
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [saving, setSaving] = useState(false);
   const [quotaError, setQuotaError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [username, setUsername] = useState<string>('');
   const [referrer, setReferrer] = useState<string>('');
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -44,6 +50,7 @@ export default function BlogGenerator() {
     }
 
     setLoading(true);
+    await trackInteraction('generate_blog', { topic });
     try {
       const activeRef = referrer || username;
       const affiliateLink = activeRef ? `https://rizzosai.com/?ref=${activeRef}` : 'https://rizzosai.com';
@@ -61,8 +68,57 @@ export default function BlogGenerator() {
     }
   };
 
-  const handleSave = () => {
+  const handleImprove = async () => {
+    if (!topic) return;
+    setImproving(true);
+    await trackInteraction('improve_topic', { topic });
+    try {
+      const improvedTopic = await generateText(`Improve this blog topic to be more engaging and SEO-friendly: "${topic}"`);
+      if (improvedTopic) {
+        setTopic(improvedTopic.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const fetchTrends = async () => {
+    setFetchingTrends(true);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: "What are the top 3 trending blog topics right now? Provide a title for each.",
+        config: {
+          tools: [{ googleSearch: {} }],
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING }
+              }
+            }
+          }
+        },
+      });
+      
+      const trends = JSON.parse(response.text);
+      if (trends.length > 0) {
+        setTopic(trends[0].title);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
+
+  const handleSave = async () => {
     if (!result || !auth.currentUser) return;
+    await trackInteraction('save_blog', { topic });
     setIsModalOpen(true);
   };
 
@@ -70,16 +126,34 @@ export default function BlogGenerator() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row gap-4">
         <label htmlFor="blog-topic" className="sr-only">Blog Topic</label>
-        <input
-          id="blog-topic"
-          name="topic"
-          type="text"
-          autoComplete="off"
-          placeholder="Enter a topic (e.g., Best AI Tools for Marketers 2026)"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          className="flex-1 bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-        />
+        <div className="flex-1 flex gap-2">
+          <input
+            id="blog-topic"
+            name="topic"
+            type="text"
+            autoComplete="off"
+            placeholder="Enter a topic (e.g., Best AI Tools for Marketers 2026)"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            className="flex-1 bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+          />
+          <button
+            onClick={fetchTrends}
+            disabled={fetchingTrends}
+            className="px-4 py-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            title="Fetch Trends"
+          >
+            {fetchingTrends ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={handleImprove}
+            disabled={improving || !topic}
+            className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            title="Improve topic"
+          >
+            {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+          </button>
+        </div>
         <button
           onClick={handleGenerate}
           disabled={loading}

@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { GoogleGenAI, VideoGenerationReferenceImage } from '@google/genai';
-import { Loader2, Video, Key } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { GoogleGenAI } from '@google/genai';
+import { Loader2, Video } from 'lucide-react';
+import { trackInteraction } from '../services/interactionTracker';
 
 declare global {
   interface Window {
@@ -11,11 +12,16 @@ declare global {
   }
 }
 
-export default function VideoGenerator() {
-  const [prompt, setPrompt] = useState('');
+export default function VideoGenerator({ defaultPrompt }: { defaultPrompt?: string }) {
+  const [prompt, setPrompt] = useState(defaultPrompt || '');
   const [loading, setLoading] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Update prompt if defaultPrompt changes
+  useEffect(() => {
+    if (defaultPrompt) setPrompt(defaultPrompt);
+  }, [defaultPrompt]);
 
   const checkApiKey = async () => {
     if (!(await window.aistudio.hasSelectedApiKey())) {
@@ -33,12 +39,13 @@ export default function VideoGenerator() {
     setLoading(true);
     setError(null);
     setVideoUrl(null);
+    await trackInteraction('generate_video_real', { prompt });
 
     try {
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
       
       let operation = await ai.models.generateVideos({
-        model: 'veo-3.1-fast-generate-preview',
+        model: 'veo-3.1-lite-generate-preview',
         prompt: prompt,
         config: {
           numberOfVideos: 1,
@@ -48,7 +55,7 @@ export default function VideoGenerator() {
       });
 
       while (!operation.done) {
-        await new Promise(resolve => setTimeout(resolve, 5000));
+        await new Promise(resolve => setTimeout(resolve, 10000));
         operation = await ai.operations.getVideosOperation({ operation: operation });
       }
 

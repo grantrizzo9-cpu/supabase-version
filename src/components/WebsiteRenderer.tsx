@@ -9,7 +9,7 @@ import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { motion } from 'framer-motion';
-import { regenerateSection } from '../services/gemini';
+import { regenerateSection } from '../services/aiService';
 import { saveAs } from 'file-saver';
 import { generateGuide } from '../utils/guideGenerator';
 

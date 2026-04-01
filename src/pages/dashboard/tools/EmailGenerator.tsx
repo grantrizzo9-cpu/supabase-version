@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { GoogleGenAI, Type } from "@google/genai";
 import { generateText } from '../../../services/aiService';
-import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare, ExternalLink } from 'lucide-react';
+import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare, ExternalLink, Wand2, TrendingUp } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 interface GeneratedEmail {
   subject: string;
@@ -16,10 +18,14 @@ export default function EmailGenerator() {
   const [count, setCount] = useState(1);
   const [emails, setEmails] = useState<GeneratedEmail[]>([]);
   const [loadingEmail, setLoadingEmail] = useState(false);
+  const [improving, setImproving] = useState(false);
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [referrer, setReferrer] = useState<string | null>(null);
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -44,6 +50,7 @@ export default function EmailGenerator() {
     setLoadingEmail(true);
     setEmails([]);
     setError(null);
+    await trackInteraction('generate_emails', { niche, type, count });
     try {
       const affiliateInstruction = `IMPORTANT: Naturally include the user's affiliate link (${affiliateLink}) in a call-to-action within each email. The link should point to Rizzos AI as the solution for their business needs.`;
 
@@ -87,7 +94,56 @@ export default function EmailGenerator() {
     }
   };
 
-  const copyToClipboard = (text: string, index: number) => {
+  const handleImprove = async () => {
+    if (!niche) return;
+    setImproving(true);
+    await trackInteraction('improve_niche', { niche });
+    try {
+      const improvedNiche = await generateText(`Improve this niche description to be more specific and profitable for marketing: "${niche}"`);
+      if (improvedNiche) {
+        setNiche(improvedNiche.trim());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setImproving(false);
+    }
+  };
+
+  const fetchTrends = async () => {
+    setFetchingTrends(true);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: "What are the top 3 trending email marketing niches right now? Provide a brief description for each.",
+        config: {
+          tools: [{ googleSearch: {} }],
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                description: { type: Type.STRING }
+              }
+            }
+          }
+        },
+      });
+      
+      const trends = JSON.parse(response.text);
+      if (trends.length > 0) {
+        setNiche(trends[0].description);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, index: number) => {
+    await trackInteraction('copy_email', { index });
     navigator.clipboard.writeText(text);
     setCopiedIndex(index);
     setTimeout(() => setCopiedIndex(null), 2000);
@@ -109,13 +165,31 @@ export default function EmailGenerator() {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-zinc-700 mb-2 uppercase tracking-wider">Your Niche</label>
-              <input
-                type="text"
-                placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
-                value={niche}
-                onChange={(e) => setNiche(e.target.value)}
-                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g., Home Office Setup, Vegan Cooking, Digital Marketing"
+                  value={niche}
+                  onChange={(e) => setNiche(e.target.value)}
+                  className="flex-1 bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
+                />
+                <button
+                  onClick={fetchTrends}
+                  disabled={fetchingTrends}
+                  className="px-4 py-3 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  title="Fetch Trends"
+                >
+                  {fetchingTrends ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+                </button>
+                <button
+                  onClick={handleImprove}
+                  disabled={improving || !niche}
+                  className="px-4 py-3 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  title="Improve niche"
+                >
+                  {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

@@ -5,6 +5,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Cpu, Send, Loader2, FileArchive, Monitor, Code, Trash2 } from 'lucide-react';
 import { generateText } from '../../../services/aiService';
 import { cn } from '../../../lib/utils';
+import { trackInteraction } from '../../../services/interactionTracker';
 
 // Define OperationType and FirestoreErrorInfo interfaces
 enum OperationType {
@@ -86,6 +87,7 @@ export default function RizzosAIWebsiteGenerator() {
     setMessages(prev => [...prev, newUserMsg]);
     setIsLoading(true);
     setEngineStatus('processing');
+    await trackInteraction('ai_website_generator_chat', { message: userMsg });
 
     try {
       if (auth.currentUser) {
@@ -251,6 +253,33 @@ export default function RizzosAIWebsiteGenerator() {
               onClick={() => setViewMode('preview')}
               className={cn("px-3 py-1 rounded-md text-[10px] font-bold uppercase", viewMode === 'preview' ? "bg-white shadow-sm" : "text-zinc-500")}
             >Preview</button>
+            <button 
+              onClick={async () => {
+                const projectName = prompt('Enter a project name for Cloudflare Pages:');
+                if (!projectName) return;
+                
+                setIsLoading(true);
+                await trackInteraction('deploy_to_cloudflare', { projectName });
+                try {
+                  const response = await fetch('/api/deploy-to-cloudflare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ projectName, files: generatedFiles })
+                  });
+                  const data = await response.json();
+                  if (data.success) {
+                    alert('Deployment successful! URL: ' + data.url);
+                  } else {
+                    alert('Deployment failed: ' + data.error);
+                  }
+                } catch (err) {
+                  alert('Deployment error');
+                } finally {
+                  setIsLoading(false);
+                }
+              }}
+              className="px-3 py-1 rounded-md text-[10px] font-bold uppercase bg-red-600 text-white shadow-sm hover:bg-red-700"
+            >Deploy to Cloudflare</button>
           </div>
         </div>
         <div className="flex-1 p-6 font-mono text-xs overflow-auto custom-scrollbar">

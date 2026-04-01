@@ -10,6 +10,7 @@ import axios from 'axios';
 import JSZip from 'jszip';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
+import FormData from 'form-data';
 // ... existing imports ...
 
 // Registrar Settings Helper
@@ -489,6 +490,62 @@ async function startServer() {
     
     fs.writeFileSync(safePath, content, 'utf8');
     res.json({ success: true });
+  });
+
+  // Cloudflare Deployment Route
+  app.post('/api/deploy-to-cloudflare', async (req, res) => {
+    const { projectName, files } = req.body;
+    if (!projectName || !files || !Array.isArray(files)) {
+      return res.status(400).json({ error: 'Missing projectName or files' });
+    }
+
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    if (!accountId || !apiToken) {
+      return res.status(500).json({ error: 'Cloudflare not configured' });
+    }
+
+    try {
+      // 1. Create Zip
+      const zip = new JSZip();
+      for (const file of files) {
+        zip.file(file.path, file.content);
+      }
+      const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
+
+      // 2. Create Project (if not exists)
+      try {
+        await axios.post(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`, {
+          name: projectName,
+          production_branch: 'main'
+        }, {
+          headers: { 'Authorization': `Bearer ${apiToken}` }
+        });
+      } catch (err: any) {
+        // Ignore if project already exists
+        if (err.response?.data?.errors?.[0]?.code !== 8000001) {
+          throw err;
+        }
+      }
+
+      // 3. Create Deployment
+      const formData = new FormData();
+      formData.append('file', zipBuffer, 'website.zip');
+      formData.append('branch', 'main');
+
+      const response = await axios.post(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects/${projectName}/deployments`, formData, {
+        headers: { 
+          'Authorization': `Bearer ${apiToken}`,
+          ...formData.getHeaders()
+        }
+      });
+
+      res.json({ success: true, url: response.data.result.url });
+    } catch (err: any) {
+      console.error('Cloudflare Deployment Error:', err.response?.data || err.message);
+      res.status(500).json({ error: 'Failed to deploy to Cloudflare', details: err.response?.data?.errors?.[0]?.message || err.message });
+    }
   });
 
   // Sitemap Generation Endpoint
