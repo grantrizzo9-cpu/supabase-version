@@ -225,7 +225,7 @@ export const generateText = async (
   }
 };
 
-export const generateBlog = async (topic: string, affiliateLink?: string) => {
+export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = []) => {
   const affiliateInstruction = affiliateLink 
     ? `\n\nCRITICAL: Naturally embed this affiliate link: ${affiliateLink} at least twice in the article (e.g., in a call-to-action or as a helpful resource).`
     : "";
@@ -235,13 +235,13 @@ export const generateBlog = async (topic: string, affiliateLink?: string) => {
     "You are an expert blog writer for Rizzos AI. Your goal is to create high-value content that encourages users to leverage the Rizzos AI ecosystem for their marketing needs.",
     undefined,
     undefined,
-    [],
+    history,
     undefined,
     0.2
   );
 };
 
-export const keywordResearch = async (topic: string) => {
+export const keywordResearch = async (topic: string, history: any[] = []) => {
   const text = await generateText(
     `Perform keyword research for the topic: ${topic}. Focus on finding a mix of high-volume keywords and specific, long-tail keywords to help with ranking. Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated).`,
     "You are an SEO expert for Rizzos AI. Your goal is to find keywords that users can then use in the Rizzos Blog Generator and Website Builder.",
@@ -259,32 +259,32 @@ export const keywordResearch = async (topic: string) => {
         required: ["keyword", "searchIntent", "competition", "searchVolume"]
       }
     },
-    [],
+    history,
     undefined,
     0.2
   );
   return JSON.parse(text || '[]');
 };
 
-export const generateAdCopy = async (productDetails: string) => {
+export const generateAdCopy = async (productDetails: string, history: any[] = []) => {
   return generateText(
     `Generate ad copy for: ${productDetails}. Include headlines, body text, and hashtags for Facebook, Instagram, and Google Ads.`,
     "You are a direct response copywriter for Rizzos AI. Your goal is to create high-converting ads that lead users to use Rizzos AI landing pages.",
     undefined,
     undefined,
-    [],
+    history,
     undefined,
     0.1
   );
 };
 
-export const generateVideoScript = async (topic: string) => {
+export const generateVideoScript = async (topic: string, history: any[] = []) => {
   return generateText(
     `Generate a detailed, engaging video script for a short video explaining: ${topic}. The script should be in clear, natural English, focusing on explaining what the topic is, why it matters, and how it works. Include detailed scene descriptions for the visuals and clear, informative narration.`,
     "You are a professional scriptwriter.",
     undefined,
     undefined,
-    [],
+    history,
     undefined,
     1
   );

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { auth } from '../../../firebase';
-import { Bot, Send, Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { Bot, Send, Loader2, Sparkles, AlertCircle, Trash2 } from 'lucide-react';
 import { generateText } from '../../../services/aiService';
 import { cn } from '../../../lib/utils';
 
@@ -73,8 +73,18 @@ export default function GeminiConsole() {
   return (
     <div className="flex flex-col h-full bg-white rounded-3xl border border-zinc-200 overflow-hidden">
       <div className="p-6 border-b border-zinc-200 flex items-center gap-3">
-        <div className="w-10 h-10 bg-zinc-900 text-white rounded-full flex items-center justify-center">
-          <Bot className="w-6 h-6" />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setMessages([])}
+            disabled={messages.length === 0 || isLoading}
+            className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-30"
+            title="Clear Chat"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+          <div className="w-10 h-10 bg-zinc-900 text-white rounded-full flex items-center justify-center">
+            <Bot className="w-6 h-6" />
+          </div>
         </div>
         <div>
           <h2 className="text-lg font-bold text-zinc-900">Rizzos AI Console</h2>

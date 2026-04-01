@@ -42,6 +42,13 @@ export default function ImageGenerator() {
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
           Generate Image
         </button>
+        <button
+          onClick={() => { setPrompt(''); setImageUrl(null); }}
+          disabled={loading || (!prompt && !imageUrl)}
+          className="px-6 py-3 bg-zinc-100 text-zinc-600 rounded-xl font-bold hover:bg-zinc-200 transition-colors disabled:opacity-50"
+        >
+          Clear
+        </button>
       </div>
       {imageUrl && (
         <div className="mt-8">

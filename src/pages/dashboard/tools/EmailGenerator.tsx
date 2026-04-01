@@ -168,6 +168,13 @@ export default function EmailGenerator() {
             >
               {loadingEmail ? <><Loader2 className="w-5 h-5 animate-spin" /> Generating {count} Emails...</> : `Generate ${count} Email${count > 1 ? 's' : ''}`}
             </button>
+            <button 
+              onClick={() => setEmails([])}
+              disabled={loadingEmail || emails.length === 0}
+              className="w-full px-6 py-4 bg-zinc-100 text-zinc-600 font-bold rounded-xl hover:bg-zinc-200 transition-all disabled:bg-zinc-300 flex items-center justify-center gap-2"
+            >
+              Clear Results
+            </button>
 
             {error && (
               <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm font-medium">

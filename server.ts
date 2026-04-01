@@ -32,7 +32,10 @@ async function getAdminRegistrarSettings() {
       namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
       namecheap_sandbox: data?.namecheap_sandbox || false,
       opensrs_sandbox: data?.opensrs_sandbox || false,
-      namesilo_sandbox: data?.namesilo_sandbox || false
+      namesilo_sandbox: data?.namesilo_sandbox || false,
+      cloudflare_api_token: data?.cloudflare_api_token ? Buffer.from(data.cloudflare_api_token, 'base64').toString('utf8') : '',
+      cloudflare_zone_id: data?.cloudflare_zone_id || '',
+      cloudflare_account_id: data?.cloudflare_account_id || ''
     };
   } catch (err) {
     console.error('Error fetching admin registrar settings:', err);
@@ -815,6 +818,50 @@ async function startServer() {
     return response.data;
   }
 
+  // Cloudflare Pages Helper Function
+  async function callCloudflarePages(method: string, endpoint: string, data?: any) {
+    const token = process.env.CLOUDFLARE_API_TOKEN;
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    
+    if (!token || !accountId) {
+      throw new Error('Cloudflare credentials missing');
+    }
+
+    const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/${endpoint}`;
+    const response = await axios({
+      method,
+      url,
+      data,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  }
+
+  // Deploy to Cloudflare Pages
+  app.post('/api/deploy/cloudflare', async (req, res) => {
+    const { projectName, branch } = req.body;
+    if (!projectName) return res.status(400).json({ error: 'Missing projectName' });
+
+    try {
+      // This is a simplified deployment trigger. 
+      // Cloudflare Pages usually requires a build/upload process.
+      // If you are using GitHub integration, this might just be a trigger.
+      // If you are uploading files, you need to use the multipart/form-data API.
+      
+      // For now, let's assume we are triggering a build for an existing project.
+      const result = await callCloudflarePages('POST', `projects/${projectName}/deployments`, {
+        branch: branch || 'main'
+      });
+      res.json({ success: true, result });
+    } catch (err: any) {
+      console.error('Cloudflare Deployment Error:', err);
+      res.status(500).json({ error: err.message || 'Failed to deploy to Cloudflare' });
+    }
+  });
+
   // Admin DNS Routes
   app.get('/api/admin/dns/records', async (req, res) => {
     const authHeader = req.headers.authorization;
@@ -1566,7 +1613,10 @@ async function startServer() {
         namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
         namecheap_sandbox: data?.namecheap_sandbox || false,
         opensrs_sandbox: data?.opensrs_sandbox || false,
-        namesilo_sandbox: data?.namesilo_sandbox || false
+        namesilo_sandbox: data?.namesilo_sandbox || false,
+        cloudflare_api_token: data?.cloudflare_api_token ? Buffer.from(data.cloudflare_api_token, 'base64').toString('utf8') : '',
+        cloudflare_zone_id: data?.cloudflare_zone_id || '',
+        cloudflare_account_id: data?.cloudflare_account_id || ''
       };
       res.json({ settings });
     } catch (err) {
@@ -1600,7 +1650,10 @@ async function startServer() {
         namesilo_api_key: settings.namesilo_api_key ? Buffer.from(settings.namesilo_api_key, 'utf-8').toString('base64') : '',
         namecheap_sandbox: settings.namecheap_sandbox || false,
         opensrs_sandbox: settings.opensrs_sandbox || false,
-        namesilo_sandbox: settings.namesilo_sandbox || false
+        namesilo_sandbox: settings.namesilo_sandbox || false,
+        cloudflare_api_token: settings.cloudflare_api_token ? Buffer.from(settings.cloudflare_api_token, 'utf-8').toString('base64') : '',
+        cloudflare_zone_id: settings.cloudflare_zone_id || '',
+        cloudflare_account_id: settings.cloudflare_account_id || ''
       };
       
       console.log(`Saving settings to registrar_settings/${userId}`);

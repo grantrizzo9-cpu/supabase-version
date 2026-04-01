@@ -146,6 +146,13 @@ export default function SpeechGenerator() {
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
           Generate Speech
         </button>
+        <button
+          onClick={() => { setText(''); setAudioUrl(null); setError(null); }}
+          disabled={loading || (!text && !audioUrl)}
+          className="px-6 py-3 bg-zinc-100 text-zinc-600 rounded-xl font-bold hover:bg-zinc-200 transition-colors disabled:opacity-50"
+        >
+          Clear
+        </button>
       </div>
       {audioUrl && (
         <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-200">

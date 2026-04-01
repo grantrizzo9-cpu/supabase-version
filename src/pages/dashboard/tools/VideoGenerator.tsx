@@ -12,6 +12,7 @@ import { checkQuota, incrementUsage } from '../../../services/usageService';
 export default function VideoGenerator() {
   const [topic, setTopic] = useState('');
   const [result, setResult] = useState('');
+  const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
@@ -38,8 +39,12 @@ export default function VideoGenerator() {
 
     setLoading(true);
     try {
-      const script = await generateVideoScript(topic);
+      const script = await generateVideoScript(topic, history);
       setResult(script || '');
+      setHistory(prev => [...prev, 
+        { role: 'user', parts: [{ text: `Generate a detailed, engaging video script for a short video explaining: ${topic}` }] },
+        { role: 'assistant', parts: [{ text: script }] }
+      ]);
       await incrementUsage('videos');
     } catch (err) {
       console.error(err);
@@ -89,6 +94,13 @@ export default function VideoGenerator() {
         >
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
           Generate Script
+        </button>
+        <button
+          onClick={() => setHistory([])}
+          disabled={history.length === 0 || loading}
+          className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium disabled:opacity-50"
+        >
+          Clear History
         </button>
       </div>
 

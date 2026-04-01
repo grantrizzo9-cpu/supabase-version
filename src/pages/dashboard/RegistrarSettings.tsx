@@ -21,7 +21,10 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
     namesilo_api_key: '',
     namecheap_sandbox: false,
     opensrs_sandbox: false,
-    namesilo_sandbox: false
+    namesilo_sandbox: false,
+    cloudflare_api_token: '',
+    cloudflare_zone_id: '',
+    cloudflare_account_id: ''
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,7 +50,7 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
         const response = await fetch(`/api/registrar/settings/${user.uid}`);
         const data = await response.json();
         if (data.settings) {
-          setSettings(data.settings);
+          setSettings(prev => ({ ...prev, ...data.settings }));
         }
       } catch (err) {
         console.error('Error fetching settings:', err);
@@ -185,6 +188,33 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             type="password" 
             value={settings.namesilo_api_key}
             onChange={e => setSettings({...settings, namesilo_api_key: e.target.value})}
+            className="w-full p-2 border rounded"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Cloudflare API Token</label>
+          <input 
+            type="password" 
+            value={settings.cloudflare_api_token}
+            onChange={e => setSettings({...settings, cloudflare_api_token: e.target.value})}
+            className="w-full p-2 border rounded"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Cloudflare Zone ID</label>
+          <input 
+            type="text" 
+            value={settings.cloudflare_zone_id}
+            onChange={e => setSettings({...settings, cloudflare_zone_id: e.target.value})}
+            className="w-full p-2 border rounded"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Cloudflare Account ID</label>
+          <input 
+            type="text" 
+            value={settings.cloudflare_account_id}
+            onChange={e => setSettings({...settings, cloudflare_account_id: e.target.value})}
             className="w-full p-2 border rounded"
           />
         </div>

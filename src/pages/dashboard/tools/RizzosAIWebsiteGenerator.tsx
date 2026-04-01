@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { auth, db } from '../../../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { Cpu, Send, Loader2, FileArchive, Monitor, Code } from 'lucide-react';
+import { Cpu, Send, Loader2, FileArchive, Monitor, Code, Trash2 } from 'lucide-react';
 import { generateText } from '../../../services/aiService';
 import { cn } from '../../../lib/utils';
 
@@ -214,13 +214,24 @@ export default function RizzosAIWebsiteGenerator() {
               className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-4 text-zinc-900 font-mono text-xs focus:outline-none focus:border-red-500 transition-all"
               disabled={isLoading}
             />
-            <button 
-              type="submit"
-              disabled={!input.trim() || isLoading}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all disabled:bg-zinc-200"
-            >
-              <Send className="w-4 h-4" />
-            </button>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setMessages([])}
+                disabled={messages.length === 0 || isLoading}
+                className="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-30"
+                title="Clear Chat"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+              <button 
+                type="submit"
+                disabled={!input.trim() || isLoading}
+                className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all disabled:bg-zinc-200"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
           </form>
         </div>
       </div>

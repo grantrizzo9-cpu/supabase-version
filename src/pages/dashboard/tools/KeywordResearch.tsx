@@ -13,6 +13,7 @@ function cn(...inputs: ClassValue[]) {
 export default function KeywordResearch() {
   const [topic, setTopic] = useState('');
   const [results, setResults] = useState<any[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [quotaError, setQuotaError] = useState('');
@@ -29,8 +30,12 @@ export default function KeywordResearch() {
 
     setLoading(true);
     try {
-      const data = await keywordResearch(topic);
+      const data = await keywordResearch(topic, history);
       setResults(data);
+      setHistory(prev => [...prev, 
+        { role: 'user', parts: [{ text: `Perform keyword research for the topic: ${topic}` }] },
+        { role: 'assistant', parts: [{ text: JSON.stringify(data) }] }
+      ]);
       await incrementUsage('keywords');
     } catch (err) {
       console.error(err);
@@ -63,6 +68,13 @@ export default function KeywordResearch() {
         >
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
           Analyze Keywords
+        </button>
+        <button
+          onClick={() => setHistory([])}
+          disabled={history.length === 0 || loading}
+          className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium disabled:opacity-50"
+        >
+          Clear History
         </button>
       </div>
 

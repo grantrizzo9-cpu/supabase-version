@@ -8,6 +8,7 @@ import { checkQuota, incrementUsage } from '../../../services/usageService';
 export default function AdGenerator() {
   const [details, setDetails] = useState('');
   const [result, setResult] = useState('');
+  const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,8 +27,12 @@ export default function AdGenerator() {
     setLoading(true);
     setResult('');
     try {
-      const ads = await generateAdCopy(details);
+      const ads = await generateAdCopy(details, history);
       setResult(ads || '');
+      setHistory(prev => [...prev, 
+        { role: 'user', parts: [{ text: `Generate ad copy for: ${details}` }] },
+        { role: 'assistant', parts: [{ text: ads }] }
+      ]);
       await incrementUsage('ads');
     } catch (err: any) {
       console.error(err);
@@ -63,6 +68,13 @@ export default function AdGenerator() {
         >
           {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
           Generate Ad Copy
+        </button>
+        <button
+          onClick={() => setHistory([])}
+          disabled={history.length === 0 || loading}
+          className="w-full py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium disabled:opacity-50"
+        >
+          Clear History
         </button>
       </div>
 
