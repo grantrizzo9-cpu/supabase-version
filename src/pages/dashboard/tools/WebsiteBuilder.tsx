@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { generateWebsiteContent } from '../../../services/gemini';
 import { db, auth } from '../../../firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, query, onSnapshot, orderBy, deleteDoc, updateDoc, setDoc, limit } from 'firebase/firestore';
@@ -134,13 +134,13 @@ export default function WebsiteBuilder() {
           tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",
           responseSchema: {
-            type: "ARRAY",
+            type: Type.ARRAY,
             items: {
-              type: "OBJECT",
+              type: Type.OBJECT,
               properties: {
-                title: { type: "STRING" },
-                description: { type: "STRING" },
-                keywords: { type: "ARRAY", items: { type: "STRING" } }
+                title: { type: Type.STRING },
+                description: { type: Type.STRING },
+                keywords: { type: Type.ARRAY, items: { type: Type.STRING } }
               }
             }
           }
@@ -214,6 +214,37 @@ export default function WebsiteBuilder() {
     } catch (err) {
       console.error('Download error:', err);
       alert(`Failed to download website: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+  };
+
+  const handleDeployToCloudflare = async () => {
+    if (!auth.currentUser) {
+      alert('You must be logged in to deploy.');
+      return;
+    }
+
+    if (!selectedWebsite && websites.length === 0) {
+      alert('Please create or select a website first to deploy.');
+      return;
+    }
+
+    const websiteToDeploy = selectedWebsite || websites[0];
+    
+    try {
+      const response = await fetch('/api/deploy/cloudflare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectName: websiteToDeploy.id })
+      });
+      const data = await response.json();
+      if (data.success) {
+        alert('Deployment triggered successfully!');
+      } else {
+        alert(`Deployment failed: ${data.error}`);
+      }
+    } catch (err) {
+      console.error('Deployment error:', err);
+      alert('Deployment failed');
     }
   };
 
@@ -920,12 +951,20 @@ export default function WebsiteBuilder() {
             <p className="text-blue-100 text-sm">Get the full project files and setup instructions for your own server.</p>
           </div>
         </div>
-        <button
-          onClick={handleDownload}
-          className="w-full md:w-auto px-12 py-4 bg-white text-blue-600 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-lg"
-        >
-          Download .ZIP
-        </button>
+        <div className="flex flex-col gap-3 w-full md:w-auto">
+          <button
+            onClick={handleDownload}
+            className="px-12 py-4 bg-white text-blue-600 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-lg"
+          >
+            Download .ZIP
+          </button>
+          <button
+            onClick={handleDeployToCloudflare}
+            className="px-12 py-4 bg-orange-600 text-white rounded-2xl font-bold hover:bg-orange-700 transition-all shadow-lg"
+          >
+            Deploy to Cloudflare
+          </button>
+        </div>
       </div>
     </div>
   );

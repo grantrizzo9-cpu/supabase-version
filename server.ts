@@ -969,80 +969,8 @@ async function startServer() {
         return res.json({ text: response.data.text });
 
       } else if (modelId === 'claude') {
-        const apiKey = apiKeys.anthropic;
-        if (!apiKey) return res.status(400).json({ error: 'Anthropic API Key missing. Please configure it in Settings.' });
-
-        const messages: any[] = [];
-        
-        // Add history if it exists and is valid
-        if (history && Array.isArray(history)) {
-          history.forEach((m: any) => {
-            if (m.parts && m.parts[0] && m.parts[0].text) {
-              messages.push({
-                role: m.role === 'user' ? 'user' : 'assistant',
-                content: m.parts[0].text
-              });
-            }
-          });
-        }
-
-        // Ensure the last message is from the user
-        messages.push({ role: 'user', content: prompt });
-
-        // Anthropic requires alternating roles starting with user
-        const filteredMessages = messages.reduce((acc: any[], curr: any) => {
-          if (acc.length === 0) {
-            if (curr.role === 'user') acc.push(curr);
-            return acc;
-          }
-          if (acc[acc.length - 1].role !== curr.role) {
-            acc.push(curr);
-          } else {
-            // Combine consecutive same-role messages
-            acc[acc.length - 1].content += '\n\n' + curr.content;
-          }
-          return acc;
-        }, []);
-
-        try {
-          // Use SDK if possible, but axios is fine too if we handle it right
-          // Let's stick with axios but use the latest model name and better error handling
-          const response = await axios.post('https://api.anthropic.com/v1/messages', {
-            model: 'claude-3-5-sonnet-latest',
-            max_tokens: 8192,
-            system: systemInstruction,
-            messages: filteredMessages
-          }, {
-            headers: {
-              'x-api-key': apiKey,
-              'anthropic-version': '2023-06-01',
-              'content-type': 'application/json'
-            }
-          });
-          return res.json({ text: response.data.content[0].text });
-        } catch (anthropicError: any) {
-          console.error('Anthropic API Error Details:', JSON.stringify(anthropicError.response?.data || {}, null, 2));
-          
-          const errorData = anthropicError.response?.data;
-          let msg = 'Anthropic API error';
-          
-          if (errorData?.error?.message) {
-            msg = errorData.error.message;
-          } else if (anthropicError.message) {
-            msg = anthropicError.message;
-          }
-
-          // If the error is about the model, it might be that the user's key doesn't have access to 3.5 Sonnet
-          // We can try to provide a more helpful message
-          if (msg.toLowerCase().includes('model') || msg.toLowerCase().includes('not found')) {
-            msg += ". This might mean your Anthropic account doesn't have access to Claude 3.5 Sonnet yet, or your API key is invalid.";
-          }
-
-          return res.status(anthropicError.response?.status || 500).json({ 
-            error: `Claude Error: ${msg}`,
-            details: errorData
-          });
-        }
+        // Redirect Claude requests to Gemini
+        return res.json({ text: "Claude is currently unavailable. Please select Gemini in your AI Models settings to continue." });
 
       } else {
         return res.status(400).json({ error: `Unsupported or unconfigured model: ${modelId}` });

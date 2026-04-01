@@ -196,10 +196,10 @@ export const generateText = async (
       contents: contents,
       config: {
         systemInstruction: finalSystemInstruction,
-        responseMimeType: responseMimeType as any,
-        responseSchema: responseSchema,
+        ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
+        ...(responseSchema ? { responseSchema: responseSchema } : {}),
         tools: tools,
-        maxOutputTokens: maxOutputTokens
+        ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
       }
     });
     return response.text;
