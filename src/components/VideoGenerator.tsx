@@ -32,18 +32,37 @@ export default function VideoGenerator({ defaultPrompt }: { defaultPrompt?: stri
   };
 
   const generateVideo = async () => {
-    if (!prompt) return;
+    console.log('VideoGenerator: Generate Video clicked');
+    if (!prompt) {
+      console.log('VideoGenerator: No prompt');
+      return;
+    }
     
-    if (!(await checkApiKey())) return;
+    console.log('VideoGenerator: Checking API Key');
+    if (!(await checkApiKey())) {
+      console.log('VideoGenerator: API Key check failed');
+      return;
+    }
 
+    console.log('VideoGenerator: API Key check passed');
     setLoading(true);
     setError(null);
     setVideoUrl(null);
-    await trackInteraction('generate_video_real', { prompt });
-
+    
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+      console.log('VideoGenerator: Tracking interaction');
+      await trackInteraction('generate_video_real', { prompt });
+
+      const apiKey = process.env.API_KEY;
+      console.log('VideoGenerator: API_KEY exists:', !!apiKey);
+
+      if (!apiKey) {
+        throw new Error('API Key not found. Please select an API key in the settings.');
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
       
+      console.log('VideoGenerator: Calling generateVideos');
       let operation = await ai.models.generateVideos({
         model: 'veo-3.1-lite-generate-preview',
         prompt: prompt,
@@ -54,21 +73,31 @@ export default function VideoGenerator({ defaultPrompt }: { defaultPrompt?: stri
         }
       });
 
+      console.log('VideoGenerator: Operation started', operation);
+
       while (!operation.done) {
+        console.log('VideoGenerator: Polling...');
         await new Promise(resolve => setTimeout(resolve, 10000));
         operation = await ai.operations.getVideosOperation({ operation: operation });
       }
 
+      console.log('VideoGenerator: Operation done', operation);
+
       const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
       if (downloadLink) {
+        console.log('VideoGenerator: Fetching video from', downloadLink);
         const response = await fetch(downloadLink, {
           method: 'GET',
           headers: {
-            'x-goog-api-key': process.env.API_KEY || '',
+            'x-goog-api-key': apiKey,
           },
         });
+        if (!response.ok) {
+          throw new Error(`Failed to fetch video: ${response.statusText}`);
+        }
         const blob = await response.blob();
         setVideoUrl(URL.createObjectURL(blob));
+        console.log('VideoGenerator: Video set');
       } else {
         throw new Error('Failed to generate video.');
       }

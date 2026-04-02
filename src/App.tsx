@@ -42,6 +42,7 @@ import GettingStarted from './pages/dashboard/GettingStarted';
 import AIModels from './pages/dashboard/AIModels';
 import APIKeys from './pages/dashboard/APIKeys';
 import AppDownload from './pages/dashboard/AppDownload';
+import StandaloneVideoGenerator from './pages/dashboard/tools/StandaloneVideoGenerator';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -188,6 +189,7 @@ export default function App() {
                   <Route path="leads" element={<Leads />} />
                   <Route path="settings" element={<Settings />} />
                   <Route path="api-keys" element={<APIKeys user={user} />} />
+                  <Route path="video-generator" element={<StandaloneVideoGenerator />} />
                   <Route path="download" element={<AppDownload />} />
                   <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
                   <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />

@@ -14,18 +14,12 @@ export const PayPalButton: React.FC<PayPalButtonProps> = ({ amount, credits, onS
   const [clientId, setClientId] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchSecrets = async () => {
-      if (!auth.currentUser) {
-        console.log('PayPalButton: No user');
-        return;
-      }
-      const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
-      const secrets = secretsDoc.data();
-      const id = secrets?.paypal_id || process.env.PAYPAL_CLIENT_ID || '';
-      console.log('PayPalButton: Client ID fetched', id ? 'exists' : 'empty');
+    const fetchClientId = async () => {
+      const id = process.env.PAYPAL_CLIENT_ID || '';
+      console.log('PayPalButton: Using platform Client ID', id ? 'exists' : 'empty');
       setClientId(id);
     };
-    fetchSecrets();
+    fetchClientId();
   }, []);
 
   if (clientId === null) return <div>Loading...</div>;

@@ -24,7 +24,6 @@ import {
 import BlogGenerator from './tools/BlogGenerator';
 import KeywordResearch from './tools/KeywordResearch';
 import AdGenerator from './tools/AdGenerator';
-import VideoGenerator from './tools/VideoGenerator';
 import WebsiteBuilder from './tools/WebsiteBuilder';
 import EmailGenerator from './tools/EmailGenerator';
 import ImageGenerator from './tools/ImageGenerator';
@@ -55,7 +54,6 @@ export default function AIContent() {
     { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
     { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.' },
     { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
-    { name: 'Video Generator', path: '/dashboard/ai-content/video', icon: Video, desc: 'Scripts and short video clips.' },
     { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.' },
     { name: 'Email Generator', path: '/dashboard/ai-content/email', icon: Mail, desc: 'Generate high-converting emails.' },
     { name: 'Nano Banana 2', path: '/dashboard/ai-content/image', icon: ImageIcon, desc: 'Create or edit images.' },
@@ -127,7 +125,6 @@ export default function AIContent() {
             <Route path="blog" element={<BlogGenerator />} />
             <Route path="keywords" element={<KeywordResearch />} />
             <Route path="ads" element={<AdGenerator />} />
-            <Route path="video" element={<VideoGenerator />} />
             <Route path="website" element={<WebsiteBuilder />} />
             <Route path="email" element={<EmailGenerator />} />
             <Route path="image" element={<ImageGenerator />} />

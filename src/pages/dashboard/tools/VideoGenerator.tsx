@@ -4,7 +4,6 @@ import { generateVideoScript, generateText } from '../../../services/aiService';
 import { Sparkles, Loader2, Video, FileText, Play, Save, Lock, Wand2, TrendingUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
-import VideoGeneratorComponent from '../../../components/VideoGenerator';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
@@ -205,8 +204,6 @@ export default function VideoGenerator() {
           <div className="prose max-w-none bg-zinc-50 border border-zinc-100 rounded-2xl p-8 overflow-y-auto max-h-[600px] text-zinc-900">
             <ReactMarkdown>{result}</ReactMarkdown>
           </div>
-          
-          <VideoGeneratorComponent defaultPrompt={result} />
         </div>
       )}
 

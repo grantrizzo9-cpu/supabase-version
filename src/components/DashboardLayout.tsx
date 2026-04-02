@@ -20,7 +20,8 @@ import {
   Rocket,
   Lock,
   Key,
-  Smartphone
+  Smartphone,
+  Video
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import ErrorBoundary from './ErrorBoundary';
@@ -101,6 +102,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
     { name: 'API Keys', path: '/dashboard/api-keys', icon: Key, color: 'text-purple-600' },
+    { name: 'AI Video Generator', path: '/dashboard/video-generator', icon: Video, color: 'text-red-600' },
     { name: 'Download App', path: '/dashboard/download', icon: Smartphone, color: 'text-blue-500' },
     ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock, color: 'text-zinc-500' }] : []),
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen, color: 'text-zinc-500' },

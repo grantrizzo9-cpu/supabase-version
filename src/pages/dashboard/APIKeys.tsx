@@ -98,46 +98,25 @@ export default function APIKeys({ user }: APIKeysProps) {
         <div className="lg:col-span-2 space-y-6">
           <form onSubmit={handleSave} className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
             <div className="space-y-4">
-              {/* PayPal */}
+              {/* OpenAI */}
               <div className="space-y-2">
                 <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  PayPal Client ID
+                  OpenAI API Key
                 </label>
                 <div className="relative">
                   <input
-                    type={showKeys['paypal_id'] ? 'text' : 'password'}
-                    value={keys.paypal_id || ''}
-                    onChange={(e) => setKeys({ ...keys, paypal_id: e.target.value })}
-                    placeholder="PayPal Client ID"
+                    type={showKeys['openai'] ? 'text' : 'password'}
+                    value={keys.openai || ''}
+                    onChange={(e) => setKeys({ ...keys, openai: e.target.value })}
+                    placeholder="sk-..."
                     className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
                   />
                   <button
                     type="button"
-                    onClick={() => toggleShow('paypal_id')}
+                    onClick={() => toggleShow('openai')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
                   >
-                    {showKeys['paypal_id'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  PayPal Client Secret
-                </label>
-                <div className="relative">
-                  <input
-                    type={showKeys['paypal_secret'] ? 'text' : 'password'}
-                    value={keys.paypal_secret || ''}
-                    onChange={(e) => setKeys({ ...keys, paypal_secret: e.target.value })}
-                    placeholder="PayPal Client Secret"
-                    className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleShow('paypal_secret')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
-                  >
-                    {showKeys['paypal_secret'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showKeys['openai'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
