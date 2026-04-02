@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { User } from 'firebase/auth';
 import DNSInstructions from '../../components/DNSInstructions';
 import DNSUpdateForm from '../../components/DNSUpdateForm';
+import DomainConnector from '../../components/DomainConnector';
 import { useSearchParams } from 'react-router-dom';
 import HostingAssistant from '../../components/HostingAssistant';
 
@@ -445,6 +446,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     ))}
                   </ul>
                 </div>
+                <DomainConnector />
               </div>
             </div>
           </div>
@@ -642,7 +644,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     Then, add these exact records to point your domain to our hosting servers:
                   </p>
                   
-                  <DNSInstructions instructions={dnsInstructions} />
+                  <DNSInstructions registrar={registrar} instructions={dnsInstructions} />
                   
                   <div className="mt-8">
                     <DNSUpdateForm 

@@ -764,6 +764,34 @@ async function startServer() {
     }
   });
 
+  // DNS Setup Route (Automatic Record Creation)
+  app.post('/api/dns/setup', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      await admin.auth().verifyIdToken(idToken);
+      
+      const { domain, ipAddress } = req.body;
+      if (!domain) return res.status(400).json({ error: 'Missing domain' });
+
+      // Create A record
+      const result = await callCloudflare('POST', `dns_records`, {
+        type: 'A',
+        name: domain,
+        content: ipAddress || '216.239.32.21',
+        ttl: 1,
+        proxied: true
+      });
+
+      res.json({ success: true, result });
+    } catch (err: any) {
+      console.error('DNS Setup Error:', err);
+      res.status(500).json({ error: err.message || 'Failed to setup DNS' });
+    }
+  });
+
   // Sitemap Route
   app.get('/sitemap.xml', async (req, res) => {
     const host = req.get('host');

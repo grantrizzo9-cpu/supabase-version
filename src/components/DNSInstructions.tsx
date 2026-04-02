@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 
 interface DNSInstructionsProps {
+  registrar?: 'namecheap' | 'opensrs' | 'namesilo';
   instructions?: {
     aRecords?: string[];
     txtRecord?: string;
@@ -10,18 +11,31 @@ interface DNSInstructionsProps {
   };
 }
 
-export default function DNSInstructions({ instructions }: DNSInstructionsProps) {
+export default function DNSInstructions({ registrar, instructions }: DNSInstructionsProps) {
   const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21'];
   const txtRecord = instructions?.txtRecord || 'fah-claim=401xrtletwx';
   const acmeCname = instructions?.acmeCname || '_acme-challenge_gmymgfc4s1t';
   const acmeTarget = instructions?.acmeTarget || 'fkyss90acmi.10.authorize.certificatemanager.goog.';
   const wwwCname = instructions?.cname || 'ghs.googlehosted.com';
 
+  const getRegistrarInstructions = () => {
+    switch (registrar) {
+      case 'namecheap':
+        return "Log into Namecheap, go to 'Domain List', click 'Manage' next to your domain, and select the 'Advanced DNS' tab to add these records.";
+      case 'opensrs':
+        return "Log into your OpenSRS control panel, find your domain, and look for 'DNS Zone' or 'Manage DNS' to add these records.";
+      case 'namesilo':
+        return "Log into NameSilo, go to 'Domain Manager', click on your domain, and click 'DNS' to add these records.";
+      default:
+        return "Log into your domain registrar account, go to the 'Domain List', click 'Manage' next to your domain, then find the 'DNS' or 'Advanced DNS' settings.";
+    }
+  };
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-bold text-zinc-900">Required DNS Records</h3>
       <p className="text-zinc-600">
-        Add these records to your domain provider's DNS settings. <strong>Note:</strong> You only need to add <strong>one</strong> A record, but adding two provides better reliability.
+        {getRegistrarInstructions()} <strong>Note:</strong> You only need to add <strong>one</strong> A record, but adding two provides better reliability.
       </p>
       
       <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">

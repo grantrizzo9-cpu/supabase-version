@@ -61,5 +61,5 @@ export const PayPalButton: React.FC<PayPalButtonProps> = ({ amount, credits, onS
           console.error('PayPalButton: Error', err);
         }}
       />
-    </PayPalScriptProvider>
+    </PayPalScriptProvider>);
 };
