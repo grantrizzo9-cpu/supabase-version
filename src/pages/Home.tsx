@@ -4,23 +4,7 @@ import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircl
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
-
-const Navbar = () => (
-  <nav className="flex items-center justify-between px-8 py-6 max-w-7xl mx-auto border-b border-zinc-100">
-    <div className="flex items-center gap-2 font-display text-3xl tracking-tighter text-zinc-900">
-      <Box className="text-red-600" />
-      <span>RIZZOSAI</span>
-    </div>
-    <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
-      <a href="#features" className="hover:text-red-600 transition">Infrastructure</a>
-      <a href="#ai" className="hover:text-red-600 transition">Rizzos AI</a>
-      <Link to="/contact" className="hover:text-red-600 transition">Contact</Link>
-    </div>
-    <Link to="/auth" className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
-      Access Infrastructure
-    </Link>
-  </nav>
-);
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, title: string, description: string, index: number }) => (
   <motion.div 
@@ -39,13 +23,32 @@ const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, tit
 );
 
 export default function Home() {
+  const authLink = useAffiliateLink('/auth');
+  const contactLink = useAffiliateLink('/contact');
+  const aiLink = useAffiliateLink('/auth'); // Assuming 'Explore Rizzos AI' leads to auth/signup
+
   return (
     <div className="min-h-screen font-sans bg-white text-zinc-900 selection:bg-red-600 selection:text-white">
       <SEO 
         title="Professional Affiliate Infrastructure & Rizzos AI Content"
         description="Rizzosai provides high-performance NVMe hosting, automated deployment, and an AI-powered content generator for modern affiliate entrepreneurs. Build your empire today."
       />
-      <Navbar />
+      
+      {/* Navbar */}
+      <nav className="flex items-center justify-between px-8 py-6 max-w-7xl mx-auto border-b border-zinc-100">
+        <div className="flex items-center gap-2 font-display text-3xl tracking-tighter text-zinc-900">
+          <Box className="text-red-600" />
+          <span>RIZZOSAI</span>
+        </div>
+        <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+          <a href="#features" className="hover:text-red-600 transition">Infrastructure</a>
+          <a href="#ai" className="hover:text-red-600 transition">Rizzos AI</a>
+          <Link to={contactLink} className="hover:text-red-600 transition">Contact</Link>
+        </div>
+        <Link to={authLink} className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
+          Access Infrastructure
+        </Link>
+      </nav>
 
       {/* Hero Section - Editorial Split */}
       <main className="grid lg:grid-cols-2 min-h-[90vh] border-b border-zinc-100">
@@ -61,7 +64,7 @@ export default function Home() {
             Build, scale, and automate your digital assets. Rizzosai provides the enterprise-grade tools and high-performance hosting required for modern affiliate marketing.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
-            <Link to="/auth" className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all">
+            <Link to={authLink} className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all">
               <span className="relative z-10 flex items-center gap-3">
                 Launch Now <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />
               </span>
