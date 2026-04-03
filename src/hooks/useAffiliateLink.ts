@@ -10,6 +10,8 @@ export function useAffiliateLink(basePath: string) {
     console.warn('LocalStorage access denied in useAffiliateLink:', e);
   }
   
+  console.log('useAffiliateLink debug:', { basePath, urlRef, localRef });
+  
   const activeRef = urlRef || localRef;
   
   if (!activeRef) return basePath;

@@ -14,8 +14,10 @@ import { ADMIN_EMAIL } from '../constants';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut } from 'lucide-react';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Auth() {
+  const homeLink = useAffiliateLink('/');
   const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
@@ -374,11 +376,11 @@ export default function Auth() {
         className="w-full max-w-md bg-white border border-zinc-100 p-8 rounded-3xl relative z-10 shadow-xl"
       >
         <div className="text-center mb-10">
-          <Link to="/" className="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-600 text-sm font-bold transition-colors mb-6">
+          <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-600 text-sm font-bold transition-colors mb-6">
             <ArrowLeft className="w-4 h-4" /> Back to Home
           </Link>
           <br />
-          <Link to="/" className="text-3xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-2 inline-block">
+          <Link to={homeLink} className="text-3xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-2 inline-block">
             Rizzosai
           </Link>
           <h2 className="text-xl font-medium text-zinc-500">

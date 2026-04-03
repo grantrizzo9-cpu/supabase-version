@@ -5,12 +5,14 @@ import Footer from '../components/Footer';
 import SEO from '../components/SEO';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export default function Contact() {
+  const homeLink = useAffiliateLink('/');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -51,11 +53,11 @@ export default function Contact() {
       />
       <nav className="py-6 px-8 border-b border-zinc-100">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link to="/" className="text-2xl font-black tracking-tighter flex items-center gap-2">
+          <Link to={homeLink} className="text-2xl font-black tracking-tighter flex items-center gap-2">
             <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center text-white text-xl italic">R</div>
             RIZZOSAI
           </Link>
-          <Link to="/" className="text-sm font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-2 transition-colors">
+          <Link to={homeLink} className="text-sm font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-2 transition-colors">
             <ArrowLeft size={16} /> Back to Home
           </Link>
         </div>
