@@ -1255,7 +1255,7 @@ async function startServer() {
           target.includes('certificatemanager.goog')
         );
       } catch (e: any) {
-        if (e.code !== 'ENOTFOUND') {
+        if (e.code !== 'ENOTFOUND' && e.code !== 'ENODATA') {
           console.warn(`ACME record check failed for _acme-challenge.${domain}:`, e);
         }
       }
@@ -1272,7 +1272,7 @@ async function startServer() {
           target.includes('ghs.googlehosted.com')
         );
       } catch (e: any) {
-        if (e.code !== 'ENOTFOUND') {
+        if (e.code !== 'ENOTFOUND' && e.code !== 'ENODATA') {
           console.warn(`CNAME record check failed for www.${domain}:`, e);
         }
       }

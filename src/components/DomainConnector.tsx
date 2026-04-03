@@ -8,12 +8,14 @@ export default function DomainConnector() {
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const handleSetup = async () => {
+    console.log('handleSetup called with domain:', domain);
     if (!domain) return;
     setLoading(true);
     setMessage(null);
 
     try {
       const token = await auth.currentUser?.getIdToken();
+      console.log('Token:', token ? 'Got token' : 'No token');
       const response = await fetch('/api/dns/setup', {
         method: 'POST',
         headers: {
@@ -24,12 +26,14 @@ export default function DomainConnector() {
       });
 
       const data = await response.json();
+      console.log('Response:', data);
       if (response.ok) {
         setMessage({ type: 'success', text: 'DNS records successfully uploaded to Cloudflare!' });
       } else {
         throw new Error(data.error || 'Failed to setup DNS');
       }
     } catch (err: any) {
+      console.error('Setup error:', err);
       setMessage({ type: 'error', text: err.message });
     } finally {
       setLoading(false);
