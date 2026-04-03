@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -300,6 +300,25 @@ export default function MainDashboard() {
           );
         })}
       </div>
+
+      {/* Deploy Website Section */}
+      <section className="bg-zinc-900 rounded-3xl p-10 text-white border border-zinc-800">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+          <div>
+            <h3 className="text-2xl font-bold mb-2">Deploy Your Website</h3>
+            <p className="text-zinc-400 text-sm max-w-lg">
+              Choose a website template and deploy it instantly to the internet. No DNS configuration required.
+            </p>
+          </div>
+          <button 
+            onClick={() => navigate('/dashboard/my-websites')}
+            className="px-8 py-4 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20 flex items-center gap-2"
+          >
+            <Rocket className="w-5 h-5" />
+            Deploy Now
+          </button>
+        </div>
+      </section>
 
       {/* Mobile App Installation Card */}
       <section className="bg-red-50 rounded-3xl p-8 border border-red-100 flex flex-col lg:flex-row items-center justify-between gap-8">

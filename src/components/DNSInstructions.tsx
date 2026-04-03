@@ -1,7 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 
 interface DNSInstructionsProps {
-  registrar?: 'namecheap' | 'opensrs' | 'namesilo';
+  registrar?: 'namecheap' | 'opensrs' | 'namesilo' | 'godaddy';
   instructions?: {
     aRecords?: string[];
     txtRecord?: string;
@@ -26,8 +26,17 @@ export default function DNSInstructions({ registrar, instructions }: DNSInstruct
         return "Log into your OpenSRS control panel, find your domain, and look for 'DNS Zone' or 'Manage DNS' to add these records.";
       case 'namesilo':
         return "Log into NameSilo, go to 'Domain Manager', click on your domain, and click 'DNS' to add these records.";
+      case 'godaddy':
+        return "Log into GoDaddy, go to 'My Products', find your domain, click 'DNS' or 'Manage DNS'. Look for the 'Records' section and click 'Add' to create new records.";
       default:
-        return "Log into your domain registrar account, go to the 'Domain List', click 'Manage' next to your domain, then find the 'DNS' or 'Advanced DNS' settings.";
+        return (
+          <>
+            Log into your domain registrar account (e.g., GoDaddy, Namecheap, Bluehost). 
+            Look for <strong>"DNS"</strong>, <strong>"Manage DNS"</strong>, or <strong>"Zone Editor"</strong> in your domain settings. 
+            Once there, look for a button that says <strong>"Add Record"</strong>. 
+            You will need to create the records listed in the table below.
+          </>
+        );
     }
   };
 

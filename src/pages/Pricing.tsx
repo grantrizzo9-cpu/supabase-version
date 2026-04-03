@@ -24,7 +24,7 @@ export default function Pricing() {
   const [paypalClientId, setPaypalClientId] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [userPlan, setUserPlan] = useState<string | null>(null);
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'weekly'>('monthly');
+  const [billingCycle, setBillingCycle] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
   const navigate = useNavigate();
   const authLink = useAffiliateLink('/auth');
   const homeLink = useAffiliateLink('/');
@@ -59,50 +59,41 @@ export default function Pricing() {
     return () => unsubscribe();
   }, []);
 
-  const plans = [
-    {
-      name: '90 Credits',
-      price: 9.95,
-      credits: 90,
-      desc: 'Perfect for quick AI tasks and small projects.',
-      features: ['90 AI Credits', 'One-time purchase', 'No expiration'],
-      color: 'zinc',
-      cta: 'Buy 90 Credits',
-      type: 'prepaid'
-    },
-    {
-      name: '300 Credits',
-      price: 29.95,
-      credits: 300,
-      desc: 'Great value for regular AI content creation.',
-      features: ['300 AI Credits', 'One-time purchase', 'No expiration'],
-      color: 'emerald',
-      cta: 'Buy 300 Credits',
-      type: 'prepaid'
-    },
-    {
-      name: 'Diamond Monthly',
-      price: 99,
-      credits: 1500,
-      desc: 'The ultimate infrastructure for serious affiliate entrepreneurs.',
-      features: ['1500 AI Credits', 'Monthly billing', 'Full AI Content Access'],
-      color: 'blue',
-      cta: 'Get Diamond',
-      type: 'subscription'
-    },
-    {
-      name: 'Diamond Weekly',
-      price: 27.95,
-      credits: 375,
-      desc: 'The ultimate infrastructure, paid weekly.',
-      features: ['375 AI Credits / week', 'Weekly billing', 'Full AI Content Access'],
-      color: 'blue',
-      cta: 'Get Diamond Weekly',
-      type: 'subscription'
-    }
-  ];
+  const basePrices = {
+    starter: 9.95,
+    pro: 49,
+    diamond: 99
+  };
+  const baseCredits = {
+    starter: 150,
+    pro: 750,
+    diamond: 1500
+  };
 
-  const filteredPlans = plans;
+  const plans = {
+    weekly: [
+      { name: 'Starter Weekly', price: 4.95, credits: baseCredits.starter / 4, desc: 'Basic access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get Weekly', type: 'subscription' },
+      { name: 'Pro Weekly', price: 13, credits: baseCredits.pro / 4, desc: 'Advanced access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get Weekly', type: 'subscription' },
+      { name: 'Diamond Weekly', price: 26, credits: baseCredits.diamond / 4, desc: 'Ultimate access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get Weekly', type: 'subscription' }
+    ],
+    monthly: [
+      { name: 'Starter Monthly', price: 10, credits: baseCredits.starter, desc: 'Basic monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get Monthly', type: 'subscription' },
+      { name: 'Pro Monthly', price: 49, credits: baseCredits.pro, desc: 'Advanced monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get Monthly', type: 'subscription' },
+      { name: 'Diamond Monthly', price: 99, credits: baseCredits.diamond, desc: 'Ultimate monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get Monthly', type: 'subscription' }
+    ],
+    quarterly: [
+      { name: 'Starter 3 Months', price: 27, credits: baseCredits.starter * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get 3 Months', type: 'subscription' },
+      { name: 'Pro 3 Months', price: 133, credits: baseCredits.pro * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get 3 Months', type: 'subscription' },
+      { name: 'Diamond 3 Months', price: 268, credits: baseCredits.diamond * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get 3 Months', type: 'subscription' }
+    ],
+    yearly: [
+      { name: 'Starter 12 Months', price: 90, credits: baseCredits.starter * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get 12 Months', type: 'subscription' },
+      { name: 'Pro 12 Months', price: 441, credits: baseCredits.pro * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get 12 Months', type: 'subscription' },
+      { name: 'Diamond 12 Months', price: 891, credits: baseCredits.diamond * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get 12 Months', type: 'subscription' }
+    ]
+  };
+
+  const filteredPlans = plans[billingCycle];
 
   const handlePurchase = async (plan: any) => {
     console.log('handlePurchase called for plan:', plan);
@@ -164,6 +155,22 @@ export default function Pricing() {
               <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
                 Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
               </p>
+              <div className="mt-12 flex justify-center">
+                <div className="bg-zinc-100 p-1 rounded-full flex gap-1">
+                  {(['weekly', 'monthly', 'quarterly', 'yearly'] as const).map((cycle) => (
+                    <button
+                      key={cycle}
+                      onClick={() => setBillingCycle(cycle)}
+                      className={cn(
+                        "px-6 py-2 rounded-full text-sm font-bold capitalize transition-all",
+                        billingCycle === cycle ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
+                      )}
+                    >
+                      {cycle} {cycle === 'quarterly' ? '(-10%)' : cycle === 'yearly' ? '(-30%)' : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="mt-8 flex flex-col items-center justify-center gap-4">
                 <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
                   <Shield size={16} />

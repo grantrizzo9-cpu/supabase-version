@@ -21,9 +21,11 @@ import {
   Lock,
   Key,
   Smartphone,
-  Video
+  Video,
+  HelpCircle
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
+import ToolGuideModal from './ToolGuideModal';
 import ErrorBoundary from './ErrorBoundary';
 import BackButton from './BackButton';
 import { clsx, type ClassValue } from 'clsx';
@@ -44,6 +46,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [userPlan, setUserPlan] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,7 +104,6 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree, color: 'text-blue-500' },
     { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
-    { name: 'API Keys', path: '/dashboard/api-keys', icon: Key, color: 'text-purple-600' },
     { name: 'AI Video Generator', path: '/dashboard/video-generator', icon: Video, color: 'text-red-600' },
     { name: 'Download App', path: '/dashboard/download', icon: Smartphone, color: 'text-blue-500' },
     ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock, color: 'text-zinc-500' }] : []),
@@ -132,12 +134,23 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
         <Link to="/" className="text-lg font-bold tracking-tighter text-zinc-900">
           RIZZOS<span className="text-red-600">AI</span>
         </Link>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-600">
-          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-4">
+          <button onClick={() => setShowHelp(true)} className="text-zinc-600">
+            <HelpCircle className="w-5 h-5" />
+          </button>
+          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-zinc-600">
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Menu Overlay */}
+      {showHelp && (
+        <ToolGuideModal 
+          toolId={location.pathname.split('/')[2] as any || 'ai-content'} 
+          onClose={() => setShowHelp(false)} 
+        />
+      )}
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 bg-white z-40 pt-20 px-6 overflow-y-auto">
           <nav className="space-y-1">
