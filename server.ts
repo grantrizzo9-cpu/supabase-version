@@ -1189,6 +1189,34 @@ async function startServer() {
     }
   });
 
+  // Welcome Email Endpoint
+  app.post('/api/send-welcome-email', async (req, res) => {
+    const { to, name, domainName } = req.body;
+    if (!to || !name || !domainName) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    try {
+      await sendEmail(
+        to,
+        `Welcome to ${domainName}!`,
+        `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #dc2626;">Hi ${name},</h2>
+            <p>Thanks for subscribing to <strong>${domainName}</strong>! We're thrilled to have you with us.</p>
+            <p>You'll be receiving our latest updates, exclusive offers, and expert insights soon.</p>
+            <br />
+            <p>Best regards,<br /><strong>The ${domainName} Team</strong></p>
+          </div>
+        `
+      );
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error('Welcome Email API error:', error);
+      res.status(500).json({ error: 'Failed to send welcome email' });
+    }
+  });
+
   // Email Notification Endpoint (Internal or triggered by webhooks/actions)
   app.post('/api/notifications/send', async (req, res) => {
     const { to, subject, html, secret } = req.body;

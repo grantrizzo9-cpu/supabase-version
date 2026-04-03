@@ -82,7 +82,7 @@ export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUs
             <AlertCircle className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold text-zinc-900">Website Unavailable</h1>
-          <p className="text-zinc-500">{error}</p>
+          <p className="text-zinc-500">{error || "An unknown error occurred while loading the website."}</p>
           <div className="pt-4">
             <Link to="/" className="inline-block px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-colors">
               Go to Homepage

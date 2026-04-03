@@ -296,6 +296,13 @@ The ${domainName} Team
           window.location.href = dynamicAffiliateLink;
         }, 5000);
       }
+
+      // Send welcome email
+      await fetch('/api/send-welcome-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: email, name, domainName })
+      });
     } catch (err) {
       console.error("Error submitting lead:", err);
     } finally {
