@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Download, Sparkles, Globe, Mail, Search } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
@@ -23,9 +23,10 @@ const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, tit
 );
 
 export default function Home() {
-  const authLink = useAffiliateLink('/auth');
-  const contactLink = useAffiliateLink('/contact');
-  const aiLink = useAffiliateLink('/auth'); // Assuming 'Explore Rizzos AI' leads to auth/signup
+  const [searchParams] = useSearchParams();
+  const activeRef = searchParams.get('ref') || (typeof window !== 'undefined' ? localStorage.getItem('affiliateRef') : null);
+  
+  console.log('Home.tsx debug:', { activeRef, searchParams: searchParams.toString() });
 
   return (
     <div className="min-h-screen font-sans bg-white text-zinc-900 selection:bg-red-600 selection:text-white">
@@ -43,9 +44,9 @@ export default function Home() {
         <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
           <a href="#features" className="hover:text-red-600 transition">Infrastructure</a>
           <a href="#ai" className="hover:text-red-600 transition">Rizzos AI</a>
-          <Link to={contactLink} className="hover:text-red-600 transition">Contact</Link>
+          <Link to={activeRef ? `/contact?ref=${activeRef}` : '/contact'} className="hover:text-red-600 transition">Contact</Link>
         </div>
-        <Link to={authLink} className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
+        <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
           Access Infrastructure
         </Link>
       </nav>
@@ -64,7 +65,7 @@ export default function Home() {
             Build, scale, and automate your digital assets. Rizzosai provides the enterprise-grade tools and high-performance hosting required for modern affiliate marketing.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
-            <Link to={authLink} className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all">
+            <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all">
               <span className="relative z-10 flex items-center gap-3">
                 Launch Now <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />
               </span>
@@ -262,7 +263,7 @@ export default function Home() {
           <p className="text-zinc-400 text-lg font-light mb-12 max-w-md">
             Stop wrestling with content. Rizzos AI generates 20+ tailored follow-up emails, SEO articles, and video scripts in seconds.
           </p>
-          <Link to="/auth" className="inline-flex items-center gap-4 text-sm font-bold uppercase tracking-widest hover:text-red-500 transition-colors">
+          <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="inline-flex items-center gap-4 text-sm font-bold uppercase tracking-widest hover:text-red-500 transition-colors">
             Explore Rizzos AI <ArrowRight size={16} />
           </Link>
         </div>
@@ -318,7 +319,7 @@ export default function Home() {
           <p className="text-xl text-zinc-500 mb-12 max-w-xl mx-auto font-light">
             Join the elite circle of entrepreneurs building their businesses on Rizzosai. No fluff. Just performance.
           </p>
-          <Link to="/auth" className="inline-block px-12 py-6 bg-zinc-900 text-white font-display text-2xl uppercase tracking-widest rounded-full hover:bg-red-600 transition-all shadow-2xl shadow-red-200">
+          <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="inline-block px-12 py-6 bg-zinc-900 text-white font-display text-2xl uppercase tracking-widest rounded-full hover:bg-red-600 transition-all shadow-2xl shadow-red-200">
             Access Now
           </Link>
         </motion.div>
