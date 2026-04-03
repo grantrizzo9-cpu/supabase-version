@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Download, Sparkles, Globe, Mail, Search } from 'lucide-react';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Download, Sparkles, Globe, Mail, Search, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
+import { db } from '../firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { saveAs } from 'file-saver';
 
 const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, title: string, description: string, index: number }) => (
   <motion.div 
@@ -26,7 +29,42 @@ export default function Home() {
   const [searchParams] = useSearchParams();
   const activeRef = searchParams.get('ref') || (typeof window !== 'undefined' ? localStorage.getItem('affiliateRef') : null);
   
-  console.log('Home.tsx debug:', { activeRef, searchParams: searchParams.toString() });
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || submitting) return;
+
+    setSubmitting(true);
+    try {
+      const leadRef = await addDoc(collection(db, 'leads'), {
+        email,
+        name,
+        websiteId: 'main-site',
+        ownerId: 'admin',
+        source: window.location.href,
+        createdAt: serverTimestamp()
+      });
+      setSubmitted(true);
+      setEmail('');
+      setName('');
+
+      // Send welcome email
+      await fetch('/api/send-welcome-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: email, name, domainName: 'Rizzosai' })
+      });
+    } catch (err) {
+      console.error("Error submitting lead:", err);
+      alert("Failed to subscribe. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen font-sans bg-white text-zinc-900 selection:bg-red-600 selection:text-white">
@@ -332,6 +370,50 @@ export default function Home() {
           <p className="text-xs text-zinc-400 leading-relaxed max-w-2xl mx-auto">
             Rizzosai is a software platform designed to provide infrastructure and tools for affiliate marketing. We do not guarantee financial success or specific income levels. Any results mentioned are illustrative and depend on individual effort, market conditions, and external factors. By using this service, you acknowledge that your results may vary. Read our full <Link to="/disclaimer" className="underline hover:text-red-600">Earnings Disclaimer</Link> for more information.
           </p>
+        </div>
+      </section>
+
+      {/* Newsletter Section */}
+      <section className="py-24 px-8 bg-zinc-900 text-white">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-4xl font-bold mb-6">Join Our Newsletter</h2>
+          <p className="text-zinc-400 mb-10">Subscribe to get the latest updates and exclusive offers.</p>
+          
+          {submitted ? (
+            <div className="bg-green-900/20 border border-green-800 p-8 rounded-3xl text-green-400">
+              <CheckCircle2 className="w-12 h-12 mx-auto mb-4" />
+              <h3 className="text-2xl font-bold mb-2">Thank you for subscribing!</h3>
+              <p>You'll receive a welcome email shortly.</p>
+            </div>
+          ) : (
+            <form className="max-w-md mx-auto space-y-4" onSubmit={handleLeadSubmit}>
+              <input 
+                type="text" 
+                placeholder="Your Name" 
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={submitting}
+                className="w-full px-6 py-4 rounded-full bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
+              />
+              <input 
+                type="email" 
+                placeholder="you@example.com" 
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+                className="w-full px-6 py-4 rounded-full bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
+              />
+              <button 
+                type="submit"
+                disabled={submitting}
+                className="w-full py-4 bg-red-600 text-white font-bold rounded-full hover:bg-red-700 transition-all flex items-center justify-center gap-2"
+              >
+                {submitting ? 'Subscribing...' : <>Subscribe <Send className="w-5 h-5" /></>}
+              </button>
+            </form>
+          )}
         </div>
       </section>
 
