@@ -11,6 +11,8 @@ import { exportWebsiteToZip } from '../../utils/exportWebsite';
 
 import { BASE_URL } from '../../constants';
 
+console.log('BASE_URL:', BASE_URL);
+
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -232,12 +234,12 @@ export default function MyWebsites() {
                   <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
                     <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
                     <a 
-                      href={username ? `${BASE_URL}/${username}` : `${BASE_URL}/site/${auth.currentUser?.uid}/${site.id}`}
+                      href={username ? `https://${BASE_URL}/${username}` : `https://${BASE_URL}/site/${auth.currentUser?.uid}/${site.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-red-600 font-medium truncate block hover:underline"
                     >
-                      {BASE_URL.replace('https://', '')}/{username || `${auth.currentUser?.uid}/${site.id}`}
+                      {BASE_URL}/{username || `${auth.currentUser?.uid}/${site.id}`}
                     </a>
                   </div>
                 )}

@@ -955,7 +955,7 @@ export default function WebsiteBuilder() {
                       <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
                         <p className="text-[10px] font-bold text-zinc-400 uppercase mb-1">Live URL</p>
                         <a 
-                          href={site.domainName ? (site.domainName.startsWith('http') ? site.domainName : `https://${site.domainName}`) : (username ? `${BASE_URL}/${username}` : `${BASE_URL}/site/${auth.currentUser?.uid}/${site.id}`)}
+                          href={site.domainName ? (site.domainName.startsWith('http') ? site.domainName : `https://${site.domainName}`) : (username ? `https://${BASE_URL}/${username}` : `https://${BASE_URL}/site/${auth.currentUser?.uid}/${site.id}`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-red-600 font-medium truncate block hover:underline"

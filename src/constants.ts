@@ -1,5 +1,5 @@
 export const COMPANY_NAME = 'Rizzosai';
-export const SITE_URL = 'https://rizzosai.com';
+export const SITE_URL = 'rizzosai.com';
 export const BASE_URL = SITE_URL;
 export const SUPPORT_EMAIL = 'support@rizzosai.com';
 export const ADMIN_EMAIL = 'rentapog@gmail.com';
