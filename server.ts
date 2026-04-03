@@ -1196,8 +1196,10 @@ async function startServer() {
 
   // Welcome Email Endpoint
   app.post('/api/send-welcome-email', async (req, res) => {
+    console.log('Received request to send welcome email:', req.body);
     const { to, name, domainName } = req.body;
     if (!to || !name || !domainName) {
+      console.error('Missing required fields in welcome email request:', req.body);
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
@@ -1215,6 +1217,7 @@ async function startServer() {
           </div>
         `
       );
+      console.log('Welcome email API call successful for:', to);
       res.status(200).json({ success: true });
     } catch (error) {
       console.error('Welcome Email API error:', error);
