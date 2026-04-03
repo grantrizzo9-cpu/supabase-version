@@ -100,9 +100,9 @@ export default function Contact() {
               <div className="p-8 rounded-3xl bg-zinc-50 border border-zinc-100">
                 <h4 className="font-bold mb-4 uppercase text-xs tracking-widest text-zinc-400">Business Address</h4>
                 <p className="text-zinc-600 font-medium">
-                  Rizzosai Infrastructure LLC<br />
-                  123 Tech Plaza, Suite 500<br />
-                  Miami, FL 33131
+                  Rizzosai<br />
+                  456 Harbour Street, Level 10<br />
+                  Sydney, NSW 2000
                 </p>
               </div>
             </div>
