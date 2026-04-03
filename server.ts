@@ -228,17 +228,22 @@ async function sendEmail(to: string, subject: string, html: string) {
     return;
   }
   const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
-  console.log(`Attempting to send email from: ${fromAddress}`);
+  console.log(`Attempting to send email from: ${fromAddress} to: ${to}`);
   try {
-    await sgMail.send({
+    const msg = {
       from: fromAddress,
       to,
       subject,
       html,
-    });
+    };
+    console.log('Sending message:', JSON.stringify(msg));
+    await sgMail.send(msg);
     console.log('Email sent successfully');
-  } catch (err) {
+  } catch (err: any) {
     console.error(`Error sending email from ${fromAddress}:`, err);
+    if (err.response) {
+      console.error('SendGrid response error:', JSON.stringify(err.response.body));
+    }
     throw err;
   }
 }
