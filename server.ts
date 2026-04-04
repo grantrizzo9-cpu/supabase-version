@@ -2037,18 +2037,18 @@ async function startServer() {
     {
       day: 0,
       subject: "Welcome! Here is your guide to profiting with our affiliate program 💰",
-      content: (name: string, leadId: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>Welcome to Rizzosai! You've taken the first step toward building your online empire.</p>
         <p><strong>Want to start profiting immediately?</strong></p>
         <p>Our affiliate program is one of the easiest ways to start earning. You get a <strong>70% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
         <p><strong>Here is your guide to profiting:</strong></p>
         <ul>
-          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${process.env.APP_URL}/r/${leadId}">Your Cloaked Link</a></li>
+          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${affiliateSiteUrl}/r/${leadId}">Your Cloaked Link</a></li>
           <li><strong>Step 2:</strong> Share it on social media, your blog, or with friends who want to build websites.</li>
           <li><strong>Step 3:</strong> When they sign up, you get paid 70% of their plan cost, every single month they stay!</li>
         </ul>
-        <p><strong>Download your guide:</strong> <a href="${process.env.APP_URL}/api/guides/download/${leadId}">Download Guide</a></p>
+        <p><strong>Download your guide:</strong> <a href="${affiliateSiteUrl}/api/guides/download/${leadId}">Download Guide</a></p>
         <p>If you join any paid plan in the next 24 hours, I'll personally review your first niche site and give you feedback.</p>
         <p>Just reply to this email once you've signed up!</p>
       `
@@ -2056,31 +2056,31 @@ async function startServer() {
     {
       day: 2,
       subject: "How to write a month's worth of content in 1 hour 🤖",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>The biggest reason niche sites fail is "Content Burnout." Writing 2,000 words a day is hard.</p>
         <p>Our <strong>Rizzos AI Content</strong> does the heavy lifting for you. It doesn't just "spin" text; it researches and writes SEO-optimized articles that actually read like a human wrote them.</p>
-        <p><a href="${process.env.APP_URL}/dashboard/ai-content">Try Rizzos AI Content here.</a></p>
+        <p><a href="${affiliateSiteUrl}/dashboard/ai-content">Try Rizzos AI Content here.</a></p>
       `
     },
     {
       day: 4,
       subject: "Case Study: From $0 to $1,200/mo in 90 days 📈",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hey ${name},</p>
         <p>I wanted to share a quick story. One of our users, Mark, started a "Home Office" niche site 3 months ago. Using our AI tools and high-speed hosting, he just hit his first $1,000 month.</p>
         <p>The blueprint is simple: Fast Site + Consistent Content + Rizzo AI Tools.</p>
-        <p>You can be next. <a href="${process.env.APP_URL}/pricing">Start your journey today.</a></p>
+        <p>You can be next. <a href="${affiliateSiteUrl}/pricing">Start your journey today.</a></p>
       `
     },
     {
       day: 6,
       subject: "The 70% Partner Program (Your Passive Income) 💸",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>Did you know you can earn with Rizzosai without even building a site?</p>
         <p>Our affiliate program pays a <strong>70% recurring commission</strong>. That means if you refer someone, you get paid every single month they stay with us.</p>
-        <p><a href="${process.env.APP_URL}/affiliates">Join the Affiliate Program for free.</a></p>
+        <p><a href="${affiliateSiteUrl}/affiliates">Join the Affiliate Program for free.</a></p>
       `
     },
     {
@@ -2164,7 +2164,14 @@ async function startServer() {
           const emailDef = CAMPAIGN_EMAILS[i];
           if (daysSinceJoined >= emailDef.day && !sentEmails.includes(i)) {
             console.log(`Sending campaign email ${i} to ${lead.email}`);
-            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id));
+            
+            const websiteDoc = await db.collection('users').doc(lead.ownerId).collection('websites').doc(lead.websiteId).get();
+            const websiteData = websiteDoc.exists ? websiteDoc.data() : null;
+            const affiliateSiteUrl = websiteData && websiteData.domainName ? `https://rizzosai.com/${websiteData.domainName}` : process.env.APP_URL;
+            
+            console.log(`Debug: Campaign email ${i} to ${lead.email}. WebsiteID: ${lead.websiteId}, Domain: ${websiteData?.domainName}, URL: ${affiliateSiteUrl}`);
+            
+            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id, affiliateSiteUrl));
             
             // Mark as sent
             await leadDoc.ref.update({

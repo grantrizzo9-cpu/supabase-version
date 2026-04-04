@@ -1011,6 +1011,7 @@ The ${domainName} Team
             <button onClick={() => setActivePage('privacy')} className="hover:text-zinc-900 transition-colors">Privacy Policy</button>
             <button onClick={() => setActivePage('terms')} className="hover:text-zinc-900 transition-colors">Terms of Service</button>
             <button onClick={() => setActivePage('disclaimer')} className="hover:text-zinc-900 transition-colors">Disclaimer</button>
+            <a href="https://rizzosai.com/pricing" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-900 transition-colors">Pricing</a>
             <button onClick={() => setActivePage('contact')} className="hover:text-zinc-900 transition-colors">Contact Us</button>
           </div>
           <div className="space-y-4">
