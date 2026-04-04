@@ -4,9 +4,12 @@ import { Link } from 'react-router-dom';
 import { generateLegalContent } from '../utils/legalContent';
 import Markdown from 'react-markdown';
 import { jsPDF } from 'jspdf';
-import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download } from 'lucide-react';
+import PricingContent from '../components/PricingContent';
+import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download, Shield, Check } from 'lucide-react';
+import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import PayPalPayment from './PayPalPayment';
 import { THEMES } from '../constants/themes';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { motion } from 'framer-motion';
@@ -364,32 +367,7 @@ The ${domainName} Team
   };
 
   const renderPricingPage = () => {
-    return (
-      <div className="min-h-screen bg-white text-zinc-900 py-24 px-6">
-        <div className="max-w-4xl mx-auto">
-          <button 
-            onClick={() => setActivePage('home')}
-            className="mb-8 font-medium flex items-center gap-2 hover:opacity-80 transition-opacity"
-            style={{ color: theme.primary }}
-          >
-            &larr; Back to Home
-          </button>
-          <div className="text-center space-y-6">
-            <h1 className="text-4xl font-bold">Pricing</h1>
-            <p className="text-zinc-500">Choose the plan that's right for you.</p>
-            <a 
-              href={affiliateLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg"
-              style={{ backgroundColor: theme.primary }}
-            >
-              Get Started
-            </a>
-          </div>
-        </div>
-      </div>
-    );
+    return <PricingContent onBack={() => setActivePage('home')} />;
   };
 
   const renderLegalPage = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact') => {
