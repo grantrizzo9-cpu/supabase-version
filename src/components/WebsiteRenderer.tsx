@@ -10,6 +10,7 @@ import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import PayPalPayment from './PayPalPayment';
 import { THEMES } from '../constants/themes';
 import { db, auth } from '../firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { motion } from 'framer-motion';
@@ -120,6 +121,14 @@ export default function WebsiteRenderer({
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editPrompt, setEditPrompt] = useState('');
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (window.location.hash === '#faq') {
@@ -624,27 +633,19 @@ The ${domainName} Team
                     {data.hero.subheadline || 'Discover the best products in this niche.'}
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-                    {affiliateLink.startsWith('http') ? (
-                      <a 
-                        href={affiliateLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
-                        style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
-                      >
-                        {data.hero.cta || 'Get Started Now'}
-                      </a>
-                    ) : (
-                      <a 
-                        href={affiliateLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
-                        style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
-                      >
-                        {data.hero.cta || 'Get Started Now'}
-                      </a>
-                    )}
+                    <button 
+                      onClick={() => {
+                        if (user) {
+                          setActivePage('pricing');
+                        } else {
+                          window.location.href = '/auth?mode=signup&redirect=/pricing';
+                        }
+                      }}
+                      className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
+                      style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
+                    >
+                      {data.hero.cta || 'Get Started Now'}
+                    </button>
                   </div>
                 </div>
               </section>
@@ -1001,15 +1002,19 @@ The ${domainName} Team
                 <p className="text-2xl opacity-90 max-w-2xl mx-auto">
                   {data.cta.description || 'Join thousands of satisfied customers today.'}
                 </p>
-                <a 
-                  href={affiliateLink} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <button 
+                  onClick={() => {
+                    if (user) {
+                      setActivePage('pricing');
+                    } else {
+                      window.location.href = '/auth?mode=signup&redirect=/pricing';
+                    }
+                  }}
                   className="inline-block px-12 py-6 bg-white hover:bg-zinc-100 font-bold rounded-full transition-all text-xl shadow-2xl hover:scale-105 active:scale-95"
                   style={{ color: theme.primary }}
                 >
-                  {data.cta.buttonText || 'Claim Your Offer'}
-                </a>
+                  Join Free
+                </button>
               </div>
             </section>
           )}

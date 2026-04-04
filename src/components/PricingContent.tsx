@@ -194,7 +194,7 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                       <button 
                         onClick={() => {
                           if (!user) {
-                            navigate(authLink);
+                            navigate('/auth?mode=signup&redirect=/pricing');
                           } else {
                             setSelectedPlan(plan.name);
                           }
