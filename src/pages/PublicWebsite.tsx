@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import WebsiteRenderer from '../components/WebsiteRenderer';
@@ -8,6 +8,8 @@ import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHand
 
 export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUserId?: string; forcedSiteId?: string }) {
   const params = useParams<{ userId: string; siteId: string }>();
+  const [searchParams] = useSearchParams();
+  const ref = searchParams.get('ref');
   const userId = forcedUserId || params.userId;
   const siteId = forcedSiteId || params.siteId;
   const [websiteData, setWebsiteData] = useState<any>(null);
@@ -103,7 +105,7 @@ export default function PublicWebsite({ forcedUserId, forcedSiteId }: { forcedUs
         ownerId={userId}
         domainName={websiteData.domainName}
         username={username}
-        referrer={referrer}
+        referrer={ref || referrer}
       />
     </div>
   );

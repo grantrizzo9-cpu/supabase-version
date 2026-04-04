@@ -292,8 +292,8 @@ The ${domainName} Team
       const lines = doc.splitTextToSize(guideContent, 180);
       doc.text(lines, 10, 10);
       
-      // Add clickable link
-      doc.textWithLink('Click here to get started', 10, 100, { url: dynamicAffiliateLink });
+      // Add clickable link - use the actual affiliateLink
+      doc.textWithLink('Click here to get started', 10, 100, { url: affiliateLink });
       
       doc.save(`${domainName.replace(/\s+/g, '_')}_Guide.pdf`);
 
@@ -435,13 +435,15 @@ The ${domainName} Team
               <div className="bg-zinc-50 p-8 rounded-3xl text-center space-y-6 w-full">
                 <h3 className="text-2xl font-bold">Ready to take the next step?</h3>
                 <p className="text-zinc-500">Join thousands of others and get started today.</p>
-                <Link 
-                  to={`/auth?mode=signup&ref=${username}`}
+                <a 
+                  href={affiliateLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20"
                   style={{ backgroundColor: theme.primary }}
                 >
                   Get Started
-                </Link>
+                </a>
               </div>
             </div>
           </article>
@@ -614,13 +616,15 @@ The ${domainName} Team
                         {data.hero.cta || 'Get Started Now'}
                       </a>
                     ) : (
-                      <Link 
-                        to={`/auth?mode=signup&ref=${username}`}
+                      <a 
+                        href={affiliateLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="inline-block px-10 py-5 font-bold rounded-full transition-all text-lg shadow-xl hover:scale-105 active:scale-95"
                         style={{ backgroundColor: theme.primary, color: theme.accent === '#ffffff' ? '#ffffff' : theme.secondary }}
                       >
                         {data.hero.cta || 'Get Started Now'}
-                      </Link>
+                      </a>
                     )}
                   </div>
                 </div>
