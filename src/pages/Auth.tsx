@@ -301,9 +301,9 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
       }
-        const redirect = searchParams.get('redirect') || '/dashboard';
-        navigate(redirect);
-      } catch (err: any) {
+      const redirect = searchParams.get('redirect') || '/dashboard';
+      navigate(redirect);
+    } catch (err: any) {
       setError(err.message);
     }
   };
