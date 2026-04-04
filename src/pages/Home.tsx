@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Download, Sparkles, Globe, Mail, Search, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -8,6 +8,7 @@ import { useAffiliateLink } from '../hooks/useAffiliateLink';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { saveAs } from 'file-saver';
+import { FAQS } from '../constants/faq';
 
 const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, title: string, description: string, index: number }) => (
   <motion.div 
@@ -33,6 +34,24 @@ export default function Home() {
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (window.location.hash === '#faq') {
+      const element = document.getElementById('faq');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, []);
+
+  const toggleFaq = (index: number) => {
+    setActiveFaqs(prev => 
+      prev.includes(index) 
+        ? prev.filter(i => i !== index) 
+        : [...prev, index]
+    );
+  };
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,6 +356,57 @@ export default function Home() {
                 <Star className="text-red-600 mb-6" size={16} fill="currentColor" />
                 <p className="text-xl font-serif italic text-zinc-800 mb-8 leading-relaxed">"{t.quote}"</p>
                 <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">{t.name} — {t.role}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="py-24 px-6 bg-white border-b border-zinc-100">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-16">
+            <h2 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h2>
+            <button 
+              onClick={() => {
+                if (activeFaqs.length === FAQS.length) {
+                  setActiveFaqs([]);
+                } else {
+                  setActiveFaqs(FAQS.map((_, i) => i));
+                }
+              }}
+              className="text-sm font-bold text-red-600 hover:text-red-700 transition-colors"
+            >
+              {activeFaqs.length === FAQS.length ? 'Collapse All' : 'Expand All'}
+            </button>
+          </div>
+          <div className="divide-y divide-zinc-100 border-t border-zinc-100">
+            {FAQS.map((faq, i) => (
+              <div key={i} className="py-2">
+                <button 
+                  onClick={() => toggleFaq(i)}
+                  className="w-full py-6 text-left flex items-center justify-between group transition-all"
+                >
+                  <span className="text-lg font-bold text-zinc-900 group-hover:text-red-600 transition-colors">
+                    {faq.q}
+                  </span>
+                  <ChevronDown 
+                    className={`w-5 h-5 text-zinc-400 transition-transform duration-300 ${activeFaqs.includes(i) ? "rotate-180 text-red-600" : ""}`} 
+                  />
+                </button>
+                <motion.div
+                  initial={false}
+                  animate={{ 
+                    height: activeFaqs.includes(i) ? "auto" : 0,
+                    opacity: activeFaqs.includes(i) ? 1 : 0
+                  }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="pb-8 text-zinc-500 leading-relaxed text-lg max-w-3xl">
+                    {faq.a}
+                  </div>
+                </motion.div>
               </div>
             ))}
           </div>

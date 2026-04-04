@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { generateLegalContent } from '../utils/legalContent';
@@ -107,7 +107,7 @@ export default function WebsiteRenderer({
   keywords?: string[],
   googleMetaTag?: string
 }) {
-  const [activePage, setActivePage] = useState<'home' | 'privacy' | 'terms' | 'disclaimer' | 'contact' | 'blog' | 'blog-list'>('home');
+  const [activePage, setActivePage] = useState<'home' | 'privacy' | 'terms' | 'disclaimer' | 'contact' | 'blog' | 'blog-list' | 'pricing'>('home');
   const [selectedBlogId, setSelectedBlogId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -117,6 +117,15 @@ export default function WebsiteRenderer({
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editPrompt, setEditPrompt] = useState('');
   const [isRegenerating, setIsRegenerating] = useState(false);
+
+  useEffect(() => {
+    if (window.location.hash === '#faq') {
+      const element = document.getElementById('faq');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, []);
 
   let data: WebsiteData = {};
   try {
@@ -354,6 +363,35 @@ The ${domainName} Team
     );
   };
 
+  const renderPricingPage = () => {
+    return (
+      <div className="min-h-screen bg-white text-zinc-900 py-24 px-6">
+        <div className="max-w-4xl mx-auto">
+          <button 
+            onClick={() => setActivePage('home')}
+            className="mb-8 font-medium flex items-center gap-2 hover:opacity-80 transition-opacity"
+            style={{ color: theme.primary }}
+          >
+            &larr; Back to Home
+          </button>
+          <div className="text-center space-y-6">
+            <h1 className="text-4xl font-bold">Pricing</h1>
+            <p className="text-zinc-500">Choose the plan that's right for you.</p>
+            <a 
+              href={affiliateLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block px-8 py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg"
+              style={{ backgroundColor: theme.primary }}
+            >
+              Get Started
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderLegalPage = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact') => {
     const content = generateLegalContent(type, domainName, affiliateLink, data.hero?.headline);
     return (
@@ -577,6 +615,8 @@ The ${domainName} Team
         renderBlogDetail(selectedBlogId)
       ) : activePage === 'blog-list' ? (
         renderBlogList()
+      ) : activePage === 'pricing' ? (
+        renderPricingPage()
       ) : activePage !== 'home' ? (
         renderLegalPage(activePage as any)
       ) : (
@@ -1012,7 +1052,7 @@ The ${domainName} Team
             <button onClick={() => setActivePage('privacy')} className="hover:text-zinc-900 transition-colors">Privacy Policy</button>
             <button onClick={() => setActivePage('terms')} className="hover:text-zinc-900 transition-colors">Terms of Service</button>
             <button onClick={() => setActivePage('disclaimer')} className="hover:text-zinc-900 transition-colors">Disclaimer</button>
-            <a href="https://rizzosai.com/pricing" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-900 transition-colors">Pricing</a>
+            <button onClick={() => setActivePage('pricing')} className="hover:text-zinc-900 transition-colors">Pricing</button>
             <button onClick={() => setActivePage('contact')} className="hover:text-zinc-900 transition-colors">Contact Us</button>
           </div>
           <div className="space-y-4">

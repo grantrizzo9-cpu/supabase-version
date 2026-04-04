@@ -27,7 +27,7 @@ export default function Footer() {
             <li><Link to={pricingLink} className="hover:text-red-600 transition-colors">Pricing</Link></li>
             <li><Link to={blogLink} className="hover:text-red-600 transition-colors">Blog</Link></li>
             <li><Link to={authLink} className="hover:text-red-600 transition-colors">Sign Up</Link></li>
-            <li><a href={faqLink} className="hover:text-red-600 transition-colors">FAQ</a></li>
+            <li><a href={`${window.location.origin}/#faq`} className="hover:text-red-600 transition-colors">FAQ</a></li>
           </ul>
         </div>
         <div>

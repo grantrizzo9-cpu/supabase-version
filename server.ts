@@ -8,6 +8,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import axios from 'axios';
 import JSZip from 'jszip';
+import PDFDocument from 'pdfkit';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
 import FormData from 'form-data';
@@ -632,24 +633,24 @@ async function startServer() {
       if (!leadDoc.exists) return res.status(404).send('Lead not found');
       
       const lead = leadDoc.data()!;
-      const referrer = lead.referrer;
       const affiliateLink = `${process.env.APP_URL}/r/${leadId}`;
       
-      const guideContent = `
-        YOUR PROFIT GUIDE
-        -----------------
-        Hi ${lead.name || 'there'},
-        
-        Thank you for joining! Here is your guide to profiting with our affiliate program.
-        
-        Your unique affiliate link: ${affiliateLink}
-        
-        Follow the steps in the guide to start earning!
-      `;
+      // Generate PDF
+      const doc = new PDFDocument();
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename=profit-guide-${leadId}.pdf`);
       
-      res.setHeader('Content-Type', 'text/plain');
-      res.setHeader('Content-Disposition', `attachment; filename=profit-guide-${leadId}.txt`);
-      res.send(guideContent);
+      doc.pipe(res);
+      doc.fontSize(20).text('YOUR PROFIT GUIDE', { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(12).text(`Hi ${lead.name || 'there'},`);
+      doc.moveDown();
+      doc.text('Thank you for joining! Here is your guide to profiting with our affiliate program.');
+      doc.moveDown();
+      doc.text(`Your unique affiliate link: ${affiliateLink}`, { link: affiliateLink, underline: true });
+      doc.moveDown();
+      doc.text('Follow the steps in the guide to start earning!');
+      doc.end();
     } catch (err) {
       console.error('Guide download error:', err);
       res.status(500).send('Guide download error');
@@ -2044,7 +2045,7 @@ async function startServer() {
         <p>Our affiliate program is one of the easiest ways to start earning. You get a <strong>70% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
         <p><strong>Here is your guide to profiting:</strong></p>
         <ul>
-          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${affiliateSiteUrl}/r/${leadId}">Your Cloaked Link</a></li>
+          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${affiliateSiteUrl}">Your Cloaked Link</a></li>
           <li><strong>Step 2:</strong> Share it on social media, your blog, or with friends who want to build websites.</li>
           <li><strong>Step 3:</strong> When they sign up, you get paid 70% of their plan cost, every single month they stay!</li>
         </ul>
@@ -2086,53 +2087,58 @@ async function startServer() {
     {
       day: 8,
       subject: "3 Mistakes that kill niche sites (Don't do these) 🚫",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hey ${name},</p>
         <p>1. Choosing a niche that's too broad.<br/>2. Using slow, cheap hosting.<br/>3. Giving up after 2 weeks.</p>
         <p>Rizzo AI solves #2 and #3 by giving you the best tech and the tools to make content easy. Don't let your dream die because of bad infrastructure.</p>
+        <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
       `
     },
     {
       day: 10,
       subject: "Infrastructure as Income: The New Way 🏗️",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>Stop thinking of hosting as an "expense." Think of it as your digital real estate. Rizzo AI provides the foundation for your online empire.</p>
         <p>High performance + AI automation = A business that works for you.</p>
+        <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
       `
     },
     {
       day: 13,
       subject: "Rizzosai vs. The 'Big Guys' 🥊",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hey ${name},</p>
         <p>Why choose us over Bluehost or SiteGround? Because they just give you a server. We give you a <strong>Growth Engine</strong>. Integrated AI, better support, and higher commissions.</p>
+        <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
       `
     },
     {
       day: 16,
       subject: "Is the technical stuff holding you back? 🛠️",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>DNS, SSL, NVMe... it sounds complicated. But with Rizzosai, it's all automated. We handle the tech, you handle the Rizz.</p>
+        <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
       `
     },
     {
       day: 20,
       subject: "Your Empire Starts Now (Final Nudge) 👑",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hey ${name},</p>
         <p>It's been 20 days since you joined our list. Are you any closer to your goals? If not, today is the day to change that.</p>
-        <p><a href="${process.env.APP_URL}/pricing">Launch your site today.</a></p>
+        <p><a href="${affiliateSiteUrl}/pricing">Launch your site today.</a></p>
       `
     },
     {
       day: 25,
       subject: "One last thing... (A special bonus) 🎁",
-      content: (name: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
         <p>Hi ${name},</p>
         <p>If you join any paid plan in the next 24 hours, I'll personally review your first niche site and give you feedback.</p>
         <p>Just reply to this email once you've signed up!</p>
+        <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
       `
     }
   ];
@@ -2168,9 +2174,13 @@ async function startServer() {
             const websiteDoc = await db.collection('users').doc(lead.ownerId).collection('websites').doc(lead.websiteId).get();
             const websiteData = websiteDoc.exists ? websiteDoc.data() : null;
             
-            console.log(`Debug: Campaign email ${i} to ${lead.email}. WebsiteID: ${lead.websiteId}, WebsiteDocExists: ${websiteDoc.exists}, Domain: ${websiteData?.domainName}`);
-            
-            const affiliateSiteUrl = websiteData && websiteData.domainName ? `https://rizzosai.com/${websiteData.domainName}` : process.env.APP_URL;
+            const userDoc = await db.collection('users').doc(lead.ownerId).get();
+            const userData = userDoc.exists ? userDoc.data() : null;
+            const username = userData?.username || 'default';
+
+            const affiliateSiteUrl = websiteData && websiteData.domainName 
+                ? `https://rizzosai.com/${websiteData.domainName}` 
+                : `https://rizzosai.com/?ref=${username}`;
             
             console.log(`Debug: Campaign email ${i} to ${lead.email}. Final URL: ${affiliateSiteUrl}`);
             
