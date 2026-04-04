@@ -11,6 +11,24 @@ export default function CodeEditor() {
   const [files, setFiles] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [content, setContent] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Auto-save effect
+  useEffect(() => {
+    if (!selectedFile) return;
+    
+    const handler = setTimeout(async () => {
+      setIsSaving(true);
+      await fetch('/api/files/write', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filePath: selectedFile, content })
+      });
+      setIsSaving(false);
+    }, 2000); // 2 second debounce
+
+    return () => clearTimeout(handler);
+  }, [content, selectedFile]);
   const [plan, setPlan] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   
@@ -51,7 +69,13 @@ export default function CodeEditor() {
     }
   }, [aiMessages]);
 
+  // Load persisted state
   useEffect(() => {
+    const savedFile = localStorage.getItem('rizzos_ide_selectedFile');
+    const savedMessages = localStorage.getItem('rizzos_ide_aiMessages');
+    if (savedFile) setSelectedFile(savedFile);
+    if (savedMessages) setAiMessages(JSON.parse(savedMessages));
+    
     const testConnection = async () => {
       try {
         await getDocFromServer(doc(db, 'test', 'connection'));
@@ -75,6 +99,12 @@ export default function CodeEditor() {
       .then(res => res.json())
       .then(data => setFiles(data.files));
   }, []);
+
+  // Persist state
+  useEffect(() => {
+    if (selectedFile) localStorage.setItem('rizzos_ide_selectedFile', selectedFile);
+    localStorage.setItem('rizzos_ide_aiMessages', JSON.stringify(aiMessages));
+  }, [selectedFile, aiMessages]);
 
   const handleFileSelect = async (fileName: string) => {
     setSelectedFile(fileName);
