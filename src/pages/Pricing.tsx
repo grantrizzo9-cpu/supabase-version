@@ -180,7 +180,7 @@ export default function Pricing() {
               </div>
             </div>
 
-            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
               {filteredPlans.map((plan) => {
                 return (
                   <div 
