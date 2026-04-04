@@ -235,6 +235,10 @@ async function sendEmail(to: string, subject: string, html: string) {
       to,
       subject,
       html,
+      tracking_settings: {
+        click_tracking: { enable: false },
+        open_tracking: { enable: false }
+      }
     };
     console.log('Sending message:', JSON.stringify(msg));
     await sgMail.send(msg);
