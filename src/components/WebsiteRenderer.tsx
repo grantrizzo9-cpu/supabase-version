@@ -297,10 +297,10 @@ The ${domainName} Team
       
       doc.save(`${domainName.replace(/\s+/g, '_')}_Guide.pdf`);
 
-      // Automatically redirect to the affiliate link (the "guide") after 5 seconds
+      // Automatically redirect back to the current page after 5 seconds
       if (!isEditing) {
         setTimeout(() => {
-          window.location.href = dynamicAffiliateLink;
+          window.location.href = 'https://rizzosai.com/karrots';
         }, 5000);
       }
 
@@ -736,7 +736,7 @@ The ${domainName} Team
                       </p>
                       {!isEditing && affiliateLink !== '#' && (
                         <p className="text-green-600 text-sm font-medium animate-pulse">
-                          Redirecting you to your guide in a few seconds...
+                          Redirecting you back to the main page in a few seconds...
                         </p>
                       )}
                     </div>
