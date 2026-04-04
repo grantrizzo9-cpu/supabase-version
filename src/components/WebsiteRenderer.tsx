@@ -251,6 +251,7 @@ export default function WebsiteRenderer({
         source: window.location.href,
         createdAt: serverTimestamp()
       });
+      console.log('Lead created:', leadRef.id, 'Affiliate Link:', affiliateLink);
       setSubmitted(true);
       setEmail('');
       setName('');

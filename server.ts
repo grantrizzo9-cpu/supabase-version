@@ -608,9 +608,13 @@ async function startServer() {
       
       const lead = leadDoc.data()!;
       const referrer = lead.referrer;
+      console.log('Redirecting lead:', leadId, 'Referrer:', referrer);
       
-      // Construct affiliate link (assuming a standard structure for now)
-      const affiliateLink = `${process.env.APP_URL}/affiliates/${referrer}`;
+      // Construct affiliate link. If referrer is missing or 'none', redirect to home.
+      let affiliateLink = `${process.env.APP_URL}/`;
+      if (referrer && referrer !== 'none') {
+        affiliateLink = `${process.env.APP_URL}/affiliates/${referrer}`;
+      }
       
       res.redirect(affiliateLink);
     } catch (err) {
