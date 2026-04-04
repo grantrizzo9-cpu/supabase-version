@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { generateLegalContent } from '../utils/legalContent';
 import Markdown from 'react-markdown';
+import { jsPDF } from 'jspdf';
 import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download } from 'lucide-react';
 import { THEMES } from '../constants/themes';
 import { db } from '../firebase';
@@ -256,10 +257,8 @@ export default function WebsiteRenderer({
       setEmail('');
       setName('');
 
-      // Generate and download guide
+      // Generate and download guide as PDF
       const dynamicAffiliateLink = `${window.location.origin}/r/${leadRef.id}`;
-      const dynamicGuideLink = `${window.location.origin}/api/guides/download/${leadRef.id}`;
-      
       const guideContent = `
 ==========================================================
    YOUR EXCLUSIVE GUIDE & RESOURCES
@@ -288,8 +287,15 @@ To your success,
 The ${domainName} Team
 ==========================================================
 `;
-      const blob = new Blob([guideContent], { type: 'text/plain;charset=utf-8' });
-      saveAs(blob, `${domainName.replace(/\s+/g, '_')}_Guide.txt`);
+      const doc = new jsPDF();
+      doc.setFontSize(12);
+      const lines = doc.splitTextToSize(guideContent, 180);
+      doc.text(lines, 10, 10);
+      
+      // Add clickable link
+      doc.textWithLink('Click here to get started', 10, 100, { url: dynamicAffiliateLink });
+      
+      doc.save(`${domainName.replace(/\s+/g, '_')}_Guide.pdf`);
 
       // Automatically redirect to the affiliate link (the "guide") after 5 seconds
       if (!isEditing) {

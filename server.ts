@@ -223,6 +223,7 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 async function sendEmail(to: string, subject: string, html: string) {
+  console.log('Checking SENDGRID_API_KEY:', process.env.SENDGRID_API_KEY ? 'Set' : 'Not Set');
   if (!process.env.SENDGRID_API_KEY) {
     console.log('SENDGRID_API_KEY not set, skipping email:', { to, subject });
     return;
@@ -1212,6 +1213,7 @@ async function startServer() {
     }
 
     try {
+      console.log('Calling sendEmail for:', to);
       await sendEmail(
         to,
         `Welcome to ${domainName}!`,
