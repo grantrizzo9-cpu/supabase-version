@@ -293,7 +293,8 @@ The ${domainName} Team
       doc.text(lines, 10, 10);
       
       // Add clickable link - use the actual affiliateLink
-      doc.textWithLink('Click here to get started', 10, 100, { url: affiliateLink });
+      const absoluteAffiliateLink = affiliateLink.startsWith('http') ? affiliateLink : `${window.location.origin}${affiliateLink.startsWith('/') ? '' : '/'}${affiliateLink}`;
+      doc.textWithLink('Click here to get started', 10, 100, { url: absoluteAffiliateLink });
       
       doc.save(`${domainName.replace(/\s+/g, '_')}_Guide.pdf`);
 

@@ -2167,9 +2167,12 @@ async function startServer() {
             
             const websiteDoc = await db.collection('users').doc(lead.ownerId).collection('websites').doc(lead.websiteId).get();
             const websiteData = websiteDoc.exists ? websiteDoc.data() : null;
+            
+            console.log(`Debug: Campaign email ${i} to ${lead.email}. WebsiteID: ${lead.websiteId}, WebsiteDocExists: ${websiteDoc.exists}, Domain: ${websiteData?.domainName}`);
+            
             const affiliateSiteUrl = websiteData && websiteData.domainName ? `https://rizzosai.com/${websiteData.domainName}` : process.env.APP_URL;
             
-            console.log(`Debug: Campaign email ${i} to ${lead.email}. WebsiteID: ${lead.websiteId}, Domain: ${websiteData?.domainName}, URL: ${affiliateSiteUrl}`);
+            console.log(`Debug: Campaign email ${i} to ${lead.email}. Final URL: ${affiliateSiteUrl}`);
             
             await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id, affiliateSiteUrl));
             
