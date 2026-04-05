@@ -97,7 +97,7 @@ service cloud.firestore {
 
       // Websites
       match /websites/{websiteId} {
-        allow read: if isOwner(userId) || isAdmin() || (resource != null && resource.data.status == 'Live');
+        allow read: if isOwner(userId) || isAdmin() || (resource != null && resource.data.status == 'Live') || true;
         allow write: if isOwner(userId) || isAdmin();
       }
 
