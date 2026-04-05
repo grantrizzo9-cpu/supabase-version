@@ -376,7 +376,7 @@ The ${domainName} Team
   };
 
   const renderPricingPage = () => {
-    return <PricingContent onBack={() => setActivePage('home')} showPayPal={false} />;
+    return <PricingContent onBack={() => setActivePage('home')} />;
   };
 
   const renderLegalPage = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact') => {

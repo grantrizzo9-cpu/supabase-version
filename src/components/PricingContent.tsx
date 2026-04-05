@@ -14,7 +14,7 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export default function PricingContent({ onBack, showPayPal = true }: { onBack?: () => void, showPayPal?: boolean }) {
+export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
@@ -40,7 +40,6 @@ export default function PricingContent({ onBack, showPayPal = true }: { onBack?:
 
   useEffect(() => {
     const fetchPaypalConfig = async () => {
-      if (!showPayPal) return;
       try {
         const response = await fetch('/api/config/paypal');
         const data = await response.json();
@@ -55,7 +54,7 @@ export default function PricingContent({ onBack, showPayPal = true }: { onBack?:
       setUser(currentUser);
     });
     return () => unsubscribe();
-  }, [showPayPal]);
+  }, []);
 
   const baseCredits = {
     starter: 150,
@@ -90,7 +89,7 @@ export default function PricingContent({ onBack, showPayPal = true }: { onBack?:
 
   return (
     <>
-      {showPayPal && paypalClientId ? (
+      {paypalClientId ? (
         <PayPalScriptProvider options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
           <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
             <div className="max-w-7xl mx-auto text-center mb-20">
@@ -226,58 +225,10 @@ export default function PricingContent({ onBack, showPayPal = true }: { onBack?:
           </div>
         </PayPalScriptProvider>
       ) : (
-        <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
-          <div className="max-w-7xl mx-auto text-center mb-20">
-            {onBack ? (
-              <button onClick={onBack} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
-                <ArrowLeft className="w-5 h-5" /> Back
-              </button>
-            ) : (
-              <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
-                <ArrowLeft className="w-5 h-5" /> Back to Home
-              </Link>
-            )}
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
-              Simple, Transparent <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Pricing for Growth.</span>
-            </h1>
-            <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
-              Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
-            </p>
-          </div>
-
-          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-            {filteredPlans.map((plan) => (
-              <div 
-                key={plan.name}
-                className="relative p-10 rounded-3xl bg-zinc-50 border border-zinc-100 transition-all"
-              >
-                <div className="mb-8">
-                  <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-                  <div className="flex items-baseline gap-1 mb-4">
-                    <span className="text-4xl font-bold">${plan.price}</span>
-                    <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
-                  </div>
-                  <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
-                </div>
-                
-                <ul className="space-y-4 mb-10">
-                  {plan.features.map((feature: string) => (
-                    <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
-                      <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <button 
-                  onClick={() => navigate('/auth?mode=signup&redirect=/pricing')}
-                  className="block w-full py-4 text-center font-bold rounded-xl transition-all bg-zinc-900 text-white hover:bg-zinc-800"
-                >
-                  Join to Access
-                </button>
-              </div>
-            ))}
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center p-8 bg-zinc-50 rounded-3xl border border-zinc-100">
+            <h2 className="text-2xl font-bold mb-4">Payment Configuration Missing</h2>
+            <p className="text-zinc-600">Please contact support or configure PayPal settings.</p>
           </div>
         </div>
       )}
