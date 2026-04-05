@@ -97,7 +97,7 @@ service cloud.firestore {
 
       // Websites
       match /websites/{websiteId} {
-        allow read: if isOwner(userId) || isAdmin() || resource.data.status == 'Live';
+        allow read: if isOwner(userId) || isAdmin() || (resource != null && resource.data.status == 'Live');
         allow write: if isOwner(userId) || isAdmin();
       }
 
@@ -173,10 +173,10 @@ service cloud.firestore {
 
     // Leads - RESTRICTED to prevent spam
     match /leads/{leadId} {
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow read: if isAdmin() || (isAuthenticated() && resource != null && resource.data.ownerId == request.auth.uid);
       // Only allow creation if data is valid and size is limited
       allow create: if request.resource.data.email is string && request.resource.data.email.size() < 256;
-      allow delete: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow delete: if isAdmin() || (isAuthenticated() && resource != null && resource.data.ownerId == request.auth.uid);
     }
 
     // Admin access logs - ONLY admins can read
