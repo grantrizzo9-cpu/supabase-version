@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Download, Sparkles, Globe, Mail, Search, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { saveAs } from 'file-saver';
 import { FAQS } from '../constants/faq';
@@ -28,7 +28,6 @@ const FeatureCard = ({ icon: Icon, title, description, index }: { icon: any, tit
 
 export default function Home() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const activeRef = searchParams.get('ref') || (typeof window !== 'undefined' ? localStorage.getItem('affiliateRef') : null);
   
   const [email, setEmail] = useState('');
@@ -123,21 +122,12 @@ export default function Home() {
             Build, scale, and automate your digital assets. Rizzosai provides the enterprise-grade tools and high-performance hosting required for modern affiliate marketing.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={() => {
-                if (auth.currentUser) {
-                  navigate('/pricing');
-                } else {
-                  navigate(activeRef ? `/auth?mode=signup&ref=${activeRef}&redirect=/pricing` : '/auth?mode=signup&redirect=/pricing');
-                }
-              }}
-              className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all"
-            >
+            <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="group relative px-10 py-5 bg-zinc-900 text-white font-display text-xl uppercase tracking-wider rounded-full overflow-hidden transition-all">
               <span className="relative z-10 flex items-center gap-3">
                 Launch Now <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />
               </span>
               <div className="absolute inset-0 bg-red-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-            </button>
+            </Link>
           </div>
         </section>
 
@@ -437,18 +427,9 @@ export default function Home() {
           <p className="text-xl text-zinc-500 mb-12 max-w-xl mx-auto font-light">
             Join the elite circle of entrepreneurs building their businesses on Rizzosai. No fluff. Just performance.
           </p>
-          <button
-            onClick={() => {
-              if (auth.currentUser) {
-                navigate('/pricing');
-              } else {
-                navigate(activeRef ? `/auth?mode=signup&ref=${activeRef}&redirect=/pricing` : '/auth?mode=signup&redirect=/pricing');
-              }
-            }}
-            className="inline-block px-12 py-6 bg-zinc-900 text-white font-display text-2xl uppercase tracking-widest rounded-full hover:bg-red-600 transition-all shadow-2xl shadow-red-200"
-          >
-            Join Free
-          </button>
+          <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="inline-block px-12 py-6 bg-zinc-900 text-white font-display text-2xl uppercase tracking-widest rounded-full hover:bg-red-600 transition-all shadow-2xl shadow-red-200">
+            Access Now
+          </Link>
         </motion.div>
       </section>
 
