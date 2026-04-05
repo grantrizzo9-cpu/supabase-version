@@ -322,7 +322,7 @@ The ${domainName} Team
       // Automatically redirect back to the current page after 5 seconds
       if (!isEditing) {
         setTimeout(() => {
-          window.location.href = 'https://rizzosai.com/karrots';
+          window.location.reload();
         }, 5000);
       }
 
