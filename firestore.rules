@@ -84,7 +84,8 @@ service cloud.firestore {
 
     // User profiles and subcollections
     match /users/{userId} {
-      allow read: if isOwner(userId) || isFeatureAdmin();
+      allow get: if true;
+      allow list: if isOwner(userId) || isFeatureAdmin();
       allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('role', 'user') == 'user';
       allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('role', 'user') == resource.data.get('role', 'user')) || isSuperAdmin();
 
@@ -104,8 +105,8 @@ service cloud.firestore {
 
       // Websites
       match /websites/{websiteId} {
-      allow get: if isOwner(userId) || isFeatureAdmin() || resource.data.status == 'Live';
-        allow list: if isOwner(userId) || isFeatureAdmin();
+        allow get: if isOwner(userId) || isFeatureAdmin() || resource.data.status == 'Live';
+        allow list: if true;
         allow write: if isOwner(userId) || isSuperAdmin();
       }
 
