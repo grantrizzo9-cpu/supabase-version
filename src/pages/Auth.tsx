@@ -335,6 +335,11 @@ export default function Auth() {
   };
 
   if (currentUser) {
+    const pendingPlan = localStorage.getItem('pendingPlan');
+    if (pendingPlan) {
+      navigate('/payment');
+      return null;
+    }
     return (
       <div className="min-h-screen bg-white flex items-center justify-center p-6">
         <motion.div 

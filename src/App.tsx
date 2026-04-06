@@ -158,7 +158,7 @@ export default function App() {
                 <Route path="/disclaimer" element={<Disclaimer />} />
                 <Route path="/affiliates" element={<Affiliates />} />
                 <Route path="/contact" element={<Contact />} />
-                <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
+                <Route path="/auth" element={<Auth />} />
                 <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth" />} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
                 <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
