@@ -150,17 +150,6 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
           </div>
         ))}
       </div>
-
-      <div className="max-w-3xl mx-auto mt-32 p-10 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
-        <Shield className="w-12 h-12 text-red-600 mx-auto mb-6" />
-        <h3 className="text-2xl font-bold mb-4">Secure Payment with PayPal</h3>
-        <p className="text-zinc-600 mb-8">
-          We use PayPal for all subscriptions to ensure your security and provide easy management of your billing.
-        </p>
-        <div className="flex items-center justify-center gap-8 opacity-50 grayscale">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-8" />
-        </div>
-      </div>
     </div>
   );
 }
