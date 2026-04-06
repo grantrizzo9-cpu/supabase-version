@@ -10,6 +10,7 @@ export default function Footer() {
   const privacyLink = useAffiliateLink('/privacy');
   const disclaimerLink = useAffiliateLink('/disclaimer');
   const homeLink = useAffiliateLink('/');
+  const contactLink = useAffiliateLink('/contact');
   const faqLink = useAffiliateLink('/#faq');
 
   return (
@@ -27,14 +28,14 @@ export default function Footer() {
             <li><Link to={pricingLink} className="hover:text-red-600 transition-colors">Pricing</Link></li>
             <li><Link to={blogLink} className="hover:text-red-600 transition-colors">Blog</Link></li>
             <li><Link to={authLink} className="hover:text-red-600 transition-colors">Sign Up</Link></li>
-            <li><a href={`${window.location.origin}/#faq`} className="hover:text-red-600 transition-colors">FAQ</a></li>
+            <li><Link to={faqLink} className="hover:text-red-600 transition-colors">FAQ</Link></li>
           </ul>
         </div>
         <div>
           <h4 className="font-bold mb-6">Company</h4>
           <ul className="space-y-4 text-sm text-zinc-500">
             <li><Link to={affiliatesLink} className="hover:text-red-600 transition-colors">Affiliate Program</Link></li>
-            <li><Link to={useAffiliateLink('/contact')} className="hover:text-red-600 transition-colors">Contact Us</Link></li>
+            <li><Link to={contactLink} className="hover:text-red-600 transition-colors">Contact Us</Link></li>
           </ul>
         </div>
         <div>
