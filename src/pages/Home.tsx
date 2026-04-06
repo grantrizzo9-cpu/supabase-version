@@ -60,7 +60,15 @@ export default function Home() {
 
     setSubmitting(true);
     try {
-      const leadRef = await addDoc(collection(db, 'leads'), {
+      // Subscribe to Sender.net
+      await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name })
+      });
+
+      // Also add to Firestore
+      await addDoc(collection(db, 'leads'), {
         email,
         name,
         websiteId: 'main-site',
@@ -71,13 +79,6 @@ export default function Home() {
       setSubmitted(true);
       setEmail('');
       setName('');
-
-      // Send welcome email
-      await fetch('/api/send-welcome-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: email, name, domainName: 'Rizzosai' })
-      });
     } catch (err) {
       console.error("Error submitting lead:", err);
       alert("Failed to subscribe. Please try again.");

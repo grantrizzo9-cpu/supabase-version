@@ -365,6 +365,38 @@ async function startServer() {
     }
   });
 
+  // Sender.net Subscription API
+  app.post('/api/subscribe', async (req, res) => {
+    const { email, name } = req.body;
+    if (!email) return res.status(400).json({ error: 'Missing email' });
+
+    try {
+      const apiKey = process.env.SENDER_API_KEY;
+      const groupId = process.env.SENDER_GROUP_ID;
+
+      if (!apiKey || !groupId) {
+        console.error('Sender.net not configured');
+        return res.status(500).json({ error: 'Subscription service not configured' });
+      }
+
+      await axios.post('https://api.sender.net/v2/subscribers', {
+        email: email,
+        firstname: name,
+        groups: [groupId]
+      }, {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      res.status(200).json({ success: true });
+    } catch (error: any) {
+      console.error('Sender.net subscription error:', error.response?.data || error.message);
+      res.status(500).json({ error: 'Failed to subscribe' });
+    }
+  });
+
   // IP Whitelist Middleware for Admin Panel
   app.use('/admin871', async (req, res, next) => {
     const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',').map(ip => {
