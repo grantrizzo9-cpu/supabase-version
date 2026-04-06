@@ -62,6 +62,7 @@ export default function PayPalPayment({ planId, amount, userUid, credits, onSucc
                 orderId: data.orderID,
                 userUid,
                 credits,
+                planId,
               }),
             });
             const details = await response.json();

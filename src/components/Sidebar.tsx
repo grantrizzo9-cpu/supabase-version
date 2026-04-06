@@ -1,4 +1,4 @@
-import { Settings, Zap, LogOut, Home } from 'lucide-react';
+import { Settings, Zap, LogOut, Home, CreditCard } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { clsx, type ClassValue } from 'clsx';
@@ -77,6 +77,18 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
             </Link>
           );
         })}
+        <Link
+          to="/pricing"
+          className={cn(
+            "flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-all",
+            location.pathname === '/pricing' 
+              ? "bg-white/10 text-white" 
+              : "text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          <CreditCard className="w-4 h-4 mr-3" />
+          Manage Plan
+        </Link>
       </nav>
 
       <div className="p-4 border-t border-white/10">

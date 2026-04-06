@@ -286,16 +286,18 @@ export default function MainDashboard() {
             <motion.div
               key={stat.name}
               whileHover={{ y: -4 }}
-              className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm"
+              className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm hover:shadow-md transition-all"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className={cn("p-3 rounded-2xl bg-zinc-50", stat.color)}>
-                  <Icon className="w-6 h-6" />
+              <div className="flex items-center justify-between mb-6">
+                <div className={cn("p-4 rounded-2xl bg-zinc-50", stat.color)}>
+                  <Icon className="w-8 h-8" />
                 </div>
-                <ArrowUpRight className="w-5 h-5 text-zinc-400" />
+                <div className="px-3 py-1 bg-green-50 text-green-700 text-[10px] font-bold rounded-full uppercase tracking-wider">
+                  Live Data
+                </div>
               </div>
-              <div className="text-2xl font-bold mb-1 text-zinc-900">{stat.value}</div>
-              <div className="text-sm text-zinc-500">{stat.name}</div>
+              <div className="text-4xl font-black mb-2 text-zinc-900">{stat.value}</div>
+              <div className="text-sm font-bold text-zinc-400 uppercase tracking-wider">{stat.name}</div>
             </motion.div>
           );
         })}

@@ -2523,9 +2523,11 @@ async function startServer() {
         // Add credits to user document
         if (db && userUid) {
           await db.collection('users').doc(userUid).update({
-            credits: FieldValue.increment(credits)
+            credits: FieldValue.increment(credits),
+            plan: req.body.planId,
+            isPaid: true
           });
-          console.log('Credits added to user:', userUid, 'amount:', credits);
+          console.log('Credits added and plan updated for user:', userUid, 'plan:', req.body.planId, 'amount:', credits);
         }
       }
 
