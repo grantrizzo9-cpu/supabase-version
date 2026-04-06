@@ -154,7 +154,7 @@ service cloud.firestore {
 
     // Username lookup
     match /usernames/{username} {
-      allow read: if true;
+      allow get, list: if true;
       allow create: if isAuthenticated() && username.size() >= 3 && username.size() <= 30;
     }
 

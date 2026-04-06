@@ -33,6 +33,7 @@ export default function UsernameWebsite() {
     }
 
     const resolveUsername = async () => {
+      console.log('UsernameWebsite: resolving', username);
       if (!username) {
         setNotFound(true);
         setLoading(false);
@@ -40,8 +41,10 @@ export default function UsernameWebsite() {
       }
 
       const lowerUsername = username.toLowerCase();
+      console.log('UsernameWebsite: lowerUsername', lowerUsername);
 
       if (reservedRoutes.includes(lowerUsername)) {
+        console.log('UsernameWebsite: reserved route');
         setNotFound(true);
         setLoading(false);
         return;
@@ -51,10 +54,12 @@ export default function UsernameWebsite() {
         // 1. Check if username exists in usernames collection
         const usernameRef = doc(db, 'usernames', lowerUsername);
         const usernameSnap = await getDoc(usernameRef);
+        console.log('UsernameWebsite: usernameSnap exists', usernameSnap.exists());
 
         if (usernameSnap.exists()) {
           const uid = usernameSnap.data().uid;
           setUserId(uid);
+          console.log('UsernameWebsite: userId found', uid);
 
           // 2. Find the most recent "Live" website for this user
           const websitesRef = collection(db, 'users', uid, 'websites');
@@ -66,9 +71,11 @@ export default function UsernameWebsite() {
           );
           
           const websiteSnap = await getDocs(q);
+          console.log('UsernameWebsite: websiteSnap empty', websiteSnap.empty);
           
           if (!websiteSnap.empty) {
             setSiteId(websiteSnap.docs[0].id);
+            console.log('UsernameWebsite: siteId found', websiteSnap.docs[0].id);
           } else {
             // User has no live websites
             setNotFound(true);
