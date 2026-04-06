@@ -390,6 +390,21 @@ async function startServer() {
         }
       });
 
+      // Send welcome email via SendGrid
+      await sendEmail(
+        email,
+        'Welcome to the Rizzosai Newsletter!',
+        `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #dc2626;">Hi ${name || 'there'},</h2>
+            <p>Thanks for subscribing to the Rizzosai newsletter!</p>
+            <p>We'll keep you updated with the latest tips, tricks, and exclusive offers to help you scale your affiliate empire.</p>
+            <br />
+            <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
+          </div>
+        `
+      );
+
       res.status(200).json({ success: true });
     } catch (error: any) {
       console.error('Sender.net subscription error:', error.response?.data || error.message);
