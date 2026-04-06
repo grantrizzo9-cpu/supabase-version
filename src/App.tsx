@@ -21,6 +21,7 @@ import Disclaimer from './pages/Disclaimer';
 import Affiliates from './pages/Affiliates';
 import Contact from './pages/Contact';
 import Auth from './pages/Auth';
+import Payment from './pages/Payment';
 import WebsitePreviewPage from './pages/WebsitePreviewPage';
 import PublicWebsite from './pages/PublicWebsite';
 import WebsiteSignup from './pages/WebsiteSignup';
@@ -158,6 +159,7 @@ export default function App() {
                 <Route path="/affiliates" element={<Affiliates />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
+                <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth" />} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
                 <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
                 <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />

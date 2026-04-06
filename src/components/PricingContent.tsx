@@ -191,7 +191,14 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                 <button 
                   onClick={() => {
                     if (!user) {
-                      navigate('/auth?mode=signup&redirect=/pricing');
+                      // Store plan selection in localStorage
+                      localStorage.setItem('pendingPlan', JSON.stringify({
+                        name: plan.name,
+                        price: plan.price,
+                        credits: plan.credits,
+                        billingCycle: billingCycle
+                      }));
+                      navigate('/auth?mode=signup&redirect=/payment');
                     } else if (paypalClientId) {
                       setSelectedPlan(plan.name);
                     } else {
