@@ -105,9 +105,18 @@ export default function Home() {
           <a href="#ai" className="hover:text-red-600 transition">Rizzos AI</a>
           <Link to={activeRef ? `/contact?ref=${activeRef}` : '/contact'} className="hover:text-red-600 transition">Contact</Link>
         </div>
-        <Link to={activeRef ? `/auth?ref=${activeRef}` : '/auth'} className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300">
+        <button
+          onClick={() => {
+            if (auth.currentUser) {
+              navigate('/dashboard');
+            } else {
+              navigate(activeRef ? `/auth?ref=${activeRef}&redirect=/dashboard` : '/auth?redirect=/dashboard');
+            }
+          }}
+          className="px-6 py-2.5 bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest rounded-full hover:bg-red-600 transition-all duration-300"
+        >
           Access Infrastructure
-        </Link>
+        </button>
       </nav>
 
       {/* Hero Section - Editorial Split */}

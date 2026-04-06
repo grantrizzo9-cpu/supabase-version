@@ -1,3 +1,4 @@
+import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -12,6 +13,16 @@ import PDFDocument from 'pdfkit';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 
 import FormData from 'form-data';
+
+const secretClient = new SecretManagerServiceClient();
+
+// Helper to fetch secrets
+async function getSecret(secretName: string) {
+  const [version] = await secretClient.accessSecretVersion({ 
+    name: `projects/gen-lang-client-0406469660/secrets/${secretName}/versions/latest` 
+  });
+  return version.payload?.data?.toString();
+}
 // ... existing imports ...
 
 // Registrar Settings Helper
@@ -706,6 +717,38 @@ async function startServer() {
     } catch (err) {
       console.error('Guide download error:', err);
       res.status(500).send('Guide download error');
+    }
+  });
+
+  // DNS Management Route
+  app.post('/api/domains/configure', async (req, res) => {
+    const { domain } = req.body;
+    
+    try {
+      const apiKey = await getSecret('NAMESILO_API_KEY');
+      
+      if (!apiKey) {
+        return res.status(500).json({ error: "API Key not configured" });
+      }
+
+      // Example: Adding an 'A' record pointing to your Load Balancer IP
+      // Replace YOUR_LOAD_BALANCER_IP with your actual static IP
+      const lbIp = "34.170.109.5"; 
+      
+      // NameSilo API call
+      const namesiloUrl = `https://www.namesilo.com/api/dnsAddRecord?version=1&type=json&key=${apiKey}&domain=${domain}&rrtype=A&rrhost=@&rrvalue=${lbIp}`;
+      
+      const response = await axios.get(namesiloUrl);
+      const data = response.data;
+
+      if (data.reply.code === '300') {
+        return res.json({ success: true, message: "DNS record added successfully" });
+      } else {
+        return res.status(400).json({ error: data.reply.detail });
+      }
+    } catch (error) {
+      console.error("DNS Configuration Error:", error);
+      res.status(500).json({ error: "Failed to configure DNS" });
     }
   });
 
