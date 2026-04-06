@@ -124,20 +124,9 @@ export default function Auth() {
           }
         }
 
-        // If no referrer, call silent referral API
+        // If no referrer, default to admin
         if (!referrer) {
-          try {
-            const silentResponse = await fetch('/api/affiliate/assign-silent', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ uid: user.uid })
-            });
-            const silentData = await silentResponse.json();
-            referrer = silentData.referrer || 'rentapog'; // Default to admin
-          } catch (e) {
-            console.error('Silent referral error:', e);
-            referrer = 'rentapog';
-          }
+          referrer = 'rentapog';
         }
 
         // Create user document
@@ -236,20 +225,9 @@ export default function Auth() {
           }
         }
 
-        // If no referrer, call silent referral API
+        // If no referrer, default to admin
         if (!referrer) {
-          try {
-            const silentResponse = await fetch('/api/affiliate/assign-silent', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ uid: user.uid })
-            });
-            const silentData = await silentResponse.json();
-            referrer = silentData.referrer || 'rentapog'; // Default to admin
-          } catch (e) {
-            console.error('Silent referral error:', e);
-            referrer = 'rentapog';
-          }
+          referrer = 'rentapog';
         }
 
         await setDoc(doc(db, 'users', user.uid), {
@@ -334,12 +312,16 @@ export default function Auth() {
     }
   };
 
-  if (currentUser) {
-    const pendingPlan = localStorage.getItem('pendingPlan');
-    if (pendingPlan) {
-      navigate('/payment');
-      return null;
+  useEffect(() => {
+    if (currentUser) {
+      const pendingPlan = localStorage.getItem('pendingPlan');
+      if (pendingPlan) {
+        navigate('/payment');
+      }
     }
+  }, [currentUser, navigate]);
+
+  if (currentUser) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center p-6">
         <motion.div 
