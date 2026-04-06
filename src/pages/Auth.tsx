@@ -537,7 +537,12 @@ export default function Auth() {
             <p className="mt-8 text-center text-sm text-zinc-500">
               {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
               <button
-                onClick={() => setIsLogin(!isLogin)}
+                onClick={() => {
+                  const newMode = isLogin ? 'signup' : 'login';
+                  const redirect = searchParams.get('redirect');
+                  navigate(`/auth?mode=${newMode}${redirect ? `&redirect=${redirect}` : ''}`);
+                  setIsLogin(!isLogin);
+                }}
                 className="text-red-600 font-bold hover:underline"
               >
                 {isLogin ? 'Sign Up' : 'Sign In'}

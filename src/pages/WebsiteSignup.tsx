@@ -56,6 +56,9 @@ export default function WebsiteSignup() {
 
     setSubmitting(true);
     try {
+      // Capture affiliateRef from localStorage
+      const affiliateRef = localStorage.getItem('affiliateRef');
+      
       await addDoc(collection(db, 'leads'), {
         email,
         name,
@@ -63,6 +66,7 @@ export default function WebsiteSignup() {
         websiteId: siteId,
         ownerId: userId,
         affiliateLink: websiteData?.affiliateLink || '#',
+        affiliateRef: affiliateRef || null, // Save the captured ref
         source: window.location.href,
         createdAt: serverTimestamp()
       });
