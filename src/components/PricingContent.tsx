@@ -7,8 +7,6 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
-import PayPalPayment from './PayPalPayment';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -16,40 +14,12 @@ function cn(...inputs: ClassValue[]) {
 
 export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
-  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
-  const [successPlan, setSuccessPlan] = useState<string | null>(null);
-  const [paypalClientId, setPaypalClientId] = useState<string | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [userPlan, setUserPlan] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
   const navigate = useNavigate();
   const authLink = useAffiliateLink('/auth');
   const homeLink = useAffiliateLink('/');
 
   useEffect(() => {
-    const fetchUserData = async () => {
-      if (user) {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          setUserPlan(userDoc.data().plan || 'Starter');
-        }
-      }
-    };
-    fetchUserData();
-  }, [user]);
-
-  useEffect(() => {
-    const fetchPaypalConfig = async () => {
-      try {
-        const response = await fetch('/api/config/paypal');
-        const data = await response.json();
-        setPaypalClientId(data.clientId);
-      } catch (err) {
-        console.error('Failed to fetch PayPal config:', err);
-      }
-    };
-    fetchPaypalConfig();
-
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
     });
@@ -132,95 +102,53 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
       </div>
 
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-        {filteredPlans.map((plan) => {
-          const content = (
-            <div 
-              key={plan.name}
-              className={cn(
-                "relative p-10 rounded-3xl bg-zinc-50 border transition-all hover:translate-y-[-8px]",
-                "border-zinc-100"
-              )}
-            >
-              <div className="mb-8">
-                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-                <div className="flex items-baseline gap-1 mb-4">
-                  <span className="text-4xl font-bold">${plan.price}</span>
-                  <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
-                </div>
-                <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
+        {filteredPlans.map((plan) => (
+          <div 
+            key={plan.name}
+            className={cn(
+              "relative p-10 rounded-3xl bg-zinc-50 border transition-all hover:translate-y-[-8px]",
+              "border-zinc-100"
+            )}
+          >
+            <div className="mb-8">
+              <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
+              <div className="flex items-baseline gap-1 mb-4">
+                <span className="text-4xl font-bold">${plan.price}</span>
+                <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
               </div>
-              
-              <ul className="space-y-4 mb-10">
-                {plan.features.map((feature: string) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
-                    <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-
-              {successPlan === plan.name ? (
-                <div className={cn(
-                  "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
-                  "bg-emerald-500 text-white"
-                )}>
-                  <CheckCircle2 className="w-5 h-5" /> Purchased!
-                </div>
-              ) : selectedPlan === plan.name && paypalClientId ? (
-                <div className="mt-4">
-                  <PayPalPayment 
-                    planId={plan.name}
-                    amount={plan.price.toString()}
-                    userUid={user?.uid || ''}
-                    credits={plan.credits}
-                    onSuccess={() => {
-                      setSuccessPlan(plan.name);
-                      setSelectedPlan(null);
-                      navigate('/dashboard');
-                    }}
-                    onError={(err) => alert(`Payment failed: ${err.message}`)}
-                  />
-                  <button 
-                    onClick={() => setSelectedPlan(null)}
-                    className="w-full mt-2 text-xs text-zinc-500 hover:text-zinc-900 underline"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button 
-                  onClick={() => {
-                    if (!user) {
-                      // Store plan selection in localStorage
-                      localStorage.setItem('pendingPlan', JSON.stringify({
-                        name: plan.name,
-                        price: plan.price,
-                        credits: plan.credits,
-                        billingCycle: billingCycle
-                      }));
-                      navigate('/auth?mode=signup&redirect=/payment');
-                    } else if (paypalClientId) {
-                      setSelectedPlan(plan.name);
-                    } else {
-                      alert('Payment is currently unavailable. Please contact support.');
-                    }
-                  }}
-                  className={cn(
-                    "block w-full py-4 text-center font-bold rounded-xl transition-all disabled:opacity-50",
-                    !user ? "bg-zinc-200 text-zinc-900 hover:bg-zinc-300" : "bg-red-600 text-white hover:bg-red-700"
-                  )}
-                >
-                  {!user ? 'Join to Access' : plan.cta}
-                </button>
-              )}
+              <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
             </div>
-          );
-          return paypalClientId ? (
-            <PayPalScriptProvider key={plan.name} options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
-              {content}
-            </PayPalScriptProvider>
-          ) : content;
-        })}
+            
+            <ul className="space-y-4 mb-10">
+              {plan.features.map((feature: string) => (
+                <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
+                  <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+
+            <button 
+              onClick={() => {
+                // Store plan selection in localStorage
+                localStorage.setItem('pendingPlan', JSON.stringify({
+                  name: plan.name,
+                  price: plan.price,
+                  credits: plan.credits,
+                  billingCycle: billingCycle
+                }));
+                if (!user) {
+                  navigate('/auth?mode=signup&redirect=/payment');
+                } else {
+                  navigate('/payment');
+                }
+              }}
+              className="block w-full py-4 text-center font-bold rounded-xl transition-all bg-red-600 text-white hover:bg-red-700"
+            >
+              {plan.cta}
+            </button>
+          </div>
+        ))}
       </div>
 
       <div className="max-w-3xl mx-auto mt-32 p-10 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
