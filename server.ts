@@ -699,7 +699,7 @@ async function startServer() {
       doc.moveDown();
       doc.text('Thank you for joining! Here is your guide to profiting with our affiliate program.');
       doc.moveDown();
-      doc.text(`Your unique affiliate link: ${affiliateLink}`, { link: affiliateLink, underline: true });
+      doc.text(`Click here to start: ${affiliateLink}`, { link: affiliateLink, underline: true });
       doc.moveDown();
       doc.text('Follow the steps in the guide to start earning!');
       doc.end();
