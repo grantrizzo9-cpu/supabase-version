@@ -140,7 +140,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
           {[
             { icon: Zap, title: "NVMe Edge Hosting", desc: "Deliver a blazing-fast user experience with our enterprise-grade NVMe storage and global edge network, boosting your SEO and conversion rates." },
-            { icon: Sparkles, title: "AI Content Studio", desc: "Go from idea to published content in minutes. Generate SEO-optimized blogs, marketing ads, and even entire websites with our powerful AI." },
+            { icon: Sparkles, title: "Rizzos AI", desc: "Go from idea to published content in minutes. Generate SEO-optimized blogs, marketing ads, and even entire websites with our powerful AI." },
             { icon: Layers, title: "Automated Deployment", desc: "Launch your websites in seconds. Our system handles domain registration, DNS configuration, and SSL certificates automatically." },
             { icon: Shield, title: "Managed Security", desc: "Enjoy peace of mind with proactive threat monitoring, free SSL certificates, and automated backups on our secure infrastructure." },
             { icon: BarChart3, title: "Built to Scale", desc: "From a single landing page to a high-traffic e-commerce store, our infrastructure is built to handle your growth without skipping a beat." },
@@ -179,12 +179,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* AI Content Studio */}
+      {/* Rizzos AI */}
       <section id="ai" className="py-24 px-8">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-          <div className="bg-zinc-200 h-96 rounded-3xl"></div>
+          <img
+            src="https://picsum.photos/seed/ai-studio/800/600"
+            alt="Rizzos AI Interface"
+            className="w-full h-96 object-cover rounded-3xl shadow-lg"
+            referrerPolicy="no-referrer"
+          />
           <div>
-            <h2 className="text-4xl font-bold mb-6">AI Content Studio</h2>
+            <h2 className="text-4xl font-bold mb-6">Rizzos AI</h2>
             <p className="text-zinc-500 mb-8 leading-relaxed">Stop wrestling with content. Our built-in Rizzos AI is your secret weapon. Generate high-quality blog posts, captivating ad copy, and even video scripts in minutes. Create entire niche websites with a few clicks. Our AI tools give you the content velocity you need to dominate any niche.</p>
             <Link to={authLink} className="text-red-600 font-bold hover:text-red-700">Try the Rizzos AI →</Link>
           </div>

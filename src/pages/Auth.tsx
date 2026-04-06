@@ -188,14 +188,7 @@ export default function Auth() {
         });
 
         // await auth.signOut(); // Removed to allow immediate payment
-        const pendingPlan = localStorage.getItem('pendingPlan');
-        if (pendingPlan) {
-          navigate('/payment');
-        } else {
-          setSuccess('Account created! Please check your email to verify your account before logging in.');
-          setIsLogin(true);
-          setPassword('');
-        }
+        navigate('/payment');
       }
     } catch (err: any) {
       setError(err.message);
