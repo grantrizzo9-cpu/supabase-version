@@ -87,7 +87,8 @@ export default function Auth() {
           await auth.signOut();
           throw new Error('Please verify your email before logging in. Check your inbox for the verification link.');
         }
-        navigate('/dashboard');
+        const redirect = searchParams.get('redirect') || '/dashboard';
+        navigate(redirect);
       } else {
         // Signup logic
         if (!username) throw new Error('Username is required');
@@ -300,7 +301,8 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
       }
-      navigate('/dashboard');
+      const redirect = searchParams.get('redirect') || '/dashboard';
+      navigate(redirect);
     } catch (err: any) {
       setError(err.message);
     }

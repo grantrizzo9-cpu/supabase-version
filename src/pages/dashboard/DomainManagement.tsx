@@ -388,29 +388,22 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 </p>
 
                 <div className="bg-white/80 backdrop-blur-sm border border-green-200 rounded-xl p-6 space-y-4">
-                  <h3 className="font-bold text-zinc-900 text-sm">The Only Record You Need:</h3>
-                  <div className="grid grid-cols-3 gap-4 text-xs font-mono">
-                    <div className="space-y-1">
-                      <span className="text-zinc-400 block">Type</span>
-                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">CNAME</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-zinc-400 block">Name (Host)</span>
-                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">@</span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-zinc-400 block">Value (Target)</span>
-                      <span className="text-zinc-900 font-bold bg-zinc-100 px-2 py-1 rounded">proxy.rizzosai.com</span>
-                    </div>
-                  </div>
-                  <p className="text-[10px] text-zinc-500 italic">
-                    *Note: If your registrar doesn't support CNAME on the root (@), use "rizzosai.com" as the name.
-                  </p>
+                  <h3 className="font-bold text-zinc-900 text-sm">How to Connect Your Domain:</h3>
+                  <ol className="text-sm text-zinc-600 leading-relaxed list-decimal list-inside space-y-2">
+                    <li>Select your website from the dropdown below.</li>
+                    <li>Enter your domain name in the "Your Domain Name" field.</li>
+                    <li>Click <strong>"Connect Domain Automatically"</strong> to generate your unique DNS records.</li>
+                    <li>Add these records to your DNS provider (e.g., Cloudflare).</li>
+                    <li>Click <strong>"Verify"</strong> to finalize the connection.</li>
+                  </ol>
                 </div>
 
                   <div className="flex flex-wrap gap-4">
                     <button 
-                      onClick={handleCloudflareSetup}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCloudflareSetup();
+                      }}
                       disabled={verifying}
                       className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2 disabled:opacity-50"
                     >
@@ -418,7 +411,10 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                       One-Click Cloudflare Setup
                     </button>
                     <button 
-                      onClick={() => window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank');
+                      }}
                       className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all"
                     >
                       View Setup Guide
@@ -728,7 +724,13 @@ export default function DomainManagement({ user }: DomainManagementProps) {
 
                     <div className="flex flex-col gap-3">
                       <button
-                        onClick={handleAutoConnect}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          console.log('Connect button clicked');
+                          handleAutoConnect();
+                        }}
                         disabled={verifying}
                         className="w-full px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2"
                       >
@@ -746,6 +748,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                       </button>
 
                       <button
+                        type="button"
                         onClick={async () => {
                           setVerifying(true);
                           setVerificationResult(null);
@@ -800,6 +803,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => handleVerify(false)}
                         disabled={verifying}
                         className="w-full px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2"
@@ -820,6 +824,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                       {verificationResult && !verificationResult.includes('Success') && (
                         <div className="flex flex-col gap-2">
                           <button
+                            type="button"
                             onClick={() => handleVerify(true)}
                             disabled={verifying}
                             className="w-full px-6 py-3 bg-white border border-zinc-200 text-zinc-600 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2"
@@ -829,6 +834,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                           </button>
                           
                           <button
+                            type="button"
                             onClick={handleDisconnect}
                             disabled={verifying}
                             className="w-full px-6 py-3 bg-red-50 border border-red-100 text-red-600 font-bold rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2"

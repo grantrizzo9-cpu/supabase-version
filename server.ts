@@ -781,17 +781,22 @@ async function startServer() {
 
   // DNS Setup Route (Automatic Record Creation)
   app.post('/api/dns/setup', async (req, res) => {
+    console.log('DNS setup request received');
     const authHeader = req.headers.authorization;
+    console.log('Auth header:', authHeader);
     if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
     const idToken = authHeader.split('Bearer ')[1];
 
     try {
-      await admin.auth().verifyIdToken(idToken);
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      console.log('Token verified for user:', decodedToken.uid);
       
       const { domain, ipAddress } = req.body;
+      console.log('Request body:', req.body);
       if (!domain) return res.status(400).json({ error: 'Missing domain' });
 
       // Create A record
+      console.log('Calling Cloudflare...');
       const result = await callCloudflare('POST', `dns_records`, {
         type: 'A',
         name: domain,
@@ -799,6 +804,7 @@ async function startServer() {
         ttl: 1,
         proxied: true
       });
+      console.log('Cloudflare result:', result);
 
       res.json({ success: true, result });
     } catch (err: any) {
@@ -906,16 +912,23 @@ async function startServer() {
     }
 
     const url = `https://api.cloudflare.com/client/v4/zones/${zoneId}/${endpoint}`;
-    const response = await axios({
-      method,
-      url,
-      data,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+    try {
+      const response = await axios({
+        method,
+        url,
+        data,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return response.data;
+    } catch (err: any) {
+      if (err.response) {
+        console.error('Cloudflare API Error Response:', JSON.stringify(err.response.data));
       }
-    });
-    return response.data;
+      throw err;
+    }
   }
 
   // Cloudflare Pages Helper Function
@@ -1650,13 +1663,17 @@ async function startServer() {
   // Registrar Settings API
   app.get('/api/registrar/settings/:userId', async (req, res) => {
     const { userId } = req.params;
+    console.log('DEBUG: Registrar settings request for userId:', userId);
     if (!db) {
       return res.status(500).json({ error: 'Database not initialized' });
     }
     try {
       const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      console.log('DEBUG: Admin username doc exists:', adminUsernameDoc.exists);
       const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+      console.log('DEBUG: Admin UID:', adminUid);
       if (userId !== adminUid) {
+        console.log('DEBUG: Unauthorized access attempt by:', userId);
         return res.status(403).json({ error: 'Unauthorized' });
       }
 
@@ -2171,8 +2188,16 @@ async function startServer() {
           if (daysSinceJoined >= emailDef.day && !sentEmails.includes(i)) {
             console.log(`Sending campaign email ${i} to ${lead.email}`);
             
-            const websiteDoc = await db.collection('users').doc(lead.ownerId).collection('websites').doc(lead.websiteId).get();
-            const websiteData = websiteDoc.exists ? websiteDoc.data() : null;
+            if (!lead.ownerId) {
+              console.warn(`Skipping lead ${leadDoc.id} due to missing ownerId.`);
+              continue;
+            }
+
+            let websiteData = null;
+            if (lead.websiteId) {
+              const websiteDoc = await db.collection('users').doc(lead.ownerId).collection('websites').doc(lead.websiteId).get();
+              websiteData = websiteDoc.exists ? websiteDoc.data() : null;
+            }
             
             const userDoc = await db.collection('users').doc(lead.ownerId).get();
             const userData = userDoc.exists ? userDoc.data() : null;

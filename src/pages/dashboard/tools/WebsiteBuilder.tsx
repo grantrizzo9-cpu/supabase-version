@@ -491,6 +491,7 @@ export default function WebsiteBuilder() {
         websiteTitle: websiteTitle || '',
         websiteDescription: websiteDescription || '',
         prompt: prompt || '',
+        uid: auth.currentUser?.uid,
         themeId: selectedThemeId,
         contentJson: validatedContent || '{}',
         status: 'Saved',

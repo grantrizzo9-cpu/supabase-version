@@ -88,150 +88,144 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const filteredPlans = plans[billingCycle];
 
   return (
-    <>
-      {paypalClientId ? (
-        <PayPalScriptProvider options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
-          <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
-            <div className="max-w-7xl mx-auto text-center mb-20">
-              {onBack ? (
-                <button onClick={onBack} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
-                  <ArrowLeft className="w-5 h-5" /> Back
-                </button>
-              ) : (
-                <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
-                  <ArrowLeft className="w-5 h-5" /> Back to Home
-                </Link>
-              )}
-              <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
-                Simple, Transparent <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Pricing for Growth.</span>
-              </h1>
-              <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
-                Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
-              </p>
-              <div className="mt-12 flex justify-center">
-                <div className="bg-zinc-100 p-1 rounded-full flex gap-1">
-                  {(['weekly', 'monthly', 'quarterly', 'yearly'] as const).map((cycle) => (
-                    <button
-                      key={cycle}
-                      onClick={() => setBillingCycle(cycle)}
-                      className={cn(
-                        "px-6 py-2 rounded-full text-sm font-bold capitalize transition-all",
-                        billingCycle === cycle ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
-                      )}
-                    >
-                      {cycle} {cycle === 'quarterly' ? '(-10%)' : cycle === 'yearly' ? '(-30%)' : ''}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-8 flex flex-col items-center justify-center gap-4">
-                <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
-                  <Shield size={16} />
-                  <span className="text-xs font-bold uppercase tracking-widest">14-Day Money Back Guarantee</span>
-                </div>
-                <span className="text-sm font-bold text-zinc-900">Prepaid Credits & Diamond Plans</span>
-              </div>
-            </div>
-
-            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-              {filteredPlans.map((plan) => {
-                return (
-                  <div 
-                    key={plan.name}
-                    className={cn(
-                      "relative p-10 rounded-3xl bg-zinc-50 border transition-all hover:translate-y-[-8px]",
-                      "border-zinc-100"
-                    )}
-                  >
-                    <div className="mb-8">
-                      <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-                      <div className="flex items-baseline gap-1 mb-4">
-                        <span className="text-4xl font-bold">${plan.price}</span>
-                        <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
-                      </div>
-                      <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
-                    </div>
-                    
-                    <ul className="space-y-4 mb-10">
-                      {plan.features.map((feature: string) => (
-                        <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
-                          <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-
-                    {successPlan === plan.name ? (
-                      <div className={cn(
-                        "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
-                        "bg-emerald-500 text-white"
-                      )}>
-                        <CheckCircle2 className="w-5 h-5" /> Purchased!
-                      </div>
-                    ) : selectedPlan === plan.name ? (
-                      <div className="mt-4">
-                        <PayPalPayment 
-                          planId={plan.name}
-                          amount={plan.price.toString()}
-                          userUid={user?.uid || ''}
-                          credits={plan.credits}
-                          onSuccess={() => {
-                            setSuccessPlan(plan.name);
-                            setSelectedPlan(null);
-                            navigate('/dashboard');
-                          }}
-                          onError={(err) => alert(`Payment failed: ${err.message}`)}
-                        />
-                        <button 
-                          onClick={() => setSelectedPlan(null)}
-                          className="w-full mt-2 text-xs text-zinc-500 hover:text-zinc-900 underline"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <button 
-                        onClick={() => {
-                          if (!user) {
-                            navigate(authLink);
-                          } else {
-                            setSelectedPlan(plan.name);
-                          }
-                        }}
-                        className={cn(
-                          "block w-full py-4 text-center font-bold rounded-xl transition-all disabled:opacity-50",
-                          !user ? "bg-zinc-200 text-zinc-900 hover:bg-zinc-300" : "bg-red-600 text-white hover:bg-red-700"
-                        )}
-                      >
-                        {!user ? 'Join to Access' : plan.cta}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="max-w-3xl mx-auto mt-32 p-10 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
-              <Shield className="w-12 h-12 text-red-600 mx-auto mb-6" />
-              <h3 className="text-2xl font-bold mb-4">Secure Payment with PayPal</h3>
-              <p className="text-zinc-600 mb-8">
-                We use PayPal for all subscriptions to ensure your security and provide easy management of your billing.
-              </p>
-              <div className="flex items-center justify-center gap-8 opacity-50 grayscale">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-8" />
-              </div>
-            </div>
-          </div>
-        </PayPalScriptProvider>
-      ) : (
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center p-8 bg-zinc-50 rounded-3xl border border-zinc-100">
-            <h2 className="text-2xl font-bold mb-4">Payment Configuration Missing</h2>
-            <p className="text-zinc-600">Please contact support or configure PayPal settings.</p>
+    <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
+      <div className="max-w-7xl mx-auto text-center mb-20">
+        {onBack ? (
+          <button onClick={onBack} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
+            <ArrowLeft className="w-5 h-5" /> Back
+          </button>
+        ) : (
+          <Link to={homeLink} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-8">
+            <ArrowLeft className="w-5 h-5" /> Back to Home
+          </Link>
+        )}
+        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
+          Simple, Transparent <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Pricing for Growth.</span>
+        </h1>
+        <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
+          Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
+        </p>
+        <div className="mt-12 flex justify-center">
+          <div className="bg-zinc-100 p-1 rounded-full flex gap-1">
+            {(['weekly', 'monthly', 'quarterly', 'yearly'] as const).map((cycle) => (
+              <button
+                key={cycle}
+                onClick={() => setBillingCycle(cycle)}
+                className={cn(
+                  "px-6 py-2 rounded-full text-sm font-bold capitalize transition-all",
+                  billingCycle === cycle ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
+                )}
+              >
+                {cycle} {cycle === 'quarterly' ? '(-10%)' : cycle === 'yearly' ? '(-30%)' : ''}
+              </button>
+            ))}
           </div>
         </div>
-      )}
-    </>
+        <div className="mt-8 flex flex-col items-center justify-center gap-4">
+          <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
+            <Shield size={16} />
+            <span className="text-xs font-bold uppercase tracking-widest">14-Day Money Back Guarantee</span>
+          </div>
+          <span className="text-sm font-bold text-zinc-900">Prepaid Credits & Diamond Plans</span>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+        {filteredPlans.map((plan) => {
+          const content = (
+            <div 
+              key={plan.name}
+              className={cn(
+                "relative p-10 rounded-3xl bg-zinc-50 border transition-all hover:translate-y-[-8px]",
+                "border-zinc-100"
+              )}
+            >
+              <div className="mb-8">
+                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
+                <div className="flex items-baseline gap-1 mb-4">
+                  <span className="text-4xl font-bold">${plan.price}</span>
+                  <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
+                </div>
+                <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
+              </div>
+              
+              <ul className="space-y-4 mb-10">
+                {plan.features.map((feature: string) => (
+                  <li key={feature} className="flex items-start gap-3 text-sm text-zinc-600">
+                    <Check className="w-5 h-5 text-red-600 flex-shrink-0" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+
+              {successPlan === plan.name ? (
+                <div className={cn(
+                  "flex items-center justify-center gap-2 w-full py-4 text-center font-bold rounded-xl transition-all",
+                  "bg-emerald-500 text-white"
+                )}>
+                  <CheckCircle2 className="w-5 h-5" /> Purchased!
+                </div>
+              ) : selectedPlan === plan.name && paypalClientId ? (
+                <div className="mt-4">
+                  <PayPalPayment 
+                    planId={plan.name}
+                    amount={plan.price.toString()}
+                    userUid={user?.uid || ''}
+                    credits={plan.credits}
+                    onSuccess={() => {
+                      setSuccessPlan(plan.name);
+                      setSelectedPlan(null);
+                      navigate('/dashboard');
+                    }}
+                    onError={(err) => alert(`Payment failed: ${err.message}`)}
+                  />
+                  <button 
+                    onClick={() => setSelectedPlan(null)}
+                    className="w-full mt-2 text-xs text-zinc-500 hover:text-zinc-900 underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button 
+                  onClick={() => {
+                    if (!user) {
+                      navigate('/auth?mode=signup&redirect=/pricing');
+                    } else if (paypalClientId) {
+                      setSelectedPlan(plan.name);
+                    } else {
+                      alert('Payment is currently unavailable. Please contact support.');
+                    }
+                  }}
+                  className={cn(
+                    "block w-full py-4 text-center font-bold rounded-xl transition-all disabled:opacity-50",
+                    !user ? "bg-zinc-200 text-zinc-900 hover:bg-zinc-300" : "bg-red-600 text-white hover:bg-red-700"
+                  )}
+                >
+                  {!user ? 'Join to Access' : plan.cta}
+                </button>
+              )}
+            </div>
+          );
+          return paypalClientId ? (
+            <PayPalScriptProvider key={plan.name} options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
+              {content}
+            </PayPalScriptProvider>
+          ) : content;
+        })}
+      </div>
+
+      <div className="max-w-3xl mx-auto mt-32 p-10 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
+        <Shield className="w-12 h-12 text-red-600 mx-auto mb-6" />
+        <h3 className="text-2xl font-bold mb-4">Secure Payment with PayPal</h3>
+        <p className="text-zinc-600 mb-8">
+          We use PayPal for all subscriptions to ensure your security and provide easy management of your billing.
+        </p>
+        <div className="flex items-center justify-center gap-8 opacity-50 grayscale">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="PayPal" className="h-8" />
+        </div>
+      </div>
+    </div>
   );
 }

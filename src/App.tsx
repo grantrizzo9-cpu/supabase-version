@@ -191,7 +191,7 @@ export default function App() {
                   <Route path="api-keys" element={<APIKeys user={user} />} />
                   <Route path="video-generator" element={<StandaloneVideoGenerator />} />
                   <Route path="download" element={<AppDownload />} />
-                  <Route path="registrar" element={<AdminGuard><RegistrarSettings user={user} /></AdminGuard>} />
+                  <Route path="registrar" element={<RegistrarSettings user={user} />} />
                   <Route path="search-console/:userId/:websiteId" element={<SearchConsole />} />
                   <Route path="getting-started" element={<GettingStarted />} />
                   {/* Admin Routes */}

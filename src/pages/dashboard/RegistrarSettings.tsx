@@ -48,12 +48,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
     const fetchSettings = async () => {
       try {
         const response = await fetch(`/api/registrar/settings/${user.uid}`);
+        if (!response.ok) {
+          throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+        }
         const data = await response.json();
         if (data.settings) {
           setSettings(prev => ({ ...prev, ...data.settings }));
         }
       } catch (err) {
         console.error('Error fetching settings:', err);
+        setMessage('Failed to load settings. Please try again later.');
       } finally {
         setLoading(false);
       }
@@ -95,8 +99,11 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           <div className="p-1.5 bg-blue-600 rounded-lg">
             <Save className="w-4 h-4 text-white" />
           </div>
-          <h2 className="text-sm font-bold text-blue-900 uppercase tracking-wider">API Whitelisting Info</h2>
+          <h2 className="text-sm font-bold text-blue-900 uppercase tracking-wider">Domain Registration & API Whitelisting</h2>
         </div>
+        <p className="text-sm text-blue-800 mb-4 leading-relaxed">
+          We've done the research for you! We recommend <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="text-blue-900 font-bold hover:underline">NameSilo</a> as the cheapest and most reliable option for registering your domain.
+        </p>
         <p className="text-sm text-blue-800 mb-4 leading-relaxed">
           Most registrars (OpenSRS, Namecheap, NameSilo) require you to whitelist your server's IP address to allow API access. 
           <strong> Without whitelisting this IP, your domain connections will fail.</strong>

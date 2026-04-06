@@ -1,55 +1,71 @@
-import { Rocket, Sparkles, Globe, Settings, ArrowRight } from 'lucide-react';
+import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function GettingStarted() {
   return (
-    <div className="max-w-3xl mx-auto space-y-10">
+    <div className="max-w-4xl mx-auto space-y-10 p-6">
       <section className="text-center space-y-4">
         <h1 className="text-4xl font-bold text-zinc-900">Welcome to Rizzosai!</h1>
         <p className="text-xl text-zinc-500">
-          Let's get your site up and running in just a few simple steps.
+          We are so excited to have you here. This guide will help you get started, even if you've never used the internet before!
         </p>
       </section>
 
+      <div className="bg-white border border-zinc-200 rounded-3xl p-8 shadow-sm space-y-6">
+        <h2 className="text-2xl font-bold text-zinc-900">What is this dashboard?</h2>
+        <p className="text-zinc-600">
+          Think of this dashboard as your "command center." From here, you can build websites, manage your domain names, and even earn extra money.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link to="/dashboard/my-websites" className="p-4 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
+            <h3 className="font-bold">My Websites</h3>
+            <p className="text-sm text-zinc-500">Build and manage your sites.</p>
+          </Link>
+          <Link to="/dashboard/registrar" className="p-4 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
+            <h3 className="font-bold">Domain Registrar Settings</h3>
+            <p className="text-sm text-zinc-500">Connect your own domain name.</p>
+          </Link>
+          <Link to="/dashboard/referrals" className="p-4 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
+            <h3 className="font-bold">Affiliate Program</h3>
+            <p className="text-sm text-zinc-500">Earn extra cash by sharing your link.</p>
+          </Link>
+          <Link to="/dashboard/settings" className="p-4 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
+            <h3 className="font-bold">Settings</h3>
+            <p className="text-sm text-zinc-500">Manage your account.</p>
+          </Link>
+        </div>
+      </div>
+
       <div className="space-y-6">
-        {/* Step 1 */}
         <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex gap-4">
-          <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-bold text-xl flex-shrink-0">1</div>
+          <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-bold text-xl flex-shrink-0"><Globe /></div>
           <div>
-            <h2 className="text-xl font-bold text-zinc-900">Upgrade Your Plan</h2>
+            <h2 className="text-xl font-bold text-zinc-900">Why a Domain Name Matters</h2>
             <p className="text-zinc-600 mt-1">
-              To unlock all the powerful AI features and hosting, you need to upgrade your account.
+              A domain name (like `yourname.com`) is your permanent address on the internet. It's how people find you. It is very important to "put your hand in your pocket" and buy one. It makes you look professional and trustworthy.
             </p>
             <p className="text-zinc-800 font-medium mt-2">
-              Go to your <Link to="/dashboard" className="text-red-600 font-bold">Dashboard</Link> to see available upgrade options.
+              We've done the research for you! We recommend <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="text-red-600 font-bold hover:underline">NameSilo</a> as the cheapest and most reliable option for registering your domain.
             </p>
           </div>
         </div>
 
-        {/* Step 2 */}
         <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex gap-4">
-          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl flex-shrink-0">2</div>
+          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl flex-shrink-0"><Settings /></div>
           <div>
-            <h2 className="text-xl font-bold text-zinc-900">Build Your Website</h2>
+            <h2 className="text-xl font-bold text-zinc-900">Connecting Your Domain</h2>
             <p className="text-zinc-600 mt-1">
-              Now that you've upgraded, let's build your first site!
-            </p>
-            <p className="text-zinc-800 font-medium mt-2">
-              Go 5 steps down on the left side of the dashboard to <Link to="/dashboard/my-websites" className="text-blue-600 font-bold hover:underline">My Websites</Link>. Click it, then click the big "Build New Site" button.
+              To use your own domain, you'll need to enter your API keys from your domain registrar (like Namecheap or OpenSRS) in the <Link to="/dashboard/registrar" className="text-blue-600 font-bold">Registrar Settings</Link>. This tells our system how to automatically upload your website to your domain.
             </p>
           </div>
         </div>
 
-        {/* Step 3 */}
         <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex gap-4">
-          <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold text-xl flex-shrink-0">3</div>
+          <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold text-xl flex-shrink-0"><DollarSign /></div>
           <div>
-            <h2 className="text-xl font-bold text-zinc-900">Connect Your Domain</h2>
+            <h2 className="text-xl font-bold text-zinc-900">Earn Extra Cash</h2>
             <p className="text-zinc-600 mt-1">
-              Finally, let's make your site live on your own domain.
-            </p>
-            <p className="text-zinc-800 font-medium mt-2">
-              Go 7 steps down on the left side of the dashboard to <Link to="/dashboard/domains" className="text-green-600 font-bold hover:underline">Domains</Link>. Follow the instructions there to connect your domain where it says <Link to="/dashboard/my-websites" className="text-blue-600 font-bold hover:underline">My Websites</Link>.
+              Want to make some extra money? You can share your personal <Link to="/dashboard/referrals" className="text-green-600 font-bold">Affiliate Link</Link> with friends and family. If they sign up using your link, you earn a commission!
             </p>
           </div>
         </div>

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
 import { ADMIN_EMAIL } from '../../constants';
-import { collection, query, getDocs, orderBy } from 'firebase/firestore';
-import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download } from 'lucide-react';
+import { collection, query, getDocs, orderBy, updateDoc, doc } from 'firebase/firestore';
+import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -26,6 +26,16 @@ export default function AdminDashboard() {
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [systemHealth, setSystemHealth] = useState<any>(null);
   const navigate = useNavigate();
+
+  const updateUser = async (userId: string, data: any) => {
+    try {
+      await updateDoc(doc(db, 'users', userId), data);
+      setUsers(users.map(u => u.id === userId ? { ...u, ...data } : u));
+    } catch (err) {
+      console.error('Error updating user:', err);
+      alert('Failed to update user.');
+    }
+  };
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -320,12 +330,26 @@ export default function AdminDashboard() {
                       <div className="text-xs text-zinc-500">{user.email}</div>
                     </td>
                     <td className="py-5 px-6">
-                      <span className={cn(
-                        "px-2 py-1 rounded-md text-[10px] font-bold border uppercase tracking-tighter",
-                        user.isPaid ? "bg-red-500/10 text-red-600 border-red-500/20" : "bg-zinc-100 text-zinc-400 border-zinc-200"
-                      )}>
-                        {user.plan}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => updateUser(user.id, { isPaid: !user.isPaid })}
+                          className={cn(
+                            "p-1 rounded-md border",
+                            user.isPaid ? "bg-red-500/10 text-red-600 border-red-500/20" : "bg-zinc-100 text-zinc-400 border-zinc-200"
+                          )}
+                        >
+                          {user.isPaid ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                        </button>
+                        <select
+                          value={user.plan || 'Free'}
+                          onChange={(e) => updateUser(user.id, { plan: e.target.value })}
+                          className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
+                        >
+                          {['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                            <option key={plan} value={plan}>{plan}</option>
+                          ))}
+                        </select>
+                      </div>
                     </td>
                     <td className="py-5 px-6 text-sm text-zinc-500">{user.referrer || 'None'}</td>
                     <td className="py-5 px-6 text-sm text-zinc-500">

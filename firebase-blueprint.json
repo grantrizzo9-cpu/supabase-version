@@ -12,7 +12,7 @@
         "isPaid": { "type": "boolean" },
         "referrer": { "type": "string", "description": "Username of the person who referred this user" },
         "createdAt": { "type": "string", "format": "date-time" },
-        "isAdmin": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "feature_admin", "super_admin"] },
         "hasCompletedOnboarding": { "type": "boolean" },
         "credits": { "type": "number", "description": "Available credits for AI generation" },
         "usage": {

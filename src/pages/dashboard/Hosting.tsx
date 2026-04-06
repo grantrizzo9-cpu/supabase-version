@@ -207,7 +207,7 @@ export default function Hosting({ user }: HostingProps) {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-zinc-900">Compute Engine</p>
-                    <p className="text-[10px] text-zinc-500">Google Cloud Run (Serverless)</p>
+                    <p className="text-[10px] text-zinc-500">Firebase App Hosting (Serverless)</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -216,7 +216,7 @@ export default function Hosting({ user }: HostingProps) {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-zinc-900">Global CDN</p>
-                    <p className="text-[10px] text-zinc-500">Cloudflare Edge Network</p>
+                    <p className="text-[10px] text-zinc-500">Firebase Global CDN</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

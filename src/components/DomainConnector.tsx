@@ -41,7 +41,10 @@ export default function DomainConnector() {
   };
 
   return (
-    <div className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
+    <div 
+      className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6"
+      onClick={(e) => e.stopPropagation()}
+    >
       <div className="flex items-center gap-3">
         <Globe className="w-6 h-6 text-red-600" />
         <h3 className="text-xl font-bold text-zinc-900">Connect Domain Automatically</h3>
@@ -59,7 +62,11 @@ export default function DomainConnector() {
           className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all text-sm"
         />
         <button
-          onClick={handleSetup}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleSetup();
+          }}
           disabled={loading || !domain}
           className="w-full py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
