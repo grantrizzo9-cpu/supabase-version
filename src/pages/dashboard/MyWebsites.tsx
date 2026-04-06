@@ -298,7 +298,7 @@ export default function MyWebsites() {
             <p className="text-zinc-500 max-w-sm mx-auto">Use our 1-click builder to launch your first affiliate website in seconds.</p>
           </div>
           <Link 
-            to="/dashboard/ai-studio/website"
+            to="/dashboard/ai-content/website"
             className="inline-flex items-center gap-2 px-8 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
           >
             Launch Builder
