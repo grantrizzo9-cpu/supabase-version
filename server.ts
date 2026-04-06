@@ -390,11 +390,10 @@ async function startServer() {
         }
       });
 
-      // Send welcome email via SendGrid
-      await sendEmail(
-        email,
-        'Welcome to the Rizzosai Newsletter!',
-        `
+      // Send welcome email via Sender.net
+      await axios.post('https://api.sender.net/v2/emails', {
+        subject: 'Welcome to the Rizzosai Newsletter!',
+        content: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #dc2626;">Hi ${name || 'there'},</h2>
             <p>Thanks for subscribing to the Rizzosai newsletter!</p>
@@ -402,8 +401,14 @@ async function startServer() {
             <br />
             <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
           </div>
-        `
-      );
+        `,
+        recipients: [email]
+      }, {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
 
       res.status(200).json({ success: true });
     } catch (error: any) {
