@@ -39,15 +39,15 @@ async function getAdminRegistrarSettings() {
     
     const data = settingsDoc.data();
     return {
-      namecheap_username: data?.namecheap_username || '',
+      namecheap_username: data?.namecheap_username ? decrypt(data.namecheap_username) : '',
       opensrs_username: data?.opensrs_username || '',
-      namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
-      opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
-      namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+      namecheap_api_key: data?.namecheap_api_key ? decrypt(data.namecheap_api_key) : '',
+      opensrs_api_key: data?.opensrs_api_key ? decrypt(data.opensrs_api_key) : '',
+      namesilo_api_key: data?.namesilo_api_key ? decrypt(data.namesilo_api_key) : '',
       namecheap_sandbox: data?.namecheap_sandbox || false,
       opensrs_sandbox: data?.opensrs_sandbox || false,
       namesilo_sandbox: data?.namesilo_sandbox || false,
-      cloudflare_api_token: data?.cloudflare_api_token ? Buffer.from(data.cloudflare_api_token, 'base64').toString('utf8') : '',
+      cloudflare_api_token: data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '',
       cloudflare_zone_id: data?.cloudflare_zone_id || '',
       cloudflare_account_id: data?.cloudflare_account_id || ''
     };
@@ -736,7 +736,7 @@ async function startServer() {
       if (settings.cloudflare_api_token) encryptedSettings.cloudflare_api_token = encrypt(settings.cloudflare_api_token);
       
       // Copy non-sensitive fields
-      encryptedSettings.namecheap_username = settings.namecheap_username;
+      encryptedSettings.namecheap_username = encrypt(settings.namecheap_username);
       encryptedSettings.opensrs_username = settings.opensrs_username;
       encryptedSettings.namecheap_sandbox = settings.namecheap_sandbox;
       encryptedSettings.opensrs_sandbox = settings.opensrs_sandbox;
