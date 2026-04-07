@@ -1879,35 +1879,38 @@ async function startServer() {
   // Registrar Settings API
   app.get('/api/registrar/settings/:userId', async (req, res) => {
     const { userId } = req.params;
-    console.log('DEBUG: Registrar settings request for userId:', userId);
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
     if (!db) {
       return res.status(500).json({ error: 'Database not initialized' });
     }
     try {
-      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
-      console.log('DEBUG: Admin username doc exists:', adminUsernameDoc.exists);
-      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
-      console.log('DEBUG: Admin UID:', adminUid);
-      if (userId !== adminUid) {
-        console.log('DEBUG: Unauthorized access attempt by:', userId);
-        return res.status(403).json({ error: 'Unauthorized' });
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      
+      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
+      
+      if (decodedToken.uid !== userId && !isAdmin) {
+        return res.status(403).json({ error: 'Forbidden' });
       }
 
       const doc = await db.collection('registrar_settings').doc(userId).get();
       if (!doc.exists) return res.json({ settings: null });
       
       const data = doc.data();
-      // Simple base64 decoding for prototype
       const settings = {
-        namecheap_username: data?.namecheap_username || '',
+        namecheap_username: data?.namecheap_username ? decrypt(data.namecheap_username) : '',
         opensrs_username: data?.opensrs_username || '',
-        namecheap_api_key: data?.namecheap_api_key ? Buffer.from(data.namecheap_api_key, 'base64').toString('utf8') : '',
-        opensrs_api_key: data?.opensrs_api_key ? Buffer.from(data.opensrs_api_key, 'base64').toString('utf8') : '',
-        namesilo_api_key: data?.namesilo_api_key ? Buffer.from(data.namesilo_api_key, 'base64').toString('utf8') : '',
+        namecheap_api_key: data?.namecheap_api_key ? decrypt(data.namecheap_api_key) : '',
+        opensrs_api_key: data?.opensrs_api_key ? decrypt(data.opensrs_api_key) : '',
+        namesilo_api_key: data?.namesilo_api_key ? decrypt(data.namesilo_api_key) : '',
         namecheap_sandbox: data?.namecheap_sandbox || false,
         opensrs_sandbox: data?.opensrs_sandbox || false,
         namesilo_sandbox: data?.namesilo_sandbox || false,
-        cloudflare_api_token: data?.cloudflare_api_token ? Buffer.from(data.cloudflare_api_token, 'base64').toString('utf8') : '',
+        cloudflare_api_token: data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '',
         cloudflare_zone_id: data?.cloudflare_zone_id || '',
         cloudflare_account_id: data?.cloudflare_account_id || ''
       };
@@ -1920,18 +1923,25 @@ async function startServer() {
 
   app.post('/api/registrar/settings', async (req, res) => {
     const { userId, settings } = req.body;
-    console.log(`Saving registrar settings for userId: ${userId}`);
-    if (!userId) return res.status(400).json({ error: 'userId is required' });
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    if (!userId || !settings) return res.status(400).json({ error: 'Missing fields' });
     
     if (!db) {
       return res.status(500).json({ error: 'Database not initialized' });
     }
 
     try {
-      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
-      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
-      if (userId !== adminUid) {
-        return res.status(403).json({ error: 'Unauthorized' });
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      
+      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
+      
+      if (decodedToken.uid !== userId && !isAdmin) {
+        return res.status(403).json({ error: 'Forbidden' });
       }
 
       const encryptedSettings: any = { userId };

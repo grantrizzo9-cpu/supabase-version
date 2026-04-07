@@ -21,10 +21,10 @@ export function decrypt(text: string): string {
   try {
     if (typeof text !== 'string') return '';
     const textParts = text.split(':');
-    if (textParts.length !== 2) return '';
+    if (textParts.length !== 2) return text; // Return plain text if not encrypted
     const iv = Buffer.from(textParts[0], 'hex');
     console.log('IV length:', iv.length);
-    if (iv.length !== 16) return '';
+    if (iv.length !== 16) return text; // Return plain text if IV is invalid
     const encryptedText = Buffer.from(textParts[1], 'hex');
     const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv);
     let decrypted = decipher.update(encryptedText);
@@ -32,6 +32,6 @@ export function decrypt(text: string): string {
     return decrypted.toString();
   } catch (err) {
     console.error('Decryption failed:', err);
-    return '';
+    return text; // Return plain text on failure
   }
 }
