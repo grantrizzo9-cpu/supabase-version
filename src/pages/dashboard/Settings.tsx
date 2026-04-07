@@ -236,7 +236,16 @@ export default function Settings() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Rizzos AI Engine API Key</label>
-                      <a href="https://base44.ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                      <div className="flex items-center gap-2">
+                        <button 
+                          type="button"
+                          onClick={() => setApiKeys({...apiKeys, base44: ''})}
+                          className="text-[10px] text-red-600 hover:underline"
+                        >
+                          Clear
+                        </button>
+                        <a href="https://base44.ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                      </div>
                     </div>
                     <input
                       id="base44-key"
@@ -252,7 +261,16 @@ export default function Settings() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Rizzos Ghostwriter API Key</label>
-                      <a href="https://replit.com/ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                      <div className="flex items-center gap-2">
+                        <button 
+                          type="button"
+                          onClick={() => setApiKeys({...apiKeys, replit: ''})}
+                          className="text-[10px] text-red-600 hover:underline"
+                        >
+                          Clear
+                        </button>
+                        <a href="https://replit.com/ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                      </div>
                     </div>
                     <input
                       id="replit-key"
@@ -266,7 +284,16 @@ export default function Settings() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Replicate API Token</label>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Replicate API Token</label>
+                      <button 
+                        type="button"
+                        onClick={() => setApiKeys({...apiKeys, replicate: ''})}
+                        className="text-[10px] text-red-600 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
                     <input
                       id="replicate-key"
                       name="replicate-key"
