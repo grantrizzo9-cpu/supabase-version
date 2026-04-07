@@ -10,7 +10,8 @@ import crypto from 'crypto';
 import axios from 'axios';
 import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
-import { encrypt, decrypt } from './src/lib/encryption.js';
+import xml2js from 'xml2js';
+import { encrypt, decrypt } from './src/lib/encryption';
 
 import FormData from 'form-data';
 
@@ -722,25 +723,28 @@ async function startServer() {
 
   // Registrar Settings API
   app.post('/api/registrar/settings', async (req, res) => {
-    const { userId, registrar, username, apiKey } = req.body;
-    if (!userId || !registrar || !apiKey) return res.status(400).json({ error: 'Missing fields' });
+    const { userId, settings } = req.body;
+    if (!userId || !settings) return res.status(400).json({ error: 'Missing fields' });
 
     try {
-      const encryptedApiKey = encrypt(apiKey);
-      const encryptedUsername = username ? encrypt(username) : '';
+      const encryptedSettings: any = {};
+      
+      // Encrypt sensitive fields
+      if (settings.namecheap_api_key) encryptedSettings.namecheap_api_key = encrypt(settings.namecheap_api_key);
+      if (settings.opensrs_api_key) encryptedSettings.opensrs_api_key = encrypt(settings.opensrs_api_key);
+      if (settings.namesilo_api_key) encryptedSettings.namesilo_api_key = encrypt(settings.namesilo_api_key);
+      if (settings.cloudflare_api_token) encryptedSettings.cloudflare_api_token = encrypt(settings.cloudflare_api_token);
+      
+      // Copy non-sensitive fields
+      encryptedSettings.namecheap_username = settings.namecheap_username;
+      encryptedSettings.opensrs_username = settings.opensrs_username;
+      encryptedSettings.namecheap_sandbox = settings.namecheap_sandbox;
+      encryptedSettings.opensrs_sandbox = settings.opensrs_sandbox;
+      encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
+      encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
+      encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
 
-      const updateData: any = {};
-      if (registrar === 'namesilo') {
-        updateData.namesilo_api_key = encryptedApiKey;
-      } else if (registrar === 'namecheap') {
-        updateData.namecheap_api_key = encryptedApiKey;
-        updateData.namecheap_username = encryptedUsername;
-      } else if (registrar === 'opensrs') {
-        updateData.opensrs_api_key = encryptedApiKey;
-        updateData.opensrs_username = encryptedUsername;
-      }
-
-      await db.collection('registrar_settings').doc(userId).set(updateData, { merge: true });
+      await db.collection('registrar_settings').doc(userId).set(encryptedSettings, { merge: true });
       res.json({ success: true });
     } catch (error) {
       console.error('Error saving registrar settings:', error);
@@ -790,18 +794,27 @@ async function startServer() {
         result = { success: true };
       } else if (registrar === 'namecheap') {
         // 1. Fetch existing records
-        const listResponse = await callNamecheap('namecheap.domains.dns.getList', {
+        const listResponseRaw = await callNamecheap('namecheap.domains.dns.getList', {
           DomainName: domain,
           SLD: domain.split('.')[0],
           TLD: domain.split('.').slice(1).join('.')
         }, { apiKey, username });
 
-        if (listResponse.CommandResponse.Status === 'ERROR') {
-          throw new Error(`Namecheap List Error: ${listResponse.CommandResponse.Errors.Error}`);
+        const parser = new xml2js.Parser({ explicitArray: false });
+        const listResponse = await parser.parseStringPromise(listResponseRaw);
+
+        if (!listResponse || !listResponse.ApiResponse) {
+          console.error('Unexpected Namecheap List Response:', JSON.stringify(listResponse));
+          throw new Error('Invalid response from Namecheap API');
+        }
+
+        if (listResponse.ApiResponse.Status === 'ERROR') {
+          const errorMsg = listResponse.ApiResponse.Errors?.Error?._ || listResponse.ApiResponse.Errors?.Error || 'Unknown error';
+          throw new Error(`Namecheap List Error: ${errorMsg}`);
         }
 
         // 2. Merge records (This is a simplified merge)
-        const existingRecords = listResponse.CommandResponse.DomainDNSGetListResult.Host;
+        const existingRecords = listResponse.ApiResponse.CommandResponse.DomainDNSGetListResult?.Host || [];
         const params: any = {
           DomainName: domain,
           SLD: domain.split('.')[0],
@@ -809,23 +822,30 @@ async function startServer() {
         };
         
         // Add existing
-        existingRecords.forEach((r: any, index: number) => {
-          params[`HostName${index + 1}`] = r.Name;
-          params[`RecordType${index + 1}`] = r.Type;
-          params[`Address${index + 1}`] = r.Address;
+        const existingRecordsArray = Array.isArray(existingRecords) ? existingRecords : [existingRecords];
+        existingRecordsArray.forEach((r: any, index: number) => {
+          params[`HostName${index + 1}`] = r.$.Name;
+          params[`RecordType${index + 1}`] = r.$.Type;
+          params[`Address${index + 1}`] = r.$.Address;
         });
         
         // Add new
         records.forEach((record, index) => {
-          params[`HostName${existingRecords.length + index + 1}`] = record.host;
-          params[`RecordType${existingRecords.length + index + 1}`] = record.type;
-          params[`Address${existingRecords.length + index + 1}`] = record.value;
+          params[`HostName${existingRecordsArray.length + index + 1}`] = record.host;
+          params[`RecordType${existingRecordsArray.length + index + 1}`] = record.type;
+          params[`Address${existingRecordsArray.length + index + 1}`] = record.value;
         });
 
         // 3. Set hosts
-        const setResponse = await callNamecheap('namecheap.domains.dns.setHosts', params, { apiKey, username });
-        if (setResponse.CommandResponse.Status === 'ERROR') {
-          throw new Error(`Namecheap Set Error: ${setResponse.CommandResponse.Errors.Error}`);
+        const setResponseRaw = await callNamecheap('namecheap.domains.dns.setHosts', params, { apiKey, username });
+        const setResponse = await parser.parseStringPromise(setResponseRaw);
+        if (!setResponse || !setResponse.ApiResponse) {
+          console.error('Unexpected Namecheap Set Response:', JSON.stringify(setResponse));
+          throw new Error('Invalid response from Namecheap API');
+        }
+        if (setResponse.ApiResponse.Status === 'ERROR') {
+          const errorMsg = setResponse.ApiResponse.Errors?.Error?._ || setResponse.ApiResponse.Errors?.Error || 'Unknown error';
+          throw new Error(`Namecheap Set Error: ${errorMsg}`);
         }
         result = { success: true };
       } else if (registrar === 'opensrs') {

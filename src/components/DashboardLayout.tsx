@@ -106,7 +106,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
     { name: 'AI Video Generator', path: '/dashboard/video-generator', icon: Video, color: 'text-red-600' },
     { name: 'Download App', path: '/dashboard/download', icon: Smartphone, color: 'text-blue-500' },
-    ...(isAdmin ? [{ name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock, color: 'text-zinc-500' }] : []),
+    { name: 'Registrar Settings', path: '/dashboard/registrar', icon: Lock, color: 'text-zinc-500' },
     { name: 'Marketing Guides', path: '/dashboard/guides', icon: BookOpen, color: 'text-zinc-500' },
     { name: 'Referrals', path: '/dashboard/referrals', icon: Users, color: 'text-zinc-500' },
     { name: 'Settings', path: '/dashboard/settings', icon: Settings, color: 'text-zinc-500' },

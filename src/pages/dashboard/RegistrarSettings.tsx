@@ -154,7 +154,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
 
       <div className="space-y-6 bg-white p-6 border border-zinc-200 rounded-2xl">
         <div>
-          <label className="block text-sm font-medium">Namecheap Username</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">Namecheap Username</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, namecheap_username: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="text" 
             value={settings.namecheap_username}
@@ -163,7 +172,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Namecheap API Key</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">Namecheap API Key</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, namecheap_api_key: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="password" 
             value={settings.namecheap_api_key}
@@ -172,7 +190,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">OpenSRS Username</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">OpenSRS Username</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, opensrs_username: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="text" 
             value={settings.opensrs_username}
@@ -181,7 +208,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">OpenSRS API Key</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">OpenSRS API Key</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, opensrs_api_key: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="password" 
             value={settings.opensrs_api_key}
@@ -190,7 +226,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">NameSilo API Key</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">NameSilo API Key</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, namesilo_api_key: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="password" 
             value={settings.namesilo_api_key}
@@ -199,7 +244,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Cloudflare API Token</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">Cloudflare API Token</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, cloudflare_api_token: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="password" 
             value={settings.cloudflare_api_token}
@@ -208,7 +262,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Cloudflare Zone ID</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">Cloudflare Zone ID</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, cloudflare_zone_id: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="text" 
             value={settings.cloudflare_zone_id}
@@ -217,7 +280,16 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Cloudflare Account ID</label>
+          <div className="flex justify-between items-center">
+            <label className="block text-sm font-medium">Cloudflare Account ID</label>
+            <button 
+              type="button"
+              onClick={() => setSettings({...settings, cloudflare_account_id: ''})}
+              className="text-xs text-red-600 hover:underline"
+            >
+              Clear
+            </button>
+          </div>
           <input 
             type="text" 
             value={settings.cloudflare_account_id}
