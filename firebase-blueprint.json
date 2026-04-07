@@ -131,13 +131,14 @@
     },
     "RegistrarSettings": {
       "title": "Registrar Settings",
-      "description": "Stores Namecheap and OpenSRS credentials.",
+      "description": "Stores encrypted credentials for Namecheap, OpenSRS, and NameSilo.",
       "type": "object",
       "properties": {
-        "namecheap_username": { "type": "string" },
-        "opensrs_username": { "type": "string" },
-        "namecheap_api_key": { "type": "string" },
-        "opensrs_api_key": { "type": "string" }
+        "namecheap_username": { "type": "string", "description": "Encrypted username" },
+        "namecheap_api_key": { "type": "string", "description": "Encrypted API key" },
+        "opensrs_username": { "type": "string", "description": "Encrypted username" },
+        "opensrs_api_key": { "type": "string", "description": "Encrypted API key" },
+        "namesilo_api_key": { "type": "string", "description": "Encrypted API key" }
       }
     },
     "DownloadHistory": {

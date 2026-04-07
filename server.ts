@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import axios from 'axios';
 import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
-import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
+import { encrypt, decrypt } from './src/lib/encryption.js';
 
 import FormData from 'form-data';
 
@@ -720,32 +720,132 @@ async function startServer() {
     }
   });
 
-  // DNS Management Route
+  // Registrar Settings API
+  app.post('/api/registrar/settings', async (req, res) => {
+    const { userId, registrar, username, apiKey } = req.body;
+    if (!userId || !registrar || !apiKey) return res.status(400).json({ error: 'Missing fields' });
+
+    try {
+      const encryptedApiKey = encrypt(apiKey);
+      const encryptedUsername = username ? encrypt(username) : '';
+
+      const updateData: any = {};
+      if (registrar === 'namesilo') {
+        updateData.namesilo_api_key = encryptedApiKey;
+      } else if (registrar === 'namecheap') {
+        updateData.namecheap_api_key = encryptedApiKey;
+        updateData.namecheap_username = encryptedUsername;
+      } else if (registrar === 'opensrs') {
+        updateData.opensrs_api_key = encryptedApiKey;
+        updateData.opensrs_username = encryptedUsername;
+      }
+
+      await db.collection('registrar_settings').doc(userId).set(updateData, { merge: true });
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error saving registrar settings:', error);
+      res.status(500).json({ error: 'Failed to save settings' });
+    }
+  });
+
+  // DNS Configuration Route
   app.post('/api/domains/configure', async (req, res) => {
-    const { domain } = req.body;
+    const { userId, registrar, domain, records } = req.body;
     
     try {
-      const apiKey = await getSecret('NAMESILO_API_KEY');
+      // 1. Fetch and decrypt credentials
+      const userDoc = await db.collection('registrar_settings').doc(userId).get();
+      if (!userDoc.exists) return res.status(404).json({ error: 'Registrar settings not found' });
       
-      if (!apiKey) {
-        return res.status(500).json({ error: "API Key not configured" });
+      const settings = userDoc.data();
+      let apiKey = '';
+      let username = '';
+
+      if (registrar === 'namesilo') {
+        apiKey = decrypt(settings.namesilo_api_key);
+      } else if (registrar === 'namecheap') {
+        apiKey = decrypt(settings.namecheap_api_key);
+        username = decrypt(settings.namecheap_username);
+      } else if (registrar === 'opensrs') {
+        apiKey = decrypt(settings.opensrs_api_key);
+        username = decrypt(settings.opensrs_username);
       }
 
-      // Example: Adding an 'A' record pointing to your Load Balancer IP
-      // Replace YOUR_LOAD_BALANCER_IP with your actual static IP
-      const lbIp = "34.170.109.5"; 
-      
-      // NameSilo API call
-      const namesiloUrl = `https://www.namesilo.com/api/dnsAddRecord?version=1&type=json&key=${apiKey}&domain=${domain}&rrtype=A&rrhost=@&rrvalue=${lbIp}`;
-      
-      const response = await axios.get(namesiloUrl);
-      const data = response.data;
+      // 2. Call registrar API
+      let result;
+      if (registrar === 'namesilo') {
+        // NameSilo DNS record addition
+        for (const record of records) {
+          const response = await callNameSilo('dnsAddRecord', {
+            domain,
+            rrtype: record.type,
+            rrhost: record.host,
+            rrvalue: record.value
+          }, { apiKey });
+          
+          if (response.reply.code !== '300') {
+            throw new Error(`NameSilo Error: ${response.reply.detail}`);
+          }
+        }
+        result = { success: true };
+      } else if (registrar === 'namecheap') {
+        // 1. Fetch existing records
+        const listResponse = await callNamecheap('namecheap.domains.dns.getList', {
+          DomainName: domain,
+          SLD: domain.split('.')[0],
+          TLD: domain.split('.').slice(1).join('.')
+        }, { apiKey, username });
 
-      if (data.reply.code === '300') {
-        return res.json({ success: true, message: "DNS record added successfully" });
-      } else {
-        return res.status(400).json({ error: data.reply.detail });
+        if (listResponse.CommandResponse.Status === 'ERROR') {
+          throw new Error(`Namecheap List Error: ${listResponse.CommandResponse.Errors.Error}`);
+        }
+
+        // 2. Merge records (This is a simplified merge)
+        const existingRecords = listResponse.CommandResponse.DomainDNSGetListResult.Host;
+        const params: any = {
+          DomainName: domain,
+          SLD: domain.split('.')[0],
+          TLD: domain.split('.').slice(1).join('.')
+        };
+        
+        // Add existing
+        existingRecords.forEach((r: any, index: number) => {
+          params[`HostName${index + 1}`] = r.Name;
+          params[`RecordType${index + 1}`] = r.Type;
+          params[`Address${index + 1}`] = r.Address;
+        });
+        
+        // Add new
+        records.forEach((record, index) => {
+          params[`HostName${existingRecords.length + index + 1}`] = record.host;
+          params[`RecordType${existingRecords.length + index + 1}`] = record.type;
+          params[`Address${existingRecords.length + index + 1}`] = record.value;
+        });
+
+        // 3. Set hosts
+        const setResponse = await callNamecheap('namecheap.domains.dns.setHosts', params, { apiKey, username });
+        if (setResponse.CommandResponse.Status === 'ERROR') {
+          throw new Error(`Namecheap Set Error: ${setResponse.CommandResponse.Errors.Error}`);
+        }
+        result = { success: true };
+      } else if (registrar === 'opensrs') {
+        // OpenSRS DNS record addition
+        const response = await callOpenSRS('modify_dns_zone', 'dns_zone', {
+          domain,
+          records: records.map(r => ({
+            type: r.type,
+            name: r.host,
+            value: r.value
+          }))
+        }, { apiKey, username });
+        
+        if (response.body.data_block.dt_assoc.item.find((i: any) => i.$.key === 'is_success')._ !== '1') {
+          throw new Error(`OpenSRS Error: ${response.body.data_block.dt_assoc.item.find((i: any) => i.$.key === 'response_text')._}`);
+        }
+        result = { success: true };
       }
+      
+      res.json(result);
     } catch (error) {
       console.error("DNS Configuration Error:", error);
       res.status(500).json({ error: "Failed to configure DNS" });
