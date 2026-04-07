@@ -187,6 +187,7 @@ export default function Home() {
             alt="Rizzos AI Interface"
             className="w-full h-96 object-cover rounded-3xl shadow-lg"
             referrerPolicy="no-referrer"
+            loading="lazy"
           />
           <div>
             <h2 className="text-4xl font-bold mb-6">Rizzos AI</h2>
