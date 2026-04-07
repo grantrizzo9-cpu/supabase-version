@@ -12,6 +12,7 @@ import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
 import { encrypt, decrypt } from './src/lib/encryption';
+import { generateFollowUpEmails } from './src/services/aiSalesAgent';
 
 import FormData from 'form-data';
 
@@ -736,13 +737,13 @@ async function startServer() {
       if (settings.cloudflare_api_token) encryptedSettings.cloudflare_api_token = encrypt(settings.cloudflare_api_token);
       
       // Copy non-sensitive fields
-      encryptedSettings.namecheap_username = encrypt(settings.namecheap_username);
-      encryptedSettings.opensrs_username = settings.opensrs_username;
-      encryptedSettings.namecheap_sandbox = settings.namecheap_sandbox;
-      encryptedSettings.opensrs_sandbox = settings.opensrs_sandbox;
-      encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
-      encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
-      encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
+      if (settings.namecheap_username) encryptedSettings.namecheap_username = encrypt(settings.namecheap_username);
+      if (settings.opensrs_username) encryptedSettings.opensrs_username = settings.opensrs_username;
+      if (settings.namecheap_sandbox !== undefined) encryptedSettings.namecheap_sandbox = settings.namecheap_sandbox;
+      if (settings.opensrs_sandbox !== undefined) encryptedSettings.opensrs_sandbox = settings.opensrs_sandbox;
+      if (settings.namesilo_sandbox !== undefined) encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
+      if (settings.cloudflare_zone_id) encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
+      if (settings.cloudflare_account_id) encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
 
       await db.collection('registrar_settings').doc(userId).set(encryptedSettings, { merge: true });
       res.json({ success: true });
@@ -1933,20 +1934,22 @@ async function startServer() {
         return res.status(403).json({ error: 'Unauthorized' });
       }
 
-      const encryptedSettings = {
-        userId,
-        namecheap_username: settings.namecheap_username,
-        opensrs_username: settings.opensrs_username,
-        namecheap_api_key: settings.namecheap_api_key ? Buffer.from(settings.namecheap_api_key, 'utf-8').toString('base64') : '',
-        opensrs_api_key: settings.opensrs_api_key ? Buffer.from(settings.opensrs_api_key, 'utf-8').toString('base64') : '',
-        namesilo_api_key: settings.namesilo_api_key ? Buffer.from(settings.namesilo_api_key, 'utf-8').toString('base64') : '',
-        namecheap_sandbox: settings.namecheap_sandbox || false,
-        opensrs_sandbox: settings.opensrs_sandbox || false,
-        namesilo_sandbox: settings.namesilo_sandbox || false,
-        cloudflare_api_token: settings.cloudflare_api_token ? Buffer.from(settings.cloudflare_api_token, 'utf-8').toString('base64') : '',
-        cloudflare_zone_id: settings.cloudflare_zone_id || '',
-        cloudflare_account_id: settings.cloudflare_account_id || ''
-      };
+      const encryptedSettings: any = { userId };
+      
+      // Encrypt sensitive fields
+      if (settings.namecheap_api_key) encryptedSettings.namecheap_api_key = encrypt(settings.namecheap_api_key);
+      if (settings.opensrs_api_key) encryptedSettings.opensrs_api_key = encrypt(settings.opensrs_api_key);
+      if (settings.namesilo_api_key) encryptedSettings.namesilo_api_key = encrypt(settings.namesilo_api_key);
+      if (settings.cloudflare_api_token) encryptedSettings.cloudflare_api_token = encrypt(settings.cloudflare_api_token);
+      
+      // Copy non-sensitive fields
+      if (settings.namecheap_username) encryptedSettings.namecheap_username = encrypt(settings.namecheap_username);
+      if (settings.opensrs_username) encryptedSettings.opensrs_username = settings.opensrs_username;
+      if (settings.namecheap_sandbox !== undefined) encryptedSettings.namecheap_sandbox = settings.namecheap_sandbox;
+      if (settings.opensrs_sandbox !== undefined) encryptedSettings.opensrs_sandbox = settings.opensrs_sandbox;
+      if (settings.namesilo_sandbox !== undefined) encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
+      if (settings.cloudflare_zone_id) encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
+      if (settings.cloudflare_account_id) encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
       
       console.log(`Saving settings to registrar_settings/${userId}`);
       await db.collection('registrar_settings').doc(userId).set(encryptedSettings, { merge: true });
