@@ -113,9 +113,13 @@ export default function DomainManagement({ user }: DomainManagementProps) {
     setVerifying(true);
     setVerificationResult(null);
     try {
+      const token = await user.getIdToken();
       const response = await fetch('/api/domains/configure', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ 
           userId: user?.uid,
           domain: domainToConnect,

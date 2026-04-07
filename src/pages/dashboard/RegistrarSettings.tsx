@@ -47,7 +47,12 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await fetch(`/api/registrar/settings/${user.uid}`);
+        const token = await user.getIdToken();
+        const response = await fetch(`/api/registrar/settings/${user.uid}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
         if (!response.ok) {
           throw new Error(`Server returned ${response.status}: ${response.statusText}`);
         }
