@@ -45,10 +45,13 @@
       "properties": {
         "uid": { "type": "string" },
         "paypalEmail": { "type": "string", "format": "email" },
+        "btcWalletAddress": { "type": "string", "description": "Bitcoin wallet address for payouts" },
         "commissionRate": { "type": "number", "description": "Percentage (e.g., 70 or 75)" },
         "totalEarningsAud": { "type": "number", "description": "Total earnings in AUD" },
         "activeReferralsCount": { "type": "number" },
         "totalReferralsCount": { "type": "number" },
+        "paidReferralsCount": { "type": "number", "description": "Number of referrals already paid out" },
+        "eligibleForPayout": { "type": "boolean", "description": "True if the affiliate has met the threshold (e.g., 2 active referrals)" },
         "plan": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -175,6 +178,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["text", "completed", "createdAt"]
+    },
+    "Payout": {
+      "title": "Payout",
+      "description": "A record of a Bitcoin payout to an affiliate.",
+      "type": "object",
+      "properties": {
+        "amountBtc": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Completed", "Failed"] },
+        "txId": { "type": "string", "description": "Bitcoin transaction ID" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["amountBtc", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -182,6 +197,7 @@
     "/usernames/{username}": { "schema": "Username", "description": "Unique username lookup" },
     "/affiliateProfiles/{userId}": { "schema": "AffiliateProfile", "description": "Affiliate data" },
     "/affiliateProfiles/{userId}/referrals/{referredUserId}": { "schema": "Referral", "description": "Referral tracking" },
+    "/affiliateProfiles/{userId}/payouts/{payoutId}": { "schema": "Payout", "description": "Payout history" },
     "/users/{userId}/contentProjects/{projectId}": { "schema": "ContentProject", "description": "AI projects" },
     "/users/{userId}/contentProjects/{projectId}/generatedContents/{contentId}": { "schema": "GeneratedContent", "description": "Generated items" },
     "/users/{userId}/websites/{websiteId}": { "schema": "Website", "description": "User websites" },

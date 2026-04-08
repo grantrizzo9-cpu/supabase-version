@@ -203,11 +203,11 @@ export default function Affiliates() {
                 </div>
                 <div className="flex items-center justify-between py-4 border-b border-zinc-50">
                   <span className="text-zinc-500 font-medium">Methods</span>
-                  <span className="font-bold">PayPal, Stripe, Wire</span>
+                  <span className="font-bold">Bitcoin (Instant), PayPal, Wire</span>
                 </div>
               </div>
               <p className="mt-8 text-zinc-500 text-sm italic">
-                * Commissions are verified after a 30-day window to account for our money-back guarantee.
+                * Bitcoin payouts are available instantly after reaching the referral threshold.
               </p>
             </div>
 

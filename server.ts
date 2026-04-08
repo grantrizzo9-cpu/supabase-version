@@ -327,6 +327,156 @@ async function startServer() {
 
   app.use(express.json());
 
+  // BTCPay API
+  app.post('/api/btcpay/create-invoice', async (req, res) => {
+    const { amount, currency, userId, planName, redirectUrl } = req.body;
+    
+    if (!amount || !userId || !planName) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    try {
+      const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
+      const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
+      const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+
+      if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
+        return res.status(500).json({ error: 'BTCPay not configured' });
+      }
+
+      const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+        amount: amount.toString(),
+        currency: currency || 'USD',
+        metadata: {
+          userId,
+          planName,
+          orderId: `plan_${userId}_${Date.now()}`
+        },
+        checkout: {
+          redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard`,
+          redirectAutomatically: true
+        }
+      }, {
+        headers: {
+          'Authorization': `token ${BTCPAY_API_KEY}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      res.json({ checkoutLink: response.data.checkoutLink });
+    } catch (error: any) {
+      console.error('BTCPay Create Invoice Error:', error.response?.data || error.message);
+      res.status(500).json({ error: 'Failed to create Bitcoin invoice' });
+    }
+  });
+
+  app.post('/api/btcpay/webhook', async (req, res) => {
+    const sig = req.headers['btcpay-sig'];
+    const secret = process.env.BTCPAY_WEBHOOK_SECRET;
+
+    // Verify webhook signature if secret is provided
+    if (secret && sig) {
+      const hmac = crypto.createHmac('sha256', secret);
+      const digest = 'sha256=' + hmac.update(JSON.stringify(req.body)).digest('hex');
+      if (sig !== digest) {
+        console.error('BTCPay Webhook Signature Mismatch');
+        return res.status(400).send('Invalid signature');
+      }
+    }
+
+    const event = req.body;
+    console.log('BTCPay Webhook Received:', event.type);
+
+    if (event.type === 'InvoiceSettled') {
+      const { userId, planName } = event.metadata;
+      
+      if (userId && planName && db) {
+        try {
+          // 1. Update User Plan
+          await db.collection('users').doc(userId).update({
+            plan: planName,
+            isPaid: true,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          console.log(`Updated plan for user ${userId} to ${planName}`);
+
+          // 2. Handle Affiliate Logic
+          const userDoc = await db.collection('users').doc(userId).get();
+          const userData = userDoc.data();
+          const referrerUid = userData?.referrerUid;
+
+          if (referrerUid) {
+            const affRef = db.collection('affiliateProfiles').doc(referrerUid);
+            const affDoc = await affRef.get();
+
+            if (affDoc.exists) {
+              const affData = affDoc.data();
+              const newActiveCount = (affData.activeReferralsCount || 0) + 1;
+              const paidCount = affData.paidReferralsCount || 0;
+              
+              await affRef.update({
+                activeReferralsCount: newActiveCount,
+                totalReferralsCount: admin.firestore.FieldValue.increment(1)
+              });
+
+              // Check for payout threshold (2 new referrals)
+              const unpaidReferrals = newActiveCount - paidCount;
+              if (unpaidReferrals >= 2 && affData.btcWalletAddress) {
+                console.log(`Affiliate ${referrerUid} reached payout threshold!`);
+                
+                // Trigger Payout via BTCPay
+                const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
+                const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
+                const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+
+                // Calculate payout amount (e.g., 70% of 2 payments)
+                // For now, let's assume a fixed amount or fetch from plan prices
+                const payoutAmountUsd = 20; // Placeholder: 20 USD for 2 referrals
+
+                try {
+                  const payoutResponse = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/payouts`, {
+                    destination: affData.btcWalletAddress,
+                    amount: payoutAmountUsd.toString(),
+                    payoutMethodId: 'BTC-CHAIN',
+                    approved: true
+                  }, {
+                    headers: {
+                      'Authorization': `token ${BTCPAY_API_KEY}`,
+                      'Content-Type': 'application/json'
+                    }
+                  });
+
+                  // Update affiliate profile
+                  await affRef.update({
+                    paidReferralsCount: paidCount + 2,
+                    totalEarningsAud: admin.firestore.FieldValue.increment(payoutAmountUsd) // Should be AUD if that's the currency
+                  });
+
+                  // Log Payout
+                  await affRef.collection('payouts').add({
+                    amountBtc: 0, // Will be filled by BTCPay later or use USD
+                    amountUsd: payoutAmountUsd,
+                    status: 'Completed',
+                    btcpayPayoutId: payoutResponse.data.id,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp()
+                  });
+
+                  console.log(`Payout triggered for affiliate ${referrerUid}`);
+                } catch (payoutError: any) {
+                  console.error('Failed to trigger BTCPay payout:', payoutError.response?.data || payoutError.message);
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Error processing settled invoice:', err);
+        }
+      }
+    }
+
+    res.status(200).send('OK');
+  });
+
   // Contact Form API
   app.post('/api/contact', async (req, res) => {
     const { name, email, subject, message } = req.body;

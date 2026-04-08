@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import PayPalPayment from '../components/PayPalPayment';
+import BitcoinPayment from '../components/BitcoinPayment';
 import { auth } from '../firebase';
 import { ArrowLeft, Shield } from 'lucide-react';
 
@@ -65,6 +66,12 @@ export default function Payment() {
               onError={(err) => alert(`Payment failed: ${err.message}`)}
             />
           </PayPalScriptProvider>
+
+          <BitcoinPayment 
+            amount={plan.price}
+            planName={plan.name}
+            userUid={auth.currentUser?.uid || ''}
+          />
         </div>
       </div>
     </div>

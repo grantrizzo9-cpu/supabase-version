@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, Zap, Star, Shield, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Check, Zap, Star, Shield, CheckCircle2, ArrowLeft, Coins } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -14,14 +14,23 @@ function cn(...inputs: ClassValue[]) {
 
 export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [userPlan, setUserPlan] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
   const navigate = useNavigate();
   const authLink = useAffiliateLink('/auth');
   const homeLink = useAffiliateLink('/');
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (userDoc.exists()) {
+          setUserPlan(userDoc.data().plan || 'Free');
+        }
+      } else {
+        setUserPlan(null);
+      }
     });
     return () => unsubscribe();
   }, []);
@@ -55,7 +64,10 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
     ]
   };
 
-  const filteredPlans = plans[billingCycle];
+  const filteredPlans = plans[billingCycle].filter(plan => {
+    const planName = plan.name.split(' ')[0]; // Starter, Pro, Diamond
+    return planName !== (userPlan || 'Free');
+  });
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 py-32 px-6">
@@ -115,6 +127,11 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
               <div className="flex items-baseline gap-1 mb-4">
                 <span className="text-4xl font-bold">${plan.price}</span>
                 <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
+              </div>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="px-2 py-1 rounded bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                  <Coins size={10} /> Bitcoin Accepted
+                </div>
               </div>
               <p className="text-sm text-zinc-500 leading-relaxed">{plan.desc}</p>
             </div>

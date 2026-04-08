@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
 export default function Settings() {
@@ -9,6 +9,7 @@ export default function Settings() {
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [paypalEmail, setPaypalEmail] = useState('');
+  const [btcWalletAddress, setBtcWalletAddress] = useState('');
   const [defaultAffiliateLink, setDefaultAffiliateLink] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +38,7 @@ export default function Settings() {
       setUserData(userDoc.data());
       setAffiliateData(affDoc.data());
       setPaypalEmail(affDoc.data()?.paypalEmail || '');
+      setBtcWalletAddress(affDoc.data()?.btcWalletAddress || '');
       setDefaultAffiliateLink(userDoc.data()?.defaultAffiliateLink || '');
       setApiKeys({
         base44: userDoc.data()?.apiKeys?.base44 || '',
@@ -55,7 +57,8 @@ export default function Settings() {
     setSuccess(false);
     try {
       await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
-        paypalEmail: paypalEmail
+        paypalEmail: paypalEmail,
+        btcWalletAddress: btcWalletAddress
       });
       await updateDoc(doc(db, 'users', auth.currentUser.uid), {
         defaultAffiliateLink: defaultAffiliateLink,
@@ -132,6 +135,25 @@ export default function Settings() {
                       className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="btc-wallet" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Bitcoin Wallet Address</label>
+                  <div className="relative">
+                    <Coins className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+                    <input
+                      id="btc-wallet"
+                      name="btc-wallet"
+                      type="text"
+                      placeholder="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+                      value={btcWalletAddress}
+                      onChange={(e) => setBtcWalletAddress(e.target.value)}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-4">
                     <p className="text-xs text-zinc-400">Payment information is only required when you are ready to collect a payout. You can safely remove it at any time.</p>
                     <button
@@ -141,9 +163,11 @@ export default function Settings() {
                         setSaving(true);
                         try {
                           await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
-                            paypalEmail: ''
+                            paypalEmail: '',
+                            btcWalletAddress: ''
                           });
                           setPaypalEmail('');
+                          setBtcWalletAddress('');
                           setSuccess(true);
                           setTimeout(() => setSuccess(false), 3000);
                         } catch (err) {

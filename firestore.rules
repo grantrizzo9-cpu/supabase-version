@@ -58,7 +58,17 @@ service cloud.firestore {
              data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 100 &&
              data.totalEarningsAud is number &&
              data.activeReferralsCount is int &&
-             data.totalReferralsCount is int;
+             data.totalReferralsCount is int &&
+             (!('btcWalletAddress' in data) || (data.btcWalletAddress is string && data.btcWalletAddress.size() < 128)) &&
+             (!('paidReferralsCount' in data) || data.paidReferralsCount is int) &&
+             (!('eligibleForPayout' in data) || data.eligibleForPayout is bool);
+    }
+
+    function isValidPayout(data) {
+      return data.amountBtc is number && data.amountBtc > 0 &&
+             data.status in ['Pending', 'Completed', 'Failed'] &&
+             (!('txId' in data) || (data.txId is string && data.txId.size() < 128)) &&
+             data.createdAt is timestamp;
     }
 
     function isValidContentProject(data) {
@@ -161,14 +171,20 @@ service cloud.firestore {
     match /affiliateProfiles/{userId} {
       allow read: if isOwner(userId) || isFeatureAdmin();
       allow create: if isOwner(userId) && isValidAffiliateProfile(request.resource.data);
-      allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified()) || 
+      allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified() && 
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paypalEmail', 'btcWalletAddress'])) || 
                     isSuperAdmin() || 
                     (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
-    }
 
-    match /affiliateProfiles/{userId}/referrals/{referredUserId} {
-      allow read: if isOwner(userId) || isFeatureAdmin();
-      allow create: if isAuthenticated() && request.auth.uid == referredUserId;
+      match /referrals/{referredUserId} {
+        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow create: if isAuthenticated() && request.auth.uid == referredUserId;
+      }
+
+      match /payouts/{payoutId} {
+        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow write: if isSuperAdmin();
+      }
     }
 
     // Domain mappings
