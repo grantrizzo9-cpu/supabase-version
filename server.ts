@@ -1085,11 +1085,21 @@ async function startServer() {
       return res.status(400).json({ error: 'Missing projectName or files' });
     }
 
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+    const adminSettings = await getAdminRegistrarSettings();
+    const accountId = adminSettings?.cloudflare_account_id || process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = adminSettings?.cloudflare_api_token || process.env.CLOUDFLARE_API_TOKEN;
+    const email = process.env.CLOUDFLARE_EMAIL;
 
     if (!accountId || !apiToken) {
       return res.status(500).json({ error: 'Cloudflare not configured' });
+    }
+
+    const headers: any = {};
+    if (email) {
+      headers['X-Auth-Email'] = email;
+      headers['X-Auth-Key'] = apiToken;
+    } else {
+      headers['Authorization'] = `Bearer ${apiToken}`;
     }
 
     try {
@@ -1106,7 +1116,7 @@ async function startServer() {
           name: projectName,
           production_branch: 'main'
         }, {
-          headers: { 'Authorization': `Bearer ${apiToken}` }
+          headers: { ...headers, 'Content-Type': 'application/json' }
         });
       } catch (err: any) {
         // Ignore if project already exists
@@ -1122,7 +1132,7 @@ async function startServer() {
 
       const response = await axios.post(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects/${projectName}/deployments`, formData, {
         headers: { 
-          'Authorization': `Bearer ${apiToken}`,
+          ...headers,
           ...formData.getHeaders()
         }
       });
@@ -1630,23 +1640,36 @@ async function startServer() {
 
   // Cloudflare Helper Function
   async function callCloudflare(method: string, endpoint: string, data?: any) {
-    const token = process.env.CLOUDFLARE_API_TOKEN;
-    const zoneId = process.env.CLOUDFLARE_ZONE_ID;
+    const adminSettings = await getAdminRegistrarSettings();
+    const token = adminSettings?.cloudflare_api_token || process.env.CLOUDFLARE_API_TOKEN;
+    const zoneId = adminSettings?.cloudflare_zone_id || process.env.CLOUDFLARE_ZONE_ID;
+    const email = process.env.CLOUDFLARE_EMAIL;
     
     if (!token || !zoneId) {
-      throw new Error('Cloudflare credentials missing');
+      throw new Error('Cloudflare credentials missing (Token or Zone ID)');
     }
 
     const url = `https://api.cloudflare.com/client/v4/zones/${zoneId}/${endpoint}`;
+    
+    const headers: any = {
+      'Content-Type': 'application/json'
+    };
+
+    if (email) {
+      // Global API Key
+      headers['X-Auth-Email'] = email;
+      headers['X-Auth-Key'] = token;
+    } else {
+      // API Token
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     try {
       const response = await axios({
         method,
         url,
         data,
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+        headers
       });
       return response.data;
     } catch (err: any) {
@@ -1659,22 +1682,35 @@ async function startServer() {
 
   // Cloudflare Pages Helper Function
   async function callCloudflarePages(method: string, endpoint: string, data?: any) {
-    const token = process.env.CLOUDFLARE_API_TOKEN;
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const adminSettings = await getAdminRegistrarSettings();
+    const token = adminSettings?.cloudflare_api_token || process.env.CLOUDFLARE_API_TOKEN;
+    const accountId = adminSettings?.cloudflare_account_id || process.env.CLOUDFLARE_ACCOUNT_ID;
+    const email = process.env.CLOUDFLARE_EMAIL;
     
     if (!token || !accountId) {
-      throw new Error('Cloudflare credentials missing');
+      throw new Error('Cloudflare credentials missing (Token or Account ID)');
     }
 
     const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/${endpoint}`;
+    
+    const headers: any = {
+      'Content-Type': 'application/json'
+    };
+
+    if (email) {
+      // Global API Key
+      headers['X-Auth-Email'] = email;
+      headers['X-Auth-Key'] = token;
+    } else {
+      // API Token
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await axios({
       method,
       url,
       data,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
+      headers
     });
     return response.data;
   }
