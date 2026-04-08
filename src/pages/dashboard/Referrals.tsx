@@ -321,7 +321,7 @@ export default function Referrals() {
             className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold border border-blue-100 hover:bg-blue-100 transition-all disabled:opacity-50"
           >
             <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
-            {syncing ? 'Syncing...' : 'Sync Missing Referrals'}
+            {syncing ? 'Fetching...' : 'Fetch Missing Referrals'}
           </button>
           {isAdmin && (
             <button
@@ -330,7 +330,7 @@ export default function Referrals() {
               className="flex items-center gap-2 px-4 py-2 bg-purple-50 text-purple-600 rounded-xl text-sm font-bold border border-purple-100 hover:bg-purple-100 transition-all disabled:opacity-50"
             >
               <RefreshCw className={cn("w-4 h-4", syncPlatform && "animate-spin")} />
-              {syncPlatform ? 'Syncing Platform...' : 'Sync Platform Earnings (30%)'}
+              {syncPlatform ? 'Fetching Platform...' : 'Fetch Platform Earnings (30%)'}
             </button>
           )}
         </div>
@@ -396,7 +396,7 @@ export default function Referrals() {
               className="px-4 py-2 bg-zinc-900 text-white rounded-xl text-sm font-bold hover:bg-zinc-800 transition-all disabled:opacity-50 flex items-center gap-2"
             >
               {checkingDb ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              Check Users
+              Fetch User Status
             </button>
           </div>
 

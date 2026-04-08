@@ -122,7 +122,7 @@ export default function Plans() {
               className="inline-flex items-center gap-3 px-6 py-3 bg-zinc-900 text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all hover:bg-zinc-800 disabled:opacity-50 shadow-lg"
             >
               <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-              {syncing ? 'Checking Payments...' : 'Sync Payment Status'}
+              {syncing ? 'Checking Payments...' : 'Check Payment Status'}
             </button>
             {syncMessage && (
               <div className={cn(
