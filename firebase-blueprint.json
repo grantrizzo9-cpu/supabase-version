@@ -44,8 +44,8 @@
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
-        "paypalEmail": { "type": "string", "format": "email" },
-        "btcWalletAddress": { "type": "string", "description": "Bitcoin wallet address for payouts" },
+        "btcWalletAddress": { "type": "string", "description": "Bitcoin wallet address for payouts (Defaults to admin address for new accounts)" },
+        "lightningAddress": { "type": "string", "description": "Lightning Address (e.g. user@getalby.com) for payouts" },
         "commissionRate": { "type": "number", "description": "Percentage (e.g., 70 or 75)" },
         "totalEarningsAud": { "type": "number", "description": "Total earnings in AUD" },
         "activeReferralsCount": { "type": "number" },
@@ -68,6 +68,17 @@
         "joinedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["referredUid", "status", "joinedAt"]
+    },
+    "UserSecrets": {
+      "title": "User Secrets",
+      "description": "Securely stored API keys and node configurations.",
+      "type": "object",
+      "properties": {
+        "openai": { "type": "string" },
+        "anthropic": { "type": "string" },
+        "google": { "type": "string" },
+        "lightningNodeConfig": { "type": "string", "description": "BTCPay-style Lightning node connection string" }
+      }
     },
     "ContentProject": {
       "title": "Content Project",

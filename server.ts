@@ -271,20 +271,20 @@ async function startServer() {
   const BASE_DOMAIN = 'rizzosai-342562463719.us-west1.run.app';
   const app = express();
   console.log('--- Server Startup Environment Check ---');
-  console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
-  console.log('PAYPAL_CLIENT_SECRET exists:', !!process.env.PAYPAL_CLIENT_SECRET);
   console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
   console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
-  console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
   console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
 
   // Plan Quotas (Keep in sync with src/constants.ts)
   const PLAN_QUOTAS = {
-    Free: { websites: 0 },
-    Starter: { websites: 1 },
-    Pro: { websites: 5 },
-    Diamond: { websites: 999 },
+    Free: { websites: 0, level: 0, price: 0 },
+    Starter: { websites: 1, level: 1, price: 5 },
+    Basic: { websites: 3, level: 2, price: 19 },
+    Pro: { websites: 10, level: 3, price: 49 },
+    Business: { websites: 25, level: 4, price: 99 },
+    Diamond: { websites: 100, level: 5, price: 249 },
+    Elite: { websites: 999, level: 6, price: 499 },
   };
 
   type PlanType = keyof typeof PLAN_QUOTAS;
@@ -329,7 +329,7 @@ async function startServer() {
 
   // BTCPay API
   app.post('/api/btcpay/create-invoice', async (req, res) => {
-    const { amount, currency, userId, planName, redirectUrl } = req.body;
+    const { amount, basePrice, discountAmount, currency, userId, email, planName, redirectUrl } = req.body;
     
     if (!amount || !userId || !planName) {
       return res.status(400).json({ error: 'Missing required fields' });
@@ -344,26 +344,151 @@ async function startServer() {
         return res.status(500).json({ error: 'BTCPay not configured' });
       }
 
-      const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
-        amount: amount.toString(),
-        currency: currency || 'USD',
-        metadata: {
-          userId,
-          planName,
-          orderId: `plan_${userId}_${Date.now()}`
-        },
-        checkout: {
-          redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard`,
-          redirectAutomatically: true
+      // 1. Check Referrer Status
+      const userDoc = await db.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+      const referrerUid = userData?.referrer;
+      
+      let referrerData = null;
+      let referrerId = null;
+      if (referrerUid) {
+        const usernameDoc = await db.collection('usernames').doc(referrerUid.toLowerCase()).get();
+        if (usernameDoc.exists) {
+          referrerId = usernameDoc.data().uid;
+          const affDoc = await db.collection('affiliateProfiles').doc(referrerId).get();
+          if (affDoc.exists) {
+            referrerData = affDoc.data();
+          }
         }
-      }, {
-        headers: {
-          'Authorization': `token ${BTCPAY_API_KEY}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      }
 
-      res.json({ checkoutLink: response.data.checkoutLink });
+      // 2. Determine if Split is needed
+      const referralCount = referrerData?.activeReferralsCount || 0;
+      const isQualified = referrerData && referralCount >= 2 && referrerData.btcWalletAddress;
+      
+      let affiliateRate = 0.70; // Default 70%
+      if (referralCount >= 10) {
+        affiliateRate = 0.75; // 75% after 10 referrals
+      }
+
+      const adminRate = 1 - affiliateRate;
+      
+      let adminFee, affiliateAmount;
+
+      if (discountAmount && basePrice) {
+        // "Split the discount percentage" -> Split the discount amount 50/50
+        const halfDiscount = discountAmount / 2;
+        adminFee = Math.round(((basePrice * adminRate) - halfDiscount) * 100) / 100;
+        affiliateAmount = Math.round(((basePrice * affiliateRate) - halfDiscount) * 100) / 100;
+      } else {
+        // Proportional split of the total amount
+        adminFee = Math.round(amount * adminRate * 100) / 100;
+        affiliateAmount = Math.round(amount * affiliateRate * 100) / 100;
+      }
+
+      const invoices = [];
+
+      if (isQualified && affiliateAmount > 0) {
+        // SPLIT PAYMENT: 2 Invoices
+        
+        // Invoice 1: Admin Fee
+        const adminInvoice = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+          amount: adminFee.toString(),
+          currency: currency || 'USD',
+          metadata: {
+            userId,
+            email,
+            planName,
+            paymentType: 'admin_fee',
+            isSplit: true,
+            orderId: `admin_${userId}_${Date.now()}`,
+            brandName: 'Dashboard'
+          },
+          checkout: {
+            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=partial`,
+            redirectAutomatically: true
+          },
+          receipt: {
+            showBuyerEmail: true
+          },
+          buyerEmail: email
+        }, {
+          headers: {
+            'Authorization': `token ${BTCPAY_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          timeout: 15000
+        });
+
+        // Invoice 2: Affiliate Commission (Direct to Affiliate Wallet if possible, or just tagged)
+        // Note: BTCPay Greenfield doesn't easily allow setting a different wallet per invoice via API 
+        // unless you use multiple stores. For now, we'll receive both and pay out, 
+        // OR we can use the "Payouts" logic. 
+        // But the user said "2 separate payments", so we'll show two links.
+        const affiliateInvoice = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+          amount: affiliateAmount.toString(),
+          currency: currency || 'USD',
+          metadata: {
+            userId,
+            email,
+            planName,
+            paymentType: 'affiliate_commission',
+            isSplit: true,
+            referrerId,
+            orderId: `aff_${userId}_${Date.now()}`,
+            brandName: 'Dashboard'
+          },
+          checkout: {
+            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
+            redirectAutomatically: true
+          },
+          receipt: {
+            showBuyerEmail: true
+          },
+          buyerEmail: email
+        }, {
+          headers: {
+            'Authorization': `token ${BTCPAY_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          timeout: 15000
+        });
+
+        invoices.push({ type: 'admin', checkoutLink: adminInvoice.data.checkoutLink, amount: adminFee });
+        invoices.push({ type: 'affiliate', checkoutLink: affiliateInvoice.data.checkoutLink, amount: affiliateAmount });
+      } else {
+        // SINGLE PAYMENT: 100% to Admin
+        const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+          amount: amount.toString(),
+          currency: currency || 'USD',
+          metadata: {
+            userId,
+            email,
+            planName,
+            paymentType: 'full_payment',
+            isSplit: false,
+            orderId: `full_${userId}_${Date.now()}`,
+            brandName: 'Dashboard'
+          },
+          checkout: {
+            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
+            redirectAutomatically: true
+          },
+          receipt: {
+            showBuyerEmail: true
+          },
+          buyerEmail: email
+        }, {
+          headers: {
+            'Authorization': `token ${BTCPAY_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          timeout: 15000
+        });
+        invoices.push({ type: 'full', checkoutLink: response.data.checkoutLink, amount });
+      }
+
+      res.json({ invoices });
     } catch (error: any) {
       console.error('BTCPay Create Invoice Error:', error.response?.data || error.message);
       res.status(500).json({ error: 'Failed to create Bitcoin invoice' });
@@ -374,7 +499,6 @@ async function startServer() {
     const sig = req.headers['btcpay-sig'];
     const secret = process.env.BTCPAY_WEBHOOK_SECRET;
 
-    // Verify webhook signature if secret is provided
     if (secret && sig) {
       const hmac = crypto.createHmac('sha256', secret);
       const digest = 'sha256=' + hmac.update(JSON.stringify(req.body)).digest('hex');
@@ -385,96 +509,271 @@ async function startServer() {
     }
 
     const event = req.body;
-    console.log('BTCPay Webhook Received:', event.type);
+    // Handle both InvoiceSettled and InvoicePaymentSettled
+    if (event.type === 'InvoiceSettled' || event.type === 'InvoicePaymentSettled') {
+      const metadata = event.metadata || (event.invoice ? event.invoice.metadata : null);
+      
+      if (!metadata) {
+        console.error('BTCPay Webhook: No metadata found in event');
+        return res.status(200).send('No metadata');
+      }
 
-    if (event.type === 'InvoiceSettled') {
-      const { userId, planName } = event.metadata;
+      const { userId, planName, paymentType, isSplit, referrerId } = metadata;
+      const split = isSplit === true || isSplit === 'true';
       
       if (userId && planName && db) {
         try {
-          // 1. Update User Plan
+          console.log(`Processing payment for user ${userId}, plan ${planName}, split: ${split}`);
+          
+          const paymentRef = db.collection('payments').doc(event.invoiceId);
+          await paymentRef.set({
+            userId,
+            planName,
+            paymentType,
+            amount: event.payment?.amount || 0,
+            status: 'Settled',
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            invoiceId: event.invoiceId
+          });
+
+          let shouldUpgrade = false;
+
+          if (!split) {
+            shouldUpgrade = true;
+          } else {
+            // Check if both parts are paid
+            const otherPayments = await db.collection('payments')
+              .where('userId', '==', userId)
+              .where('planName', '==', planName)
+              .where('status', '==', 'Settled')
+              .get();
+            
+            const types = otherPayments.docs.map(d => d.data().paymentType);
+            console.log(`Split payment check for ${userId}:`, types);
+            
+            if (types.includes('admin_fee') && types.includes('affiliate_commission')) {
+              shouldUpgrade = true;
+            } else if (types.includes('full_payment')) {
+              shouldUpgrade = true;
+            }
+          }
+
+          if (shouldUpgrade) {
+            console.log(`Upgrading user ${userId} to ${planName}`);
+            await db.collection('users').doc(userId).update({
+              plan: planName,
+              isPaid: true,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Handle Affiliate Logic
+            const userDoc = await db.collection('users').doc(userId).get();
+            const userData = userDoc.data();
+            const refId = referrerId || userData?.referrerUid;
+
+            if (refId) {
+              const affRef = db.collection('affiliateProfiles').doc(refId);
+              await affRef.update({
+                activeReferralsCount: admin.firestore.FieldValue.increment(1),
+                totalReferralsCount: admin.firestore.FieldValue.increment(1),
+                totalEarningsAud: admin.firestore.FieldValue.increment(event.payment?.amount || 0)
+              });
+            }
+          }
+          
+          res.status(200).send('OK');
+        } catch (error) {
+          console.error('Webhook processing error:', error);
+          res.status(500).send('Internal Server Error');
+        }
+      }
+    } else {
+      res.status(200).send('OK');
+    }
+  });
+
+  // Manual Payment Sync API
+  app.post('/api/btcpay/sync-payments', async (req, res) => {
+    const { userId, email, invoiceId } = req.body;
+    if (!userId) return res.status(400).json({ error: 'Missing userId' });
+
+    try {
+      const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
+      const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
+      const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+
+      console.log(`Syncing payments for user: ${userId} (${email})${invoiceId ? ` with Invoice ID: ${invoiceId}` : ''}`);
+
+      if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
+        return res.json({ 
+          success: false, 
+          message: 'BTCPay is not fully configured on the server. Please ensure BTCPAY_API_KEY and BTCPAY_STORE_ID are set in the environment variables.' 
+        });
+      }
+
+      // 1. Test Connection to BTCPay
+      try {
+        await axios.get(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}`, {
+          headers: { 'Authorization': `token ${BTCPAY_API_KEY}` },
+          timeout: 5000
+        });
+      } catch (connErr: any) {
+        console.error('BTCPay Connection Test Failed:', connErr.response?.data || connErr.message);
+        return res.json({ 
+          success: false, 
+          message: `Server cannot connect to BTCPay: ${connErr.response?.data?.message || connErr.message}. Please verify BTCPAY_BASE_URL and API Key.` 
+        });
+      }
+
+      let invoicesToProcess = [];
+
+      if (invoiceId) {
+        // 2a. Fetch specific invoice
+        try {
+          const response = await axios.get(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices/${invoiceId}`, {
+            headers: { 'Authorization': `token ${BTCPAY_API_KEY}` }
+          });
+          invoicesToProcess = [response.data];
+        } catch (invErr: any) {
+          console.error(`Error fetching specific invoice ${invoiceId}:`, invErr.response?.data || invErr.message);
+          return res.json({ success: false, message: `Could not find invoice ${invoiceId} in this store.` });
+        }
+      } else {
+        // 2b. Fetch recent invoices
+        const response = await axios.get(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+          headers: { 'Authorization': `token ${BTCPAY_API_KEY}` }
+        });
+        invoicesToProcess = response.data;
+      }
+
+      // 3. Match invoices by UID or Email (or just use the specific one if provided)
+      const paidInvoicesForThisUser = invoicesToProcess.filter((inv: any) => {
+        const isPaid = ['Settled', 'Complete', 'Processing'].includes(inv.status);
+        if (!isPaid) return false;
+        
+        if (invoiceId && inv.id === invoiceId) return true; // Force match if specific ID provided
+
+        const meta = inv.metadata || {};
+        const matchesId = meta.userId === userId;
+        const matchesEmail = email && (meta.email === email || meta.buyerEmail === email || inv.buyer?.email === email);
+        
+        return matchesId || matchesEmail;
+      });
+
+      console.log(`Sync Diagnostics for ${userId}:`, {
+        totalInvoicesInStore: invoicesToProcess.length,
+        paidInvoicesFound: paidInvoicesForThisUser.length
+      });
+
+      if (paidInvoicesForThisUser.length === 0) {
+        let hint = '';
+        const userInvoicesAnyStatus = invoicesToProcess.filter((inv: any) => {
+          const meta = inv.metadata || {};
+          return meta.userId === userId || (email && (meta.email === email || meta.buyerEmail === email));
+        });
+
+        if (userInvoicesAnyStatus.length > 0) {
+          const statuses = userInvoicesAnyStatus.map((i: any) => `${i.amount} ${i.currency} (${i.status})`).join(', ');
+          hint = ` Found ${userInvoicesAnyStatus.length} invoices for you: ${statuses}. Payments must be "Settled", "Complete", or "Processing" to activate. If you just paid, please wait a minute for the Bitcoin network to broadcast your transaction.`;
+        } else if (invoicesToProcess.length > 0) {
+          const storeIdMasked = BTCPAY_STORE_ID.substring(0, 4) + '...' + BTCPAY_STORE_ID.substring(BTCPAY_STORE_ID.length - 4);
+          
+          // Show recent invoice amounts to help user identify if they paid the right one
+          const recentInvoices = invoicesToProcess.slice(0, 5).map((inv: any) => {
+            const hasMeta = inv.metadata && Object.keys(inv.metadata).length > 0;
+            return `$${inv.amount} ${inv.currency} (${inv.status})${hasMeta ? ' [Has Metadata]' : ' [No Metadata]'}`;
+          }).join(', ');
+
+          hint = ` Found ${invoicesToProcess.length} total invoices in Store ${storeIdMasked}, but none match your User ID (${userId}) or Email (${email}). Recent invoices in store: ${recentInvoices}. Please ensure you are logged into the same account you used to pay.`;
+        } else {
+          hint = ' No invoices at all were found in the configured BTCPay store.';
+        }
+        
+        return res.json({ 
+          success: false, 
+          message: `No active payments found.${hint}`
+        });
+      }
+
+      let upgraded = false;
+      let upgradePlan = '';
+      let missingParts: string[] = [];
+
+      for (const inv of paidInvoicesForThisUser) {
+        const { planName, paymentType, isSplit } = inv.metadata || { planName: 'Starter', paymentType: 'full_payment', isSplit: false };
+        const split = isSplit === true || isSplit === 'true';
+        
+        // Record payment if not exists
+        const paymentRef = db.collection('payments').doc(inv.id);
+        const paymentDoc = await paymentRef.get();
+        
+        if (!paymentDoc.exists) {
+          await paymentRef.set({
+            userId,
+            planName,
+            paymentType,
+            amount: inv.amount,
+            status: inv.status,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            invoiceId: inv.id
+          });
+        } else {
+          await paymentRef.update({ status: inv.status });
+        }
+
+        // Check upgrade
+        let shouldUpgrade = false;
+        if (!split) {
+          shouldUpgrade = true;
+        } else {
+          const otherPayments = await db.collection('payments')
+            .where('userId', '==', userId)
+            .where('planName', '==', planName)
+            .get();
+          
+          const settledPayments = otherPayments.docs.filter(d => 
+            ['Settled', 'Complete', 'Processing'].includes(d.data().status)
+          );
+          
+          const types = settledPayments.map(d => d.data().paymentType);
+          if (types.includes('admin_fee') && types.includes('affiliate_commission')) {
+            shouldUpgrade = true;
+          } else if (types.includes('full_payment')) {
+            shouldUpgrade = true;
+          } else {
+            if (!types.includes('admin_fee')) missingParts.push('Admin Fee');
+            if (!types.includes('affiliate_commission')) missingParts.push('Affiliate Commission');
+          }
+        }
+
+        if (shouldUpgrade) {
+          upgradePlan = planName;
           await db.collection('users').doc(userId).update({
             plan: planName,
             isPaid: true,
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
           });
-          console.log(`Updated plan for user ${userId} to ${planName}`);
-
-          // 2. Handle Affiliate Logic
-          const userDoc = await db.collection('users').doc(userId).get();
-          const userData = userDoc.data();
-          const referrerUid = userData?.referrerUid;
-
-          if (referrerUid) {
-            const affRef = db.collection('affiliateProfiles').doc(referrerUid);
-            const affDoc = await affRef.get();
-
-            if (affDoc.exists) {
-              const affData = affDoc.data();
-              const newActiveCount = (affData.activeReferralsCount || 0) + 1;
-              const paidCount = affData.paidReferralsCount || 0;
-              
-              await affRef.update({
-                activeReferralsCount: newActiveCount,
-                totalReferralsCount: admin.firestore.FieldValue.increment(1)
-              });
-
-              // Check for payout threshold (2 new referrals)
-              const unpaidReferrals = newActiveCount - paidCount;
-              if (unpaidReferrals >= 2 && affData.btcWalletAddress) {
-                console.log(`Affiliate ${referrerUid} reached payout threshold!`);
-                
-                // Trigger Payout via BTCPay
-                const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
-                const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
-                const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
-
-                // Calculate payout amount (e.g., 70% of 2 payments)
-                // For now, let's assume a fixed amount or fetch from plan prices
-                const payoutAmountUsd = 20; // Placeholder: 20 USD for 2 referrals
-
-                try {
-                  const payoutResponse = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/payouts`, {
-                    destination: affData.btcWalletAddress,
-                    amount: payoutAmountUsd.toString(),
-                    payoutMethodId: 'BTC-CHAIN',
-                    approved: true
-                  }, {
-                    headers: {
-                      'Authorization': `token ${BTCPAY_API_KEY}`,
-                      'Content-Type': 'application/json'
-                    }
-                  });
-
-                  // Update affiliate profile
-                  await affRef.update({
-                    paidReferralsCount: paidCount + 2,
-                    totalEarningsAud: admin.firestore.FieldValue.increment(payoutAmountUsd) // Should be AUD if that's the currency
-                  });
-
-                  // Log Payout
-                  await affRef.collection('payouts').add({
-                    amountBtc: 0, // Will be filled by BTCPay later or use USD
-                    amountUsd: payoutAmountUsd,
-                    status: 'Completed',
-                    btcpayPayoutId: payoutResponse.data.id,
-                    createdAt: admin.firestore.FieldValue.serverTimestamp()
-                  });
-
-                  console.log(`Payout triggered for affiliate ${referrerUid}`);
-                } catch (payoutError: any) {
-                  console.error('Failed to trigger BTCPay payout:', payoutError.response?.data || payoutError.message);
-                }
-              }
-            }
-          }
-        } catch (err) {
-          console.error('Error processing settled invoice:', err);
+          upgraded = true;
         }
       }
-    }
 
-    res.status(200).send('OK');
+      let finalMessage = upgraded 
+        ? `Success! Your account has been upgraded to the ${upgradePlan} plan.` 
+        : 'Payments found and synced, but activation conditions are not yet met.';
+      
+      if (!upgraded && missingParts.length > 0) {
+        finalMessage += ` This plan requires a split payment. You have paid one part, but the following are still missing: ${[...new Set(missingParts)].join(', ')}.`;
+      }
+
+      res.json({ 
+        success: true, 
+        upgraded, 
+        message: finalMessage
+      });
+    } catch (error: any) {
+      console.error('Payment sync error:', error.response?.data || error.message);
+      res.status(500).json({ error: 'Failed to sync payments. Please contact support if this persists.' });
+    }
   });
 
   // Contact Form API
@@ -525,6 +824,67 @@ async function startServer() {
     } catch (error) {
       console.error('Contact API error:', error);
       res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
+  // Verification Email API
+  app.post('/api/auth/send-verification', async (req, res) => {
+    const { email, uid } = req.body;
+    if (!email || !uid) return res.status(400).json({ error: 'Missing fields' });
+
+    try {
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Store code in Firestore
+      await db.collection('verification_codes').doc(uid).set({
+        code,
+        email,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      await sendEmail(
+        email,
+        'Verify your Rizzos AI account',
+        `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #eee; border-radius: 20px; text-align: center;">
+            <h1 style="color: #dc2626; margin-bottom: 20px;">Welcome to Rizzos AI</h1>
+            <p style="color: #4b5563; font-size: 16px; margin-bottom: 30px;">Use the verification code below to secure your account and unlock full access.</p>
+            <div style="background: #f9fafb; padding: 30px; border-radius: 15px; display: inline-block; margin-bottom: 30px;">
+              <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #111827;">${code}</span>
+            </div>
+            <p style="color: #9ca3af; font-size: 12px; margin-top: 30px;">If you didn't request this, please ignore this email.</p>
+          </div>
+        `
+      );
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error sending verification:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/auth/verify-code', async (req, res) => {
+    const { uid, code } = req.body;
+    if (!uid || !code) return res.status(400).json({ error: 'Missing fields' });
+
+    try {
+      const doc = await db.collection('verification_codes').doc(uid).get();
+      if (!doc.exists) return res.status(400).json({ error: 'No verification code found' });
+
+      const data = doc.data();
+      if (data?.code !== code) return res.status(400).json({ error: 'Invalid verification code' });
+
+      // Mark user as verified in Firebase Auth
+      await admin.auth().updateUser(uid, { emailVerified: true });
+      
+      // Delete the code
+      await db.collection('verification_codes').doc(uid).delete();
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error verifying code:', error);
+      res.status(500).json({ error: error.message });
     }
   });
 
@@ -2607,26 +2967,6 @@ async function startServer() {
   setTimeout(processCampaigns, 1000 * 10);
 
 
-  // PayPal Webhook
-  app.post('/api/webhooks/paypal', async (req, res) => {
-    const event = req.body;
-    console.log('PayPal Webhook received:', event.event_type);
-
-    try {
-      if (event.event_type === 'BILLING.SUBSCRIPTION.CREATED' || event.event_type === 'PAYMENT.SALE.COMPLETED') {
-        const resource = event.resource;
-        // ... update user logic ...
-
-        // Send payment success email
-        // await sendEmail(userEmail, 'Payment Successful - Rizzosai', '<h1>Welcome!</h1><p>Your subscription is now active.</p>');
-      }
-      res.status(200).send('OK');
-    } catch (err) {
-      console.error('Webhook error:', err);
-      res.status(500).send('Webhook Error');
-    }
-  });
-
   // Managed DNS Purchase Endpoint
   app.post('/api/managed-dns/purchase', async (req, res) => {
     if (!db) {
@@ -2793,137 +3133,6 @@ async function startServer() {
       console.error('Silent referral error:', err);
       res.json({ referrer: 'rentapog' });
     }
-  });
-
-  // PayPal Integration
-  const PAYPAL_API = process.env.PAYPAL_ENVIRONMENT === 'sandbox' 
-    ? 'https://api-m.sandbox.paypal.com' 
-    : 'https://api-m.paypal.com';
-
-  async function getPayPalAccessToken() {
-    console.log('Getting PayPal access token...');
-    console.log('Using PayPal API:', PAYPAL_API);
-    console.log('PAYPAL_CLIENT_ID exists:', !!process.env.PAYPAL_CLIENT_ID);
-    console.log('PAYPAL_CLIENT_SECRET exists:', !!process.env.PAYPAL_CLIENT_SECRET);
-    console.log('PAYPAL_ENVIRONMENT:', process.env.PAYPAL_ENVIRONMENT);
-
-    const clientId = (process.env.PAYPAL_CLIENTID || process.env.PAYPAL_CLIENT_ID)?.trim();
-    const clientSecret = (process.env.PAYPAL_CLIENT_SECRET || process.env.PAYPAL_CLIENTSECRET)?.trim();
-
-    if (!clientId || !clientSecret) {
-      console.error('PayPal Credentials Missing: PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET is not set');
-      throw new Error('PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET is missing');
-    }
-    const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-    
-    console.log(`Requesting token from: ${PAYPAL_API}/v1/oauth2/token`);
-    console.log(`Auth header (first 10 chars): ${auth.substring(0, 10)}...`);
-    
-    const response = await fetch(`${PAYPAL_API}/v1/oauth2/token`, {
-      method: 'POST',
-      body: 'grant_type=client_credentials',
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
-    
-    const data = await response.json();
-    
-    if (!response.ok) {
-      console.error('PayPal Token API Error Details:', JSON.stringify(data));
-      throw new Error(`Failed to get PayPal access token: ${data.error_description || data.error || 'Unknown error'}`);
-    }
-    
-    console.log('PayPal access token response: Token received');
-    return data.access_token;
-  }
-
-  app.post('/api/paypal/create-order', async (req, res) => {
-    try {
-      const { planId, amount } = req.body;
-      const accessToken = await getPayPalAccessToken();
-      
-      const response = await fetch(`${PAYPAL_API}/v2/checkout/orders`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          intent: 'CAPTURE',
-          purchase_units: [
-            {
-              amount: {
-                currency_code: 'USD',
-                value: amount,
-              },
-              description: `Rizzosai - ${planId} Plan`,
-            },
-          ],
-        }),
-      });
-
-      const order = await response.json();
-      console.log('PayPal Create Order Response:', JSON.stringify(order, null, 2));
-      
-      if (!response.ok) {
-        console.error('PayPal Create Order API Error:', order);
-        return res.status(response.status).json({ error: 'Failed to create PayPal order', details: order });
-      }
-
-      res.json(order);
-    } catch (err) {
-      console.error('PayPal Create Order Error:', err);
-      res.status(500).json({ error: 'Failed to create PayPal order' });
-    }
-  });
-
-  app.post('/api/paypal/capture-order', async (req, res) => {
-    try {
-      const { orderId, userUid, credits } = req.body;
-      console.log('Capturing PayPal order:', orderId, 'for user:', userUid, 'credits:', credits);
-      const accessToken = await getPayPalAccessToken();
-      console.log('Access token obtained for capture');
-
-      const response = await fetch(`${PAYPAL_API}/v2/checkout/orders/${orderId}/capture`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      const captureData = await response.json();
-      console.log('PayPal Capture Response:', JSON.stringify(captureData, null, 2));
-
-      if (response.ok && captureData.status === 'COMPLETED') {
-        // Add credits to user document
-        if (db && userUid) {
-          await db.collection('users').doc(userUid).update({
-            credits: FieldValue.increment(credits),
-            plan: req.body.planId,
-            isPaid: true
-          });
-          console.log('Credits added and plan updated for user:', userUid, 'plan:', req.body.planId, 'amount:', credits);
-        }
-      }
-
-      res.json(captureData);
-    } catch (err) {
-      console.error('PayPal Capture Order Error:', err);
-      res.status(500).json({ error: 'Failed to capture PayPal order' });
-    }
-  });
-
-  app.get('/api/config/paypal', (req, res) => {
-    console.log('PayPal config requested');
-    const clientId = process.env.PAYPAL_CLIENTID || process.env.PAYPAL_CLIENT_ID;
-    if (!clientId) {
-      console.error('PayPal Client ID is not set in environment');
-      return res.status(500).json({ error: 'PayPal configuration missing' });
-    }
-    res.json({ clientId: clientId.trim() });
   });
 
   app.get('/api/website/export/:userId/:websiteId', async (req, res) => {

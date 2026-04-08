@@ -20,7 +20,7 @@ export default function Footer() {
           <Link to={homeLink} className="text-xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600 mb-6 block">
             Rizzosai
           </Link>
-          <p className="text-zinc-500 text-sm">Built for the modern web.</p>
+          <p className="text-zinc-500 text-sm">The infrastructure for affiliate empires.</p>
         </div>
         <div>
           <h4 className="font-bold mb-6">Platform</h4>

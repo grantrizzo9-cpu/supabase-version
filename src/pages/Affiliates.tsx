@@ -29,8 +29,8 @@ export default function Affiliates() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
       <SEO 
-        title="Affiliate Program - Earn 70% Recurring Commission"
-        description="Join the Rizzosai Affiliate Program and earn industry-leading 70% recurring commissions. Promote high-performance hosting and AI tools to your audience."
+        title="Affiliate Program - Earn Up to 75% Recurring Commission"
+        description="Join the Rizzosai Affiliate Program and earn industry-leading 70-75% recurring commissions. Promote high-performance hosting and AI tools to your audience."
         keywords="affiliate program, recurring commission, earn money online, Rizzosai affiliate, high-paying affiliate program"
       />
       {/* Navigation */}
@@ -64,10 +64,10 @@ export default function Affiliates() {
             transition={{ duration: 0.6 }}
           >
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 leading-[1.1]">
-              Partner with <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Rizzosai</span>
+              Build Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Financial Freedom</span>
             </h1>
             <p className="text-xl text-zinc-600 mb-12 max-w-2xl mx-auto leading-relaxed">
-              Join our affiliate program for free and earn industry-leading commissions by promoting a product your audience will love.
+              Partner with the industry's most powerful infrastructure. Join our affiliate program for free and get paid directly in Bitcoin. No banks, no delays, no limits.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to={authLink} className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
@@ -92,10 +92,10 @@ export default function Affiliates() {
                   <div className="p-3 rounded-2xl bg-red-500/10 text-red-600">
                     <TrendingUp className="w-6 h-6" />
                   </div>
-                  <h3 className="text-2xl font-bold">70% Recurring Commission</h3>
+                  <h3 className="text-2xl font-bold">70% to 75% Recurring Commission</h3>
                 </div>
                 <p className="text-zinc-600 leading-relaxed">
-                  You earn 70% of every monthly payment from every customer you refer, for the entire lifetime of their subscription. No caps, no limits.
+                  Start at 70% recurring commission on every payment. Once you reach 10 active referrals, your commission automatically jumps to 75% for life. No caps, no limits.
                 </p>
               </div>
             </div>
@@ -104,8 +104,8 @@ export default function Affiliates() {
               <div className="relative grid grid-cols-2 gap-4">
                 <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm mt-8">
                   <DollarSign className="w-8 h-8 text-red-600 mb-4" />
-                  <div className="text-3xl font-bold mb-1">70%</div>
-                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Recurring</div>
+                  <div className="text-3xl font-bold mb-1">75%</div>
+                  <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Max Commission</div>
                 </div>
                 <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
                   <Users className="w-8 h-8 text-blue-600 mb-4" />
@@ -203,11 +203,11 @@ export default function Affiliates() {
                 </div>
                 <div className="flex items-center justify-between py-4 border-b border-zinc-50">
                   <span className="text-zinc-500 font-medium">Methods</span>
-                  <span className="font-bold">Bitcoin (Instant), PayPal, Wire</span>
+                  <span className="font-bold text-orange-500">Bitcoin (Direct-to-Wallet)</span>
                 </div>
               </div>
               <p className="mt-8 text-zinc-500 text-sm italic">
-                * Bitcoin payouts are available instantly after reaching the referral threshold.
+                * Bitcoin payouts are delivered instantly to your wallet. No middleman, no restrictions, total freedom.
               </p>
             </div>
 
@@ -297,7 +297,7 @@ export default function Affiliates() {
             <div className="text-center">
               <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-8">3</div>
               <h3 className="text-xl font-bold mb-4">Earn Recurring Revenue</h3>
-              <p className="text-zinc-400">Earn a 70% commission every month for every customer who signs up for a hosting plan through your link.</p>
+              <p className="text-zinc-400">Earn up to 75% commission every month for every customer who signs up for a plan through your link.</p>
             </div>
           </div>
         </div>

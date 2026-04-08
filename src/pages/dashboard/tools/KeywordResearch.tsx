@@ -91,10 +91,10 @@ export default function KeywordResearch() {
             <button
               onClick={handleImprove}
               disabled={improving || !topic}
-              className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              title="Improve topic"
+              className="px-6 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 font-bold text-sm whitespace-nowrap"
             >
               {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+              {improving ? 'Improving...' : 'Improve'}
             </button>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { validateBitcoinAddress } from '../../utils/bitcoinValidator';
 
 export default function Settings() {
   const [searchParams] = useSearchParams();
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
-  const [paypalEmail, setPaypalEmail] = useState('');
   const [btcWalletAddress, setBtcWalletAddress] = useState('');
+  const [lightningAddress, setLightningAddress] = useState('');
+  const [btcError, setBtcError] = useState<string | null>(null);
+  const [lnError, setLnError] = useState<string | null>(null);
   const [defaultAffiliateLink, setDefaultAffiliateLink] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,8 +40,8 @@ export default function Settings() {
       const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
       setUserData(userDoc.data());
       setAffiliateData(affDoc.data());
-      setPaypalEmail(affDoc.data()?.paypalEmail || '');
       setBtcWalletAddress(affDoc.data()?.btcWalletAddress || '');
+      setLightningAddress(affDoc.data()?.lightningAddress || '');
       setDefaultAffiliateLink(userDoc.data()?.defaultAffiliateLink || '');
       setApiKeys({
         base44: userDoc.data()?.apiKeys?.base44 || '',
@@ -53,12 +56,33 @@ export default function Settings() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth.currentUser?.uid) return;
+
+    // Validate BTC Address if not empty
+    if (btcWalletAddress.trim() !== '') {
+      const validation = validateBitcoinAddress(btcWalletAddress.trim());
+      if (!validation.isValid) {
+        setBtcError(validation.error || 'Invalid Bitcoin address');
+        return;
+      }
+    }
+    setBtcError(null);
+
+    // Validate Lightning Address if not empty (basic email-like check)
+    if (lightningAddress.trim() !== '') {
+      const lnRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!lnRegex.test(lightningAddress.trim())) {
+        setLnError('Invalid Lightning Address format (e.g. user@getalby.com)');
+        return;
+      }
+    }
+    setLnError(null);
+
     setSaving(true);
     setSuccess(false);
     try {
       await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
-        paypalEmail: paypalEmail,
-        btcWalletAddress: btcWalletAddress
+        btcWalletAddress: btcWalletAddress,
+        lightningAddress: lightningAddress
       });
       await updateDoc(doc(db, 'users', auth.currentUser.uid), {
         defaultAffiliateLink: defaultAffiliateLink,
@@ -120,42 +144,79 @@ export default function Settings() {
             <form onSubmit={handleSave} className="space-y-8">
               <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
                 <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Payout Information</h3>
-                <div className="space-y-2">
-                  <label htmlFor="paypal-email" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">PayPal Email Address</label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
-                    <input
-                      id="paypal-email"
-                      name="paypal-email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="your-paypal@email.com"
-                      value={paypalEmail}
-                      onChange={(e) => setPaypalEmail(e.target.value)}
-                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
-                    />
-                  </div>
-                </div>
-
+                
                 <div className="space-y-2">
                   <label htmlFor="btc-wallet" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Bitcoin Wallet Address</label>
                   <div className="relative">
-                    <Coins className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+                    <Coins className={cn(
+                      "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 transition-colors",
+                      btcError ? "text-red-500" : "text-zinc-400"
+                    )} />
                     <input
                       id="btc-wallet"
                       name="btc-wallet"
                       type="text"
                       placeholder="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
                       value={btcWalletAddress}
-                      onChange={(e) => setBtcWalletAddress(e.target.value)}
-                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 pl-12 pr-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                      onChange={(e) => {
+                        setBtcWalletAddress(e.target.value);
+                        if (btcError) setBtcError(null);
+                      }}
+                      className={cn(
+                        "w-full bg-zinc-50 border rounded-xl py-3.5 pl-12 pr-4 focus:outline-none transition-all text-zinc-900",
+                        btcError ? "border-red-500 focus:border-red-600 ring-1 ring-red-500/20" : "border-zinc-100 focus:border-red-500"
+                      )}
                     />
                   </div>
+                  {btcError && (
+                    <div className="flex items-center gap-2 text-red-600 text-[11px] font-bold animate-in fade-in slide-in-from-top-1">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      {btcError}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="ln-address" className="text-sm font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+                    Lightning Address
+                    <span className="text-[10px] font-normal text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded uppercase tracking-wider">Instant Payouts</span>
+                  </label>
+                  <div className="relative">
+                    <Zap className={cn(
+                      "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 transition-colors",
+                      lnError ? "text-red-500" : "text-zinc-400"
+                    )} />
+                    <input
+                      id="ln-address"
+                      name="ln-address"
+                      type="text"
+                      placeholder="user@getalby.com"
+                      value={lightningAddress}
+                      onChange={(e) => {
+                        setLightningAddress(e.target.value);
+                        if (lnError) setLnError(null);
+                      }}
+                      className={cn(
+                        "w-full bg-zinc-50 border rounded-xl py-3.5 pl-12 pr-4 focus:outline-none transition-all text-zinc-900",
+                        lnError ? "border-red-500 focus:border-red-600 ring-1 ring-red-500/20" : "border-zinc-100 focus:border-red-500"
+                      )}
+                    />
+                  </div>
+                  {lnError && (
+                    <div className="flex items-center gap-2 text-red-600 text-[11px] font-bold animate-in fade-in slide-in-from-top-1">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      {lnError}
+                    </div>
+                  )}
+                  <p className="text-[10px] text-zinc-400 italic">Lightning addresses look like emails and allow for instant, low-fee payouts.</p>
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-4">
-                    <p className="text-xs text-zinc-400">Payment information is only required when you are ready to collect a payout. You can safely remove it at any time.</p>
+                    <p className="text-xs text-zinc-400">
+                      Payment information is only required when you are ready to collect a payout. 
+                      New accounts are pre-filled with the platform's default address—please update it to your own before requesting a payout.
+                    </p>
                     <button
                       type="button"
                       onClick={async () => {
@@ -163,10 +224,8 @@ export default function Settings() {
                         setSaving(true);
                         try {
                           await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
-                            paypalEmail: '',
                             btcWalletAddress: ''
                           });
-                          setPaypalEmail('');
                           setBtcWalletAddress('');
                           setSuccess(true);
                           setTimeout(() => setSuccess(false), 3000);

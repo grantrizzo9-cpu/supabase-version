@@ -1,38 +1,47 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
-import PayPalPayment from '../components/PayPalPayment';
 import BitcoinPayment from '../components/BitcoinPayment';
 import { auth } from '../firebase';
-import { ArrowLeft, Shield } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 
 export default function Payment() {
   const [plan, setPlan] = useState<any>(null);
-  const [paypalClientId, setPaypalClientId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const pendingPlan = localStorage.getItem('pendingPlan');
-    if (!pendingPlan) {
-      navigate('/pricing');
-      return;
-    }
-    setPlan(JSON.parse(pendingPlan));
-
-    const fetchPaypalConfig = async () => {
-      try {
-        const response = await fetch('/api/config/paypal');
-        const data = await response.json();
-        setPaypalClientId(data.clientId);
-      } catch (err) {
-        console.error('Failed to fetch PayPal config:', err);
+    // App.tsx handles auth protection, so we can assume a user exists or is loading
+    // We check localStorage immediately
+    try {
+      const pendingPlan = localStorage.getItem('pendingPlan');
+      if (!pendingPlan) {
+        navigate('/pricing');
+        return;
       }
-    };
-    fetchPaypalConfig();
+      setPlan(JSON.parse(pendingPlan));
+    } catch (err) {
+      console.error('Failed to parse pending plan:', err);
+      setError('Invalid plan data. Please try selecting your plan again.');
+      setTimeout(() => navigate('/pricing'), 3000);
+    }
   }, [navigate]);
 
-  if (!plan || !paypalClientId) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+        <p className="text-red-600 font-bold mb-4">{error}</p>
+        <p className="text-zinc-500 text-sm">Redirecting to pricing...</p>
+      </div>
+    );
+  }
+
+  if (!plan) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-white">
+        <Loader2 className="w-12 h-12 text-red-600 animate-spin" />
+        <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Preparing checkout...</p>
+      </div>
+    );
   }
 
   return (
@@ -53,24 +62,13 @@ export default function Payment() {
             <p className="text-3xl font-bold">${plan.price}</p>
           </div>
 
-          <PayPalScriptProvider options={{ clientId: paypalClientId, vault: true, intent: 'capture' }}>
-            <PayPalPayment 
-              planId={plan.name}
-              amount={plan.price.toString()}
-              userUid={auth.currentUser?.uid || ''}
-              credits={plan.credits}
-              onSuccess={() => {
-                localStorage.removeItem('pendingPlan');
-                navigate('/dashboard');
-              }}
-              onError={(err) => alert(`Payment failed: ${err.message}`)}
-            />
-          </PayPalScriptProvider>
-
           <BitcoinPayment 
             amount={plan.price}
+            basePrice={plan.basePrice}
+            discountAmount={plan.discountAmount}
             planName={plan.name}
             userUid={auth.currentUser?.uid || ''}
+            userEmail={auth.currentUser?.email}
           />
         </div>
       </div>

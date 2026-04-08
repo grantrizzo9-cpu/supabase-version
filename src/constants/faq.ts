@@ -1,42 +1,42 @@
 export const FAQS = [
   {
     q: "What makes [DOMAIN] different from other providers?",
-    a: "We focus on two things: extreme performance and AI-powered workflow automation. Our entire infrastructure is built on enterprise-grade NVMe storage, which is significantly faster than traditional SSD hosting. We pair this with a suite of AI tools designed to help you create content and launch sites faster than ever before."
+    a: "We focus on two things: extreme performance and AI-powered workflow automation. Our entire infrastructure is built on enterprise-grade NVMe storage, which is significantly faster than traditional SSD hosting. We pair this with a suite of AI tools designed to help you dominate your niche and scale faster than ever before."
   },
   {
     q: "Do I need to be a technical expert to use [DOMAIN]?",
-    a: "Not at all. Our platform is designed for both beginners and experts. Our AI Website Builder can create a complete site for you in minutes, and our dashboard makes managing your sites simple. For advanced users, you still have all the power and flexibility you need."
+    a: "Not at all. Our platform is built for entrepreneurs, not just engineers. Our AI Website Builder can launch a complete, high-performance site for you in minutes, while our dashboard keeps management simple. You focus on the strategy; we handle the infrastructure."
   },
   {
     q: "What is Rizzos AI Content?",
-    a: "It's a suite of integrated tools that use artificial intelligence to help you create content. This includes a blog post generator for creating SEO-optimized articles, an ad copy generator for marketing campaigns, and even a full website builder that can create a niche site from a simple prompt."
+    a: "It's your unfair advantage. A suite of integrated tools that use artificial intelligence to generate high-converting blog posts, SEO-optimized articles, and even full niche websites from a single prompt. It's designed to give you the content velocity needed to outpace any competitor."
   },
   {
     q: "Can I move my existing website to [DOMAIN]?",
-    a: "Yes, you can migrate existing websites to our hosting. We provide guides and support to help make the process as smooth as possible."
+    a: "Yes. Migrating to our high-speed NVMe infrastructure is a smart move for any serious affiliate. We provide the tools and support to ensure your transition is seamless and your performance gains are immediate."
   },
   {
     q: "Do you offer an affiliate program?",
-    a: "Yes, we have a generous affiliate program for our partners. You can find more information by clicking the 'Affiliates' link in our website footer. We believe in rewarding those who help us grow."
+    a: "Yes, and it's one of the most competitive in the industry. We believe in building long-term partnerships with those who help us grow. You can find more information by clicking the 'Affiliate Program' link in our footer."
   },
   {
     q: "How much can I earn as an affiliate?",
-    a: "We offer a generous commission structure. While we don't guarantee specific earnings, our top partners build significant recurring income by sharing the value of [DOMAIN] with their audience."
+    a: "Our commission structure is designed to reward high performers. While we don't guarantee specific income, our partners build significant recurring revenue by providing their audience with the best affiliate infrastructure on the market."
   },
   {
     q: "Is there a limit to how many websites I can build?",
-    a: "Depending on your plan, you can build multiple niche websites. Our AI tools are designed to help you scale your portfolio quickly and efficiently."
+    a: "Your plan determines your capacity. Our infrastructure is built to scale with you, allowing you to manage a massive portfolio of niche sites from a single, high-performance dashboard."
   },
   {
     q: "Do you provide training for new affiliate marketers?",
-    a: "Yes! We provide guides, resources, and a community to help you succeed in building and growing your online presence using our AI-powered tools."
+    a: "Absolutely. We provide the guides, resources, and technical foundation you need to succeed. Our goal is to empower you to build a profitable online business using our AI-powered ecosystem."
   },
   {
     q: "What kind of support do you offer?",
-    a: "We offer 24/7 expert support to help with any technical issues or questions you might have while building and managing your sites on [DOMAIN]."
+    a: "We offer 24/7 expert support. Whether it's a technical question about your hosting or a strategy for your AI content, our team is here to ensure your infrastructure never skips a beat."
   },
   {
     q: "Can I use my own domain name?",
-    a: "Absolutely. You can connect your own domain or use one of our subdomains to get started immediately. Our platform handles the DNS and SSL configuration for you."
+    a: "Yes. You can connect your own custom domains or use our subdomains to launch instantly. We handle all the DNS, SSL, and security configurations automatically."
   }
 ];

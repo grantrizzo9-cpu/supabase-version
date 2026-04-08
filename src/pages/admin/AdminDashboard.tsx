@@ -438,6 +438,7 @@ export default function AdminDashboard() {
                 <thead>
                   <tr className="border-b border-zinc-100 bg-zinc-50/50">
                     <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Affiliate</th>
+                    <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Bitcoin Wallet</th>
                     <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Referrals</th>
                     <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Commission Rate</th>
                     <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Total Earnings</th>
@@ -451,6 +452,11 @@ export default function AdminDashboard() {
                         <td className="py-5 px-6">
                           <div className="font-medium text-zinc-900">{user?.username || 'Unknown'}</div>
                           <div className="text-xs text-zinc-500">{user?.email || 'N/A'}</div>
+                        </td>
+                        <td className="py-5 px-6">
+                          <div className="text-xs font-mono text-zinc-500 bg-zinc-50 p-1 rounded border border-zinc-100 truncate max-w-[200px]" title={aff.btcWalletAddress}>
+                            {aff.btcWalletAddress || 'No Wallet Set'}
+                          </div>
                         </td>
                         <td className="py-5 px-6 text-sm text-zinc-500">{aff.totalReferralsCount || 0}</td>
                         <td className="py-5 px-6 text-sm text-zinc-500">{aff.commissionRate || 70}%</td>

@@ -112,7 +112,18 @@ export default function Auth() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        await sendEmailVerification(user);
+        // Use custom verification email to avoid long links and spam filters
+        try {
+          await fetch('/api/auth/send-verification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: user.email, uid: user.uid })
+          });
+        } catch (e) {
+          console.error('Failed to send custom verification:', e);
+          // Fallback to firebase if custom fails
+          await sendEmailVerification(user);
+        }
 
         // Referral logic
         let referrer = searchParams.get('ref');
@@ -178,7 +189,7 @@ export default function Auth() {
         // Initialize affiliate profile
         await setDoc(doc(db, 'affiliateProfiles', user.uid), {
           uid: user.uid,
-          paypalEmail: '',
+          btcWalletAddress: 'bc1q63zx06e7ldar6c092ckm7457554wus99v4w648',
           commissionRate: 70,
           totalEarningsAud: 0,
           activeReferralsCount: 0,
@@ -187,8 +198,8 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
 
-        // await auth.signOut(); // Removed to allow immediate payment
-        navigate('/payment');
+        // Always redirect to dashboard after signup to show the 'locked' state
+        navigate('/dashboard');
       }
     } catch (err: any) {
       setError(err.message);
@@ -268,7 +279,7 @@ export default function Auth() {
 
         await setDoc(doc(db, 'affiliateProfiles', user.uid), {
           uid: user.uid,
-          paypalEmail: '',
+          btcWalletAddress: 'bc1q63zx06e7ldar6c092ckm7457554wus99v4w648',
           commissionRate: 70,
           totalEarningsAud: 0,
           activeReferralsCount: 0,
@@ -277,8 +288,9 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
       }
-      const redirect = searchParams.get('redirect') || '/dashboard';
-      navigate(redirect);
+      
+      // Always redirect to dashboard after sign-in to show the 'locked' state if unpaid
+      navigate('/dashboard');
     } catch (err: any) {
       setError(err.message);
     }
@@ -307,45 +319,18 @@ export default function Auth() {
 
   useEffect(() => {
     if (currentUser) {
-      const pendingPlan = localStorage.getItem('pendingPlan');
-      if (pendingPlan) {
-        navigate('/payment');
-      }
+      const redirect = searchParams.get('redirect') || '/dashboard';
+      navigate(redirect);
     }
-  }, [currentUser, navigate]);
+  }, [currentUser, navigate, searchParams]);
 
   if (currentUser) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-6">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md bg-white border border-zinc-100 p-8 rounded-3xl relative z-10 shadow-xl text-center space-y-6"
-        >
-          <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
-            <User className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold">Already Logged In</h2>
-          <p className="text-zinc-500">
-            You are currently signed in as <span className="font-bold text-zinc-900">{currentUser.email}</span>.
-          </p>
-          <div className="space-y-3">
-            <Link 
-              to="/dashboard"
-              className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2"
-            >
-              Go to Dashboard
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <button
-              onClick={() => signOut(auth)}
-              className="w-full py-4 bg-white border border-zinc-200 text-zinc-700 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-5 h-5" />
-              Sign Out to Test Referral
-            </button>
-          </div>
-        </motion.div>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+          <p className="text-sm font-bold text-zinc-500 animate-pulse">Redirecting to dashboard...</p>
+        </div>
       </div>
     );
   }

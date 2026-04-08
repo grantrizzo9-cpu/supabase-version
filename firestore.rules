@@ -172,7 +172,7 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isFeatureAdmin();
       allow create: if isOwner(userId) && isValidAffiliateProfile(request.resource.data);
       allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified() && 
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paypalEmail', 'btcWalletAddress'])) || 
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['btcWalletAddress'])) || 
                     isSuperAdmin() || 
                     (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
 

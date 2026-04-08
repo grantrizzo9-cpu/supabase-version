@@ -122,18 +122,18 @@ export default function AdGenerator() {
             <button
               onClick={fetchTrends}
               disabled={fetchingTrends}
-              className="px-4 py-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              title="Fetch Trends"
+              className="px-6 py-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50 font-bold text-sm whitespace-nowrap"
             >
               {fetchingTrends ? <Loader2 className="w-5 h-5 animate-spin" /> : <TrendingUp className="w-5 h-5" />}
+              {fetchingTrends ? 'Fetching...' : 'Get Trends'}
             </button>
             <button
               onClick={handleImprove}
               disabled={improving || !details}
-              className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              title="Improve description"
+              className="px-6 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 font-bold text-sm whitespace-nowrap"
             >
               {improving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wand2 className="w-5 h-5" />}
+              {improving ? 'Improving...' : 'Improve'}
             </button>
           </div>
         </div>

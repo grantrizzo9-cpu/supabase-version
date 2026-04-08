@@ -1,4 +1,4 @@
-import { Settings, Zap, LogOut, Home, CreditCard } from 'lucide-react';
+import { Settings, Zap, LogOut, Home, CreditCard, Lock } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { clsx, type ClassValue } from 'clsx';
@@ -57,6 +57,7 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
                   <Icon className="w-4 h-4 mr-3 opacity-40" />
                   {item.name}
                 </div>
+                <Lock className="w-3.5 h-3.5 opacity-40" />
               </div>
             );
           }
@@ -77,18 +78,6 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
             </Link>
           );
         })}
-        <Link
-          to="/pricing"
-          className={cn(
-            "flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-all",
-            location.pathname === '/pricing' 
-              ? "bg-white/10 text-white" 
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
-          )}
-        >
-          <CreditCard className="w-4 h-4 mr-3" />
-          Manage Plan
-        </Link>
       </nav>
 
       <div className="p-4 border-t border-white/10">
@@ -99,7 +88,16 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-white truncate">{user.email}</p>
-              <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">{userPlan || 'Free'}</p>
+              <div className="mt-1">
+                <span className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border",
+                  userPlan === 'Free' 
+                    ? "bg-zinc-800 text-zinc-500 border-zinc-700" 
+                    : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                )}>
+                  {userPlan || 'Free'} Plan
+                </span>
+              </div>
             </div>
           </div>
         </div>

@@ -15,7 +15,9 @@ function cn(...inputs: ClassValue[]) {
 export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [userPlan, setUserPlan] = useState<string | null>(null);
-  const [billingCycle, setBillingCycle] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
+  const [billingCycle, setBillingCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [userLevel, setUserLevel] = useState<number>(0);
+  const [referrerLevel, setReferrerLevel] = useState<number>(99); // Default to all levels if no referrer
   const navigate = useNavigate();
   const authLink = useAffiliateLink('/auth');
   const homeLink = useAffiliateLink('/');
@@ -26,47 +28,91 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
       if (currentUser) {
         const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
         if (userDoc.exists()) {
-          setUserPlan(userDoc.data().plan || 'Free');
+          const data = userDoc.data();
+          setUserPlan(data.plan || 'Free');
+          setUserLevel(data.level || 0);
         }
       } else {
         setUserPlan(null);
+        setUserLevel(0);
       }
     });
     return () => unsubscribe();
   }, []);
 
-  const baseCredits = {
-    starter: 150,
-    pro: 750,
-    diamond: 1500
+  // Fetch referrer's level to restrict advertised plans
+  useEffect(() => {
+    const fetchReferrerLevel = async () => {
+      const pathParts = window.location.pathname.split('/');
+      const potentialUsername = pathParts[1];
+      
+      if (potentialUsername && !['auth', 'dashboard', 'pricing', 'blog', 'payment'].includes(potentialUsername)) {
+        try {
+          const { collection, query, where, getDocs } = await import('firebase/firestore');
+          const q = query(collection(db, 'users'), where('username', '==', potentialUsername));
+          const snapshot = await getDocs(q);
+          if (!snapshot.empty) {
+            const referrerData = snapshot.docs[0].data();
+            setReferrerLevel(referrerData.level || 1); // Default to level 1 if not set
+          }
+        } catch (err) {
+          console.error('Error fetching referrer level:', err);
+        }
+      }
+    };
+    fetchReferrerLevel();
+  }, []);
+
+  const baseDailyRates = [
+    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['1 Website Builder', 'Basic AI Content', 'Email Support'] },
+    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details'] },
+    { level: 3, name: 'Pro', daily: 49, credits: 500, color: 'blue', features: ['10 Website Builders', 'Pro AI Suite', 'Hosting Access', 'Lead Nurturing'] },
+    { level: 4, name: 'Business', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts'] },
+    { level: 5, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains'] },
+    { level: 6, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Unlimited Websites', 'White-label Options', 'Dedicated Account Manager', 'Early Feature Access'] }
+  ];
+
+  const getMultiplier = (cycle: string) => {
+    switch (cycle) {
+      case 'daily': return 1;
+      case 'weekly': return 7;
+      case 'monthly': return 30;
+      default: return 1;
+    }
   };
 
-  const plans = {
-    weekly: [
-      { name: 'Starter Weekly', price: 4.95, credits: baseCredits.starter / 4, desc: 'Basic access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get Weekly', type: 'subscription' },
-      { name: 'Pro Weekly', price: 13, credits: baseCredits.pro / 4, desc: 'Advanced access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get Weekly', type: 'subscription' },
-      { name: 'Diamond Weekly', price: 26, credits: baseCredits.diamond / 4, desc: 'Ultimate access for 1 week.', features: ['1 week access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get Weekly', type: 'subscription' }
-    ],
-    monthly: [
-      { name: 'Starter Monthly', price: 10, credits: baseCredits.starter, desc: 'Basic monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get Monthly', type: 'subscription' },
-      { name: 'Pro Monthly', price: 49, credits: baseCredits.pro, desc: 'Advanced monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get Monthly', type: 'subscription' },
-      { name: 'Diamond Monthly', price: 99, credits: baseCredits.diamond, desc: 'Ultimate monthly access.', features: ['1 month access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get Monthly', type: 'subscription' }
-    ],
-    quarterly: [
-      { name: 'Starter 3 Months', price: 27, credits: baseCredits.starter * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get 3 Months', type: 'subscription' },
-      { name: 'Pro 3 Months', price: 133, credits: baseCredits.pro * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get 3 Months', type: 'subscription' },
-      { name: 'Diamond 3 Months', price: 268, credits: baseCredits.diamond * 3, desc: 'Save 10% on 3 months.', features: ['3 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get 3 Months', type: 'subscription' }
-    ],
-    yearly: [
-      { name: 'Starter 12 Months', price: 90, credits: baseCredits.starter * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Basic AI Content', 'Email Support'], color: 'zinc', cta: 'Get 12 Months', type: 'subscription' },
-      { name: 'Pro 12 Months', price: 441, credits: baseCredits.pro * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Pro AI Tools', 'Lead Nurturing', 'Video Scripts', 'Email Support'], color: 'emerald', cta: 'Get 12 Months', type: 'subscription' },
-      { name: 'Diamond 12 Months', price: 891, credits: baseCredits.diamond * 12, desc: 'Save 25% on 12 months.', features: ['12 months access', 'Website Builder', 'Domain Registrar Details', 'Hosting Access', 'Full AI Tools', 'Priority Support', 'Live Chat', 'Advanced Analytics', 'Custom Domains'], color: 'blue', cta: 'Get 12 Months', type: 'subscription' }
-    ]
+  const getDiscount = (cycle: string) => {
+    switch (cycle) {
+      case 'daily': return 0;
+      case 'weekly': return 0.025; // 2.5% discount
+      case 'monthly': return 0.05; // 5% discount
+      default: return 0;
+    }
   };
 
-  const filteredPlans = plans[billingCycle].filter(plan => {
-    const planName = plan.name.split(' ')[0]; // Starter, Pro, Diamond
-    return planName !== (userPlan || 'Free');
+  const currentPlans = baseDailyRates.map(base => {
+    const multiplier = getMultiplier(billingCycle);
+    const discount = getDiscount(billingCycle);
+    const rawPrice = base.daily * multiplier;
+    const finalPrice = Number((rawPrice * (1 - discount)).toFixed(2));
+    
+    return {
+      ...base,
+      price: finalPrice,
+      basePrice: rawPrice,
+      discountAmount: Number((rawPrice * discount).toFixed(2)),
+      desc: `${billingCycle.charAt(0).toUpperCase() + billingCycle.slice(1)} access.`,
+      cta: `Get ${base.name}`,
+      type: 'subscription'
+    };
+  });
+
+  const filteredPlans = currentPlans.filter(plan => {
+    // 1. Don't show current plan
+    if (plan.name === userPlan) return false;
+    
+    // 2. Restriction: Only show plans at or below the referrer's level
+    return plan.level <= referrerLevel;
   });
 
   return (
@@ -82,15 +128,15 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
           </Link>
         )}
         <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight">
-          Simple, Transparent <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Pricing for Growth.</span>
+          Unlock Your <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Earning Potential.</span>
         </h1>
         <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
-          Choose the plan that fits your ambition. All plans include our core AI engine and high-performance hosting.
+          Choose the infrastructure that powers your success. Pay with Bitcoin for total privacy and zero restrictions.
         </p>
         <div className="mt-12 flex justify-center">
           <div className="bg-zinc-100 p-1 rounded-full flex gap-1">
-            {(['weekly', 'monthly', 'quarterly', 'yearly'] as const).map((cycle) => (
+            {(['daily', 'weekly', 'monthly'] as const).map((cycle) => (
               <button
                 key={cycle}
                 onClick={() => setBillingCycle(cycle)}
@@ -99,11 +145,17 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                   billingCycle === cycle ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
                 )}
               >
-                {cycle} {cycle === 'quarterly' ? '(-10%)' : cycle === 'yearly' ? '(-30%)' : ''}
+                {cycle} {cycle === 'weekly' ? '(-2.5%)' : cycle === 'monthly' ? '(-5%)' : ''}
               </button>
             ))}
           </div>
         </div>
+        
+        {referrerLevel < 6 && (
+          <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-500 rounded-full text-xs font-bold uppercase tracking-widest">
+            <Shield size={14} /> Showing plans authorized by your referrer
+          </div>
+        )}
         <div className="mt-8 flex flex-col items-center justify-center gap-4">
           <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
             <Shield size={16} />
@@ -113,7 +165,7 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {filteredPlans.map((plan) => (
           <div 
             key={plan.name}
@@ -126,8 +178,14 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
               <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
               <div className="flex items-baseline gap-1 mb-4">
                 <span className="text-4xl font-bold">${plan.price}</span>
-                <span className="text-zinc-500">{plan.type === 'subscription' ? '/cycle' : ''}</span>
+                <span className="text-zinc-500">/{billingCycle}</span>
               </div>
+              {plan.discountAmount > 0 && (
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="text-xs text-zinc-400 line-through">${plan.basePrice}</span>
+                  <span className="text-xs font-bold text-emerald-600">Save ${plan.discountAmount}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 mb-4">
                 <div className="px-2 py-1 rounded bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                   <Coins size={10} /> Bitcoin Accepted
@@ -151,11 +209,18 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                 localStorage.setItem('pendingPlan', JSON.stringify({
                   name: plan.name,
                   price: plan.price,
+                  basePrice: plan.basePrice,
+                  discountAmount: plan.discountAmount,
                   credits: plan.credits,
+                  level: plan.level,
                   billingCycle: billingCycle
                 }));
                 if (!user) {
-                  navigate('/auth?mode=signup&redirect=/payment');
+                  const redirectPath = `/payment`;
+                  const signupUrl = authLink.includes('?') 
+                    ? `${authLink}&mode=signup&redirect=${redirectPath}`
+                    : `${authLink}?mode=signup&redirect=${redirectPath}`;
+                  navigate(signupUrl);
                 } else {
                   navigate('/payment');
                 }

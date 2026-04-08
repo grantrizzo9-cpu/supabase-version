@@ -11,7 +11,7 @@ export const guidesData = [
 
 Welcome to the Rizzo AI Partner Program! Your goal is simple: help people discover how easy it is to build a website with AI, and get paid for it. 
 
-However, the internet is full of "get rich quick" schemes that get accounts banned by TikTok, Instagram, and payment processors like PayPal. **We do not do that here.** We build real, sustainable income by providing actual value.
+However, the internet is full of "get rich quick" schemes that get accounts banned by TikTok, Instagram, and payment processors. **We do not do that here.** We build real, sustainable income by providing actual value.
 
 ## 1. The Golden Rule: Sell the Solution, Not the Income
 Social media platforms and payment processors hate "make money online" spam. If your videos say *"Click my link to make $500 a day!"*, your account will be banned.
@@ -311,10 +311,10 @@ This strategy brings in highly targeted, ready-to-buy traffic that converts incr
     content: `
 # Compliance & Longevity: Protecting Your Business
 
-The fastest way to lose your affiliate account, get banned from PayPal, or get your social media deleted is by acting like a scammer. We want you to build a business that lasts for decades. Here are the iron-clad rules of promoting Rizzo AI safely.
+The fastest way to lose your affiliate account, get banned from payment processors, or get your social media deleted is by acting like a scammer. We want you to build a business that lasts for decades. Here are the iron-clad rules of promoting Rizzo AI safely.
 
 ## 1. NO Income Claims
-This is the #1 rule of the FTC (Federal Trade Commission) and payment processors like Stripe and PayPal.
+This is the #1 rule of the FTC (Federal Trade Commission) and payment processors like Stripe and Bitcoin-based systems.
 *   **NEVER say:** "Use Rizzo AI and you will make $10,000 this month!"
 *   **NEVER say:** "Quit your job and get rich building AI websites."
 *   **Instead, focus on the tool:** "Rizzo AI saves you 40 hours of coding." or "Start your own web design side-hustle by building sites faster with AI."

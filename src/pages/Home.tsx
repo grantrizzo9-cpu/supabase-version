@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check } from 'lucide-react';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -111,12 +111,12 @@ export default function Home() {
       {/* Hero Section */}
       <main className="py-24 px-8 text-center border-b border-zinc-100">
         <h1 className="font-display text-5xl lg:text-7xl leading-[0.9] uppercase tracking-tighter mb-6">
-          Launch Your <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-purple-500 to-blue-600">AI-Powered Website</span><br />
-          Today
+          Build Your <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-purple-500 to-blue-600">Financial Empire</span><br />
+          With Rizzos AI
         </h1>
         <p className="text-xl text-zinc-500 mb-12 max-w-2xl mx-auto font-light">
-          Get started with high-speed hosting and a suite of AI tools to build and grow your online presence.
+          High-performance NVMe hosting meets cutting-edge AI. Get paid directly in Bitcoin with zero restrictions. No middlemen, no delays—just pure profit delivered straight to your wallet.
         </p>
         <div className="flex gap-4 justify-center">
           <Link 
@@ -134,8 +134,8 @@ export default function Home() {
       {/* Features Grid */}
       <section id="features" className="py-24 px-8 bg-zinc-50">
         <div className="max-w-7xl mx-auto text-center mb-16">
-          <h2 className="text-3xl font-bold mb-4">Features to Power Your Success</h2>
-          <p className="text-zinc-500">An integrated platform to build, launch, and scale your online projects.</p>
+          <h2 className="text-3xl font-bold mb-4">Infrastructure Built for Performance</h2>
+          <p className="text-zinc-500">Everything you need to outpace the competition and maximize your ROI.</p>
         </div>
         <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
           {[
@@ -179,6 +179,64 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Crypto Advantage Section */}
+      <section className="py-24 px-8 bg-zinc-900 text-white overflow-hidden relative">
+        <div className="absolute top-0 left-0 w-full h-full bg-red-600/5 pointer-events-none" />
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center relative z-10">
+          <div>
+            <span className="inline-block px-4 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold uppercase tracking-widest mb-6">
+              The Bitcoin Advantage
+            </span>
+            <h2 className="text-4xl md:text-6xl font-bold mb-6 leading-tight uppercase tracking-tighter">
+              Zero Restrictions. <br />
+              <span className="text-orange-500">Instant Payouts.</span>
+            </h2>
+            <p className="text-zinc-400 text-lg mb-8 leading-relaxed">
+              We've cut out the banks and the red tape. By using Bitcoin, we offer you total financial freedom. No "pending" periods, no frozen accounts, and no limits on how much you can earn. Your cash is delivered straight to your wallet, globally, instantly.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
+                <Shield className="text-orange-500 mb-4" size={24} />
+                <h4 className="font-bold mb-2">Total Privacy</h4>
+                <p className="text-sm text-zinc-500">Secure, anonymous transactions that keep your business your business.</p>
+              </div>
+              <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
+                <Zap className="text-orange-500 mb-4" size={24} />
+                <h4 className="font-bold mb-2">Global Access</h4>
+                <p className="text-sm text-zinc-500">Get paid anywhere in the world without worrying about local banking restrictions.</p>
+              </div>
+            </div>
+          </div>
+          <div className="relative">
+            <div className="absolute inset-0 bg-orange-500/20 blur-[100px] rounded-full" />
+            <div className="relative p-8 rounded-[40px] bg-zinc-800 border border-white/10 shadow-2xl">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
+                    <Coins className="text-white w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Direct Payout</p>
+                    <p className="text-xl font-black">BTC Settled</p>
+                  </div>
+                </div>
+                <div className="px-3 py-1 bg-emerald-500/20 text-emerald-500 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                  Confirmed
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="h-4 w-full bg-white/5 rounded" />
+                <div className="h-4 w-2/3 bg-white/5 rounded" />
+                <div className="pt-4 border-t border-white/10">
+                  <p className="text-sm text-zinc-400 mb-2">Transaction Hash</p>
+                  <p className="text-[10px] font-mono text-orange-500 break-all">0x7f8e9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Rizzos AI */}
       <section id="ai" className="py-24 px-8">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
@@ -190,22 +248,22 @@ export default function Home() {
             loading="lazy"
           />
           <div>
-            <h2 className="text-4xl font-bold mb-6">Rizzos AI</h2>
-            <p className="text-zinc-500 mb-8 leading-relaxed">Stop wrestling with content. Our built-in Rizzos AI is your secret weapon. Generate high-quality blog posts, captivating ad copy, and even video scripts in minutes. Create entire niche websites with a few clicks. Our AI tools give you the content velocity you need to dominate any niche.</p>
-            <Link to={authLink} className="text-red-600 font-bold hover:text-red-700">Try the Rizzos AI →</Link>
+            <h2 className="text-4xl font-bold mb-6">Rizzos AI: Your Unfair Advantage</h2>
+            <p className="text-zinc-500 mb-8 leading-relaxed">Content velocity is your competitive edge. Rizzos AI isn't just a tool; it's your secret weapon. Generate high-converting blog posts, captivating ad copy, and even video scripts in minutes. Create entire niche websites with a few clicks. Stop writing, start scaling.</p>
+            <Link to={authLink} className="text-red-600 font-bold hover:text-red-700">Experience Rizzos AI →</Link>
           </div>
         </div>
       </section>
 
       {/* How It Works */}
       <section className="py-24 px-8 text-center">
-        <h2 className="text-3xl font-bold mb-4">How it Works</h2>
-        <p className="text-zinc-500 mb-16">In just three easy steps, you can be on your way to building a valuable online asset.</p>
+        <h2 className="text-3xl font-bold mb-4">The Path to Dominance</h2>
+        <p className="text-zinc-500 mb-16">In just three easy steps, you can launch a high-performance asset that outpaces the competition.</p>
         <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-12">
           {[
-            { step: "1", title: "Build Your Website", desc: "Choose your plan and use our AI tools to instantly launch a professional, high-speed website for your brand or project." },
-            { step: "2", title: "Experience the Value", desc: "Use our platform's powerful AI content studio and fast NVMe hosting to grow your online presence and see the results for yourself." },
-            { step: "3", title: "Grow Your Audience", desc: "Leverage your high-performance site and AI content tools to attract visitors, build a community, and establish your brand online." }
+            { step: "1", title: "Deploy Infrastructure", desc: "Choose your plan and use our automated tools to instantly launch a professional, high-speed website on enterprise NVMe hosting." },
+            { step: "2", title: "Generate Content", desc: "Leverage Rizzos AI to create SEO-optimized blogs, ad copy, and niche sites. Build your content velocity and establish authority." },
+            { step: "3", title: "Scale Your Empire", desc: "Use our high-performance ecosystem to attract traffic, convert visitors, and grow your recurring revenue without technical friction." }
           ].map((item, i) => (
             <div key={i} className="space-y-4">
               <div className="w-12 h-12 bg-red-600 text-white rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-6">{item.step}</div>
@@ -275,8 +333,8 @@ export default function Home() {
 
       {/* Final CTA */}
       <section className="py-24 px-8 text-center bg-zinc-50">
-        <h2 className="text-5xl font-bold mb-8">Ready to Launch Your Next Big Idea?</h2>
-        <p className="text-xl text-zinc-500 mb-12 max-w-xl mx-auto">Join the elite circle of entrepreneurs building their businesses on Rizzosai. No fluff. Just performance.</p>
+        <h2 className="text-5xl font-bold mb-8">Ready to Scale Your Profits?</h2>
+        <p className="text-xl text-zinc-500 mb-12 max-w-xl mx-auto">Join the elite circle of entrepreneurs building their businesses on Rizzosai. No fluff. Just pure performance.</p>
         <button
           onClick={() => {
             if (auth.currentUser) {

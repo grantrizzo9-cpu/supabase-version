@@ -6,8 +6,6 @@ import Markdown from 'react-markdown';
 import { jsPDF } from 'jspdf';
 import PricingContent from '../components/PricingContent';
 import { Info, Lightbulb, Star, AlertTriangle, ShieldCheck, Mail, Send, CheckCircle2, ChevronDown, ArrowRight, Wand2, Loader2, Download, Shield, Check } from 'lucide-react';
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
-import PayPalPayment from './PayPalPayment';
 import { THEMES } from '../constants/themes';
 import { db, auth } from '../firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -652,7 +650,7 @@ The ${domainName} Team
             </EditableSection>
           )}
 
-          {/* Detailed Disclosure Section (PayPal Compliance) */}
+          {/* Detailed Disclosure Section */}
           {data.affiliateDisclosure && (
             <section className="py-12 px-6 bg-white border-b border-zinc-50">
               <div className="max-w-4xl mx-auto p-8 rounded-3xl bg-zinc-50 border border-zinc-100 italic text-zinc-500 text-sm leading-relaxed relative overflow-hidden">

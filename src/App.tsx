@@ -44,6 +44,7 @@ import GettingStarted from './pages/dashboard/GettingStarted';
 import AIModels from './pages/dashboard/AIModels';
 import APIKeys from './pages/dashboard/APIKeys';
 import AppDownload from './pages/dashboard/AppDownload';
+import Plans from './pages/dashboard/Plans';
 import StandaloneVideoGenerator from './pages/dashboard/tools/StandaloneVideoGenerator';
 
 // Admin Pages
@@ -73,33 +74,15 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Test connection to Firestore
-    const testConnection = async () => {
-      try {
-        await getDocFromServer(doc(db, 'test', 'connection'));
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('the client is offline')) {
-          console.error("Please check your Firebase configuration. The client is offline.");
-        }
-      }
-    };
-    testConnection();
-
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       console.log('App.tsx: onAuthStateChanged triggered', { uid: currentUser?.uid, email: currentUser?.email });
       try {
-        if (currentUser && !currentUser.emailVerified && currentUser.providerData.some(p => p.providerId === 'password')) {
-          console.log('App.tsx: User not verified, logging out');
-          setUser(null);
-          setIsAdmin(false);
-        } else if (currentUser) {
-          if (user?.uid !== currentUser?.uid) {
-            console.log('App.tsx: User changed, updating state');
-            setUser(currentUser);
-            const adminStatus = currentUser.email === ADMIN_EMAIL;
-            console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
-            setIsAdmin(adminStatus);
-          }
+        if (currentUser) {
+          console.log('App.tsx: User logged in, updating state');
+          setUser(currentUser);
+          const adminStatus = currentUser.email === ADMIN_EMAIL;
+          setIsAdmin(adminStatus);
+          console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
         } else {
           console.log('App.tsx: No user session found');
           setUser(null);
@@ -115,7 +98,7 @@ export default function App() {
       }
     });
 
-    // Safety timeout: if auth state doesn't resolve in 5 seconds, stop loading
+    // Safety timeout: if auth state doesn't resolve in 3 seconds, stop loading
     const timeoutId = setTimeout(() => {
       setLoading(prev => {
         if (prev) {
@@ -124,7 +107,7 @@ export default function App() {
         }
         return prev;
       });
-    }, 5000);
+    }, 3000);
 
     return () => {
       unsubscribe();
@@ -132,11 +115,16 @@ export default function App() {
     };
   }, []);
 
-  // console.log('App.tsx: rendering', { loading, user: user?.uid });
+  const isPaymentSuccess = window.location.search.includes('payment=success');
+
+  // If we are loading, show a clean spinner
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-white text-zinc-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+          {isPaymentSuccess && <p className="text-sm font-bold animate-pulse">Finalizing your upgrade...</p>}
+        </div>
       </div>
     );
   }
@@ -160,7 +148,7 @@ export default function App() {
                 <Route path="/affiliates" element={<Affiliates />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth" />} />
+                <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth?mode=signup&redirect=/payment" />} />
                 <Route path="/crypto-guide" element={<CryptoGuide />} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
                 <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
@@ -192,6 +180,7 @@ export default function App() {
                   <Route path="ai-models" element={<AIModels />} />
                   <Route path="leads" element={<Leads />} />
                   <Route path="settings" element={<Settings />} />
+                  <Route path="plans" element={<Plans />} />
                   <Route path="api-keys" element={<APIKeys user={user} />} />
                   <Route path="video-generator" element={<StandaloneVideoGenerator />} />
                   <Route path="download" element={<AppDownload />} />

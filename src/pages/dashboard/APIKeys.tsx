@@ -27,6 +27,7 @@ interface UserKeys {
   openai?: string;
   anthropic?: string;
   google?: string;
+  lightningNodeConfig?: string;
 }
 
 export default function APIKeys({ user }: APIKeysProps) {
@@ -59,10 +60,10 @@ export default function APIKeys({ user }: APIKeysProps) {
     setMessage(null);
     try {
       await setDoc(doc(db, 'user_secrets', user.uid), keys, { merge: true });
-      setMessage({ type: 'success', text: 'Your API keys have been securely updated.' });
+      setMessage({ type: 'success', text: 'Your configuration has been securely updated.' });
     } catch (error) {
       console.error('Error saving keys:', error);
-      setMessage({ type: 'error', text: 'Failed to save keys. Please try again.' });
+      setMessage({ type: 'error', text: 'Failed to save configuration. Please try again.' });
     } finally {
       setSaving(false);
     }
@@ -87,37 +88,94 @@ export default function APIKeys({ user }: APIKeysProps) {
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-widest border border-red-100">
           <ShieldCheck className="w-3 h-3" /> Secure Infrastructure
         </div>
-        <h1 className="text-3xl font-bold text-zinc-900">Custom API Keys</h1>
+        <h1 className="text-3xl font-bold text-zinc-900">Custom API Keys & Nodes</h1>
         <p className="text-zinc-500 max-w-2xl">
-          Use your own API keys to power Rizzo's AI tools. Your keys are encrypted and stored securely in your private vault.
+          Use your own API keys and Lightning nodes to power Rizzo's AI tools. Your data is encrypted and stored securely in your private vault.
         </p>
       </section>
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* API Key Form */}
         <div className="lg:col-span-2 space-y-6">
-          <form onSubmit={handleSave} className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-6">
-            <div className="space-y-4">
-              {/* OpenAI */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
-                  OpenAI API Key
-                </label>
-                <div className="relative">
-                  <input
-                    type={showKeys['openai'] ? 'text' : 'password'}
-                    value={keys.openai || ''}
-                    onChange={(e) => setKeys({ ...keys, openai: e.target.value })}
-                    placeholder="sk-..."
-                    className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleShow('openai')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
-                  >
-                    {showKeys['openai'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+          <form onSubmit={handleSave} className="bg-white border border-zinc-100 rounded-3xl p-8 shadow-sm space-y-8">
+            <div className="space-y-6">
+              <h3 className="text-lg font-bold text-zinc-900 border-b border-zinc-100 pb-4 flex items-center gap-2">
+                <Key className="w-5 h-5 text-red-600" />
+                AI Provider Keys
+              </h3>
+              
+              <div className="grid gap-6">
+                {/* OpenAI */}
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-zinc-700">
+                    OpenAI API Key
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showKeys['openai'] ? 'text' : 'password'}
+                      value={keys.openai || ''}
+                      onChange={(e) => setKeys({ ...keys, openai: e.target.value })}
+                      placeholder="sk-..."
+                      className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleShow('openai')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-zinc-600 transition-colors"
+                    >
+                      {showKeys['openai'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <h3 className="text-lg font-bold text-zinc-900 border-b border-zinc-100 pb-4 flex items-center gap-2">
+                <Zap className="w-5 h-5 text-red-600" />
+                Lightning Node Connection
+              </h3>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-zinc-700 flex items-center gap-2">
+                    Node Connection String
+                    <span className="text-[10px] font-normal text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded uppercase tracking-wider">BTCPay Format</span>
+                  </label>
+                  <div className="relative">
+                    <textarea
+                      rows={3}
+                      value={keys.lightningNodeConfig || ''}
+                      onChange={(e) => setKeys({ ...keys, lightningNodeConfig: e.target.value })}
+                      placeholder="type=lnd-rest;server=https://mylnd:8080/;macaroon=..."
+                      className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-mono text-xs leading-relaxed"
+                    />
+                  </div>
+                  <p className="text-[10px] text-zinc-400 leading-relaxed italic">
+                    Example: type=lnd-rest;server=https://mylnd:8080/;macaroon=abef263adfe...
+                  </p>
+                </div>
+
+                <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-100 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-zinc-600">
+                    <Info className="w-4 h-4 text-red-600" />
+                    Supported Node Types
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      'LND (REST API)',
+                      'Core Lightning',
+                      'Phoenixd (HTTP)',
+                      'Eclair (HTTPS)',
+                      'LNDhub',
+                      'Blink (GraphQL)'
+                    ].map(type => (
+                      <div key={type} className="flex items-center gap-2 text-[10px] text-zinc-500">
+                        <div className="w-1 h-1 bg-red-500 rounded-full" />
+                        {type}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

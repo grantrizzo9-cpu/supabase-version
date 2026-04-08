@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -15,6 +15,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export default function MainDashboard() {
+  console.log('CONNECTED');
   console.log('MainDashboard component rendering');
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
@@ -33,8 +34,16 @@ export default function MainDashboard() {
   const [newDeadline, setNewDeadline] = useState('');
   const [loadingTodos, setLoadingTodos] = useState(true);
   const [addingTodo, setAddingTodo] = useState(false);
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') === 'success') {
+      setShowSuccessToast(true);
+      window.history.replaceState({}, '', window.location.pathname);
+      setTimeout(() => setShowSuccessToast(false), 5000);
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -46,30 +55,40 @@ export default function MainDashboard() {
       setDeferredPrompt(null);
     });
 
-    const fetchData = async () => {
-      if (!auth.currentUser?.uid) return;
-      
-      try {
-        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        setUserData(userDoc.data());
+    if (!auth.currentUser) return;
 
-        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
-        setAffiliateData(affDoc.data());
-        
-        const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-        const referralsSnapshot = await getDocs(referralsQuery);
-        setReferralCount(referralsSnapshot.size);
-        
-        const projectsQuery = query(collection(db, 'users', auth.currentUser.uid, 'contentProjects'), where('uid', '==', auth.currentUser.uid));
-        const projectsSnapshot = await getDocs(projectsQuery);
-        setProjects(projectsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      } catch (err: any) {
-        console.error("Dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
+    // Real-time user data
+    const unsubscribeUser = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snapshot) => {
+      if (snapshot.exists()) {
+        setUserData(snapshot.data());
       }
-    };
-    fetchData();
+      setLoading(false);
+    }, (err) => {
+      console.error("User data subscription error:", err);
+      setLoading(false);
+    });
+
+    // Real-time affiliate data
+    const unsubscribeAffiliate = onSnapshot(doc(db, 'affiliateProfiles', auth.currentUser.uid), (snapshot) => {
+      if (snapshot.exists()) {
+        setAffiliateData(snapshot.data());
+      }
+    });
+
+    // Referrals count
+    const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
+    getDocs(referralsQuery).then(snapshot => {
+      setReferralCount(snapshot.size);
+    });
+
+    // Projects
+    const projectsQuery = query(
+      collection(db, 'users', auth.currentUser.uid, 'contentProjects'), 
+      where('uid', '==', auth.currentUser.uid)
+    );
+    getDocs(projectsQuery).then(snapshot => {
+      setProjects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
 
     // To-do list subscription
     const todosQuery = query(
@@ -86,9 +105,11 @@ export default function MainDashboard() {
     });
 
     return () => {
+      unsubscribeUser();
+      unsubscribeAffiliate();
       unsubscribeTodos();
     };
-  }, []);
+  }, [auth.currentUser?.uid]);
 
   const handleAddTodo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,7 +185,49 @@ export default function MainDashboard() {
   ];
 
   return (
-    <div className="space-y-10 p-8">
+    <div className="space-y-10 p-8 relative">
+      {userData?.plan === 'Free' && (
+        <div className="absolute inset-0 z-40 backdrop-blur-[2px] bg-white/30 flex items-center justify-center p-6">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-md w-full bg-white border border-zinc-100 shadow-2xl rounded-3xl p-10 text-center space-y-6"
+          >
+            <div className="w-20 h-20 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto">
+              <Lock className="w-10 h-10" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold text-zinc-900">Dashboard Locked</h2>
+              <p className="text-zinc-500">
+                Your account is currently inactive. Please complete your payment to activate your dashboard and start building your empire.
+              </p>
+            </div>
+            <Link 
+              to="/dashboard/plans"
+              className="w-full py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all flex items-center justify-center gap-2 group"
+            >
+              Activate Account
+              <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+            </Link>
+            <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
+              Instant Activation via Bitcoin
+            </p>
+          </motion.div>
+        </div>
+      )}
+      {showSuccessToast && (
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="fixed top-24 right-8 z-50 bg-emerald-600 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-emerald-500"
+        >
+          <CheckCircle2 className="w-6 h-6" />
+          <div>
+            <p className="font-bold">Payment Successful!</p>
+            <p className="text-xs text-emerald-100">Your account has been upgraded. Welcome aboard!</p>
+          </div>
+        </motion.div>
+      )}
       {/* Hero Section with Professional Image */}
       <section className="relative rounded-3xl overflow-hidden h-64 flex items-center p-10 shadow-2xl">
         <img 
@@ -174,9 +237,25 @@ export default function MainDashboard() {
           referrerPolicy="no-referrer"
         />
         <div className="absolute inset-0 bg-zinc-900/60" />
-        <div className="relative z-10 text-white">
-          <h1 className="text-4xl font-bold mb-2">Welcome back, {userData?.username}!</h1>
-          <p className="text-zinc-200 text-lg">Your affiliate empire is growing. Let's optimize today.</p>
+        <div className="relative z-10 text-white w-full flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <h1 className="text-4xl font-bold mb-2">Welcome back, {userData?.username}!</h1>
+            <p className="text-zinc-200 text-lg">Your affiliate empire is growing. Let's optimize today.</p>
+          </div>
+          <div className="flex flex-col items-start md:items-end gap-2">
+            <div className={cn(
+              "px-4 py-2 rounded-xl border backdrop-blur-md flex items-center gap-2",
+              userData?.plan === 'Free' 
+                ? "bg-zinc-900/40 border-zinc-700 text-zinc-400" 
+                : "bg-emerald-500/20 border-emerald-500/50 text-emerald-400"
+            )}>
+              <Zap className={cn("w-4 h-4", userData?.plan === 'Free' ? "text-zinc-500" : "fill-emerald-400 text-emerald-400")} />
+              <span className="text-xs font-bold uppercase tracking-widest">{userData?.plan || 'Free'} Plan</span>
+            </div>
+            {userData?.plan !== 'Free' && (
+              <p className="text-[10px] font-bold text-emerald-500/80 uppercase tracking-tighter">Active Infrastructure</p>
+            )}
+          </div>
         </div>
       </section>
 

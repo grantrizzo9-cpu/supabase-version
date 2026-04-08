@@ -17,7 +17,6 @@
     "@google-cloud/secret-manager": "^6.1.1",
     "@google/genai": "^1.47.0",
     "@monaco-editor/react": "^4.7.0",
-    "@paypal/react-paypal-js": "^9.0.1",
     "@sendgrid/mail": "^8.1.6",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.14",
