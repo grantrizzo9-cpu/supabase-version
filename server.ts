@@ -753,7 +753,7 @@ async function startServer() {
       }
 
       // 3. Match invoices by UID or Email (or just use the specific one if provided)
-      const paidInvoicesForThisUser = invoicesToProcess.filter((inv: any) => {
+      let paidInvoicesForThisUser = invoicesToProcess.filter((inv: any) => {
         const isPaid = ['Settled', 'Complete', 'Processing'].includes(inv.status);
         if (!isPaid) return false;
         
@@ -765,6 +765,9 @@ async function startServer() {
         
         return matchesId || matchesEmail;
       });
+
+      // Sort by creation time (oldest first) so that the newest payment is processed last and "wins"
+      paidInvoicesForThisUser.sort((a: any, b: any) => (a.createdTime || 0) - (b.createdTime || 0));
 
       console.log(`Sync Diagnostics for ${userId}:`, {
         totalInvoicesInStore: invoicesToProcess.length,
