@@ -50,10 +50,62 @@ async function getAdminRegistrarSettings() {
       namesilo_sandbox: data?.namesilo_sandbox || false,
       cloudflare_api_token: data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '',
       cloudflare_zone_id: data?.cloudflare_zone_id || '',
-      cloudflare_account_id: data?.cloudflare_account_id || ''
+      cloudflare_account_id: data?.cloudflare_account_id || '',
+      bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
+      business_type: data?.business_type || 'Sole Proprietorship',
+      business_overview: data?.business_overview || '',
+      customer_segments: data?.customer_segments || '',
+      annual_revenue: data?.annual_revenue || ''
     };
   } catch (err) {
     console.error('Error fetching admin registrar settings:', err);
+    return null;
+  }
+}
+
+async function getRegistrarSettings(userId: string) {
+  if (!db) return null;
+  try {
+    const userSettingsDoc = await db.collection('registrar_settings').doc(userId).get();
+    const adminSettings = await getAdminRegistrarSettings();
+    
+    if (!userSettingsDoc.exists) return adminSettings;
+    
+    const data = userSettingsDoc.data();
+    const userSettings = {
+      namecheap_username: data?.namecheap_username ? decrypt(data.namecheap_username) : '',
+      opensrs_username: data?.opensrs_username || '',
+      namecheap_api_key: data?.namecheap_api_key ? decrypt(data.namecheap_api_key) : '',
+      opensrs_api_key: data?.opensrs_api_key ? decrypt(data.opensrs_api_key) : '',
+      namesilo_api_key: data?.namesilo_api_key ? decrypt(data.namesilo_api_key) : '',
+      namecheap_sandbox: data?.namecheap_sandbox || false,
+      opensrs_sandbox: data?.opensrs_sandbox || false,
+      namesilo_sandbox: data?.namesilo_sandbox || false,
+      // Always use admin Cloudflare settings for hosting
+      cloudflare_api_token: adminSettings?.cloudflare_api_token || '',
+      cloudflare_zone_id: adminSettings?.cloudflare_zone_id || '',
+      cloudflare_account_id: adminSettings?.cloudflare_account_id || ''
+    };
+
+    // Fallback to admin settings for individual registrars if user hasn't provided them
+    if (!userSettings.namecheap_api_key) {
+      userSettings.namecheap_api_key = adminSettings?.namecheap_api_key || '';
+      userSettings.namecheap_username = adminSettings?.namecheap_username || '';
+      userSettings.namecheap_sandbox = adminSettings?.namecheap_sandbox || false;
+    }
+    if (!userSettings.opensrs_api_key) {
+      userSettings.opensrs_api_key = adminSettings?.opensrs_api_key || '';
+      userSettings.opensrs_username = adminSettings?.opensrs_username || '';
+      userSettings.opensrs_sandbox = adminSettings?.opensrs_sandbox || false;
+    }
+    if (!userSettings.namesilo_api_key) {
+      userSettings.namesilo_api_key = adminSettings?.namesilo_api_key || '';
+      userSettings.namesilo_sandbox = adminSettings?.namesilo_sandbox || false;
+    }
+
+    return userSettings;
+  } catch (err) {
+    console.error('Error fetching registrar settings:', err);
     return null;
   }
 }
@@ -1396,24 +1448,24 @@ async function startServer() {
   // Domain Management Routes
   app.post('/api/domains/check', async (req, res) => {
     try {
-      const { domain, registrar = 'namesilo' } = req.body;
-      const adminSettings = await getAdminRegistrarSettings();
+      const { domain, registrar = 'namesilo', userId } = req.body;
+      const settings = await getRegistrarSettings(userId || 'rentapog');
       let result;
 
       if (registrar === 'namesilo') {
         result = await callNameSilo('checkRegisterAvailability', { domains: domain }, {
-          apiKey: adminSettings?.namesilo_api_key,
-          useSandbox: adminSettings?.namesilo_sandbox
+          apiKey: settings?.namesilo_api_key,
+          useSandbox: settings?.namesilo_sandbox
         });
       } else if (registrar === 'namecheap') {
         result = await callNamecheap('namecheap.domains.check', { DomainList: domain }, {
-          apiKey: adminSettings?.namecheap_api_key,
-          username: adminSettings?.namecheap_username
+          apiKey: settings?.namecheap_api_key,
+          username: settings?.namecheap_username
         });
       } else if (registrar === 'opensrs') {
         result = await callOpenSRS('LOOKUP', 'DOMAIN', { domain }, {
-          apiKey: adminSettings?.opensrs_api_key,
-          username: adminSettings?.opensrs_username
+          apiKey: settings?.opensrs_api_key,
+          username: settings?.opensrs_username
         });
       } else {
         return res.status(400).json({ error: 'Unsupported registrar' });
@@ -1428,24 +1480,24 @@ async function startServer() {
 
   app.post('/api/domains/purchase', async (req, res) => {
     try {
-      const { domain, registrar = 'opensrs', contactInfo } = req.body;
-      const adminSettings = await getAdminRegistrarSettings();
+      const { domain, registrar = 'opensrs', contactInfo, userId } = req.body;
+      const settings = await getRegistrarSettings(userId || 'rentapog');
       let result;
 
       if (registrar === 'opensrs') {
         result = await callOpenSRS('SW_REGISTER', 'DOMAIN', { domain, ...contactInfo }, {
-          apiKey: adminSettings?.opensrs_api_key,
-          username: adminSettings?.opensrs_username
+          apiKey: settings?.opensrs_api_key,
+          username: settings?.opensrs_username
         });
       } else if (registrar === 'namesilo') {
         result = await callNameSilo('registerDomain', { domain, ...contactInfo }, {
-          apiKey: adminSettings?.namesilo_api_key,
-          useSandbox: adminSettings?.namesilo_sandbox
+          apiKey: settings?.namesilo_api_key,
+          useSandbox: settings?.namesilo_sandbox
         });
       } else if (registrar === 'namecheap') {
         result = await callNamecheap('namecheap.domains.create', { DomainName: domain, ...contactInfo }, {
-          apiKey: adminSettings?.namecheap_api_key,
-          username: adminSettings?.namecheap_username
+          apiKey: settings?.namecheap_api_key,
+          username: settings?.namecheap_username
         });
       } else {
         return res.status(400).json({ error: 'Unsupported registrar' });
@@ -1611,15 +1663,37 @@ async function startServer() {
     if (!userId || !domain) return res.status(400).json({ error: 'Missing required fields' });
 
     try {
-      const records = [
-        { type: 'A', name: '@', content: '216.239.32.21', proxied: false },
-        { type: 'A', name: '@', content: '216.239.34.21', proxied: false },
-        { type: 'A', name: '@', content: '216.239.36.21', proxied: false },
-        { type: 'A', name: '@', content: '216.239.38.21', proxied: false },
-        { type: 'TXT', name: '@', content: 'fah-claim=401xrtletwx' },
-        { type: 'CNAME', name: '_acme-challenge_gmymgfc4s1t', content: 'fkyss90acmi.10.authorize.certificatemanager.goog.', proxied: false },
-        { type: 'CNAME', name: 'www', content: 'ghs.googlehosted.com', proxied: false }
-      ];
+      // Fetch domain config for instructions
+      const configDoc = await db.collection('domain_configs').doc(domain.toLowerCase()).get();
+      const instructions = configDoc.exists ? configDoc.data()?.instructions : null;
+
+      const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
+      const txtRecord = instructions?.txtRecord || 'fah-claim=verification';
+      const acmeCname = instructions?.acmeCname;
+      const acmeTarget = instructions?.acmeTarget;
+
+      const records = [];
+      
+      // A Records
+      for (const ip of aRecords) {
+        records.push({ type: 'A', name: '@', content: ip, proxied: false });
+      }
+      
+      // TXT Record
+      records.push({ type: 'TXT', name: '@', content: txtRecord });
+      
+      // CNAME Record (www)
+      records.push({ type: 'CNAME', name: 'www', content: 'ghs.googlehosted.com', proxied: false });
+      
+      // ACME Challenge CNAME
+      if (acmeCname && acmeTarget) {
+        records.push({ 
+          type: 'CNAME', 
+          name: acmeCname.replace(`.${domain}`, ''), 
+          content: acmeTarget, 
+          proxied: false 
+        });
+      }
 
       const results = [];
       for (const record of records) {
@@ -1675,6 +1749,9 @@ async function startServer() {
     } catch (err: any) {
       if (err.response) {
         console.error('Cloudflare API Error Response:', JSON.stringify(err.response.data));
+        if (err.response.status === 401 || err.response.status === 403) {
+          throw new Error('Cloudflare Authentication Error: Please check your API Token and ensure it has "Zone.DNS: Edit" permissions.');
+        }
       }
       throw err;
     }
@@ -2178,6 +2255,22 @@ async function startServer() {
       // In production, you'd use the Firebase Hosting API here.
       console.log(`Simulating Firebase Hosting site creation for ${domain}`);
       
+      const instructions = {
+        aRecords: ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'],
+        txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
+        cname: 'ghs.googlehosted.com',
+        acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
+        acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
+      };
+
+      // Save instructions for later use by auto-config
+      await db.collection('domain_configs').doc(domain.toLowerCase()).set({
+        userId,
+        siteId,
+        instructions,
+        updatedAt: new Date().toISOString()
+      });
+      
       // We'll store the mapping so the renderer knows which site to show
       await db.collection('domain_mappings').doc(domain.toLowerCase()).set({
         userId,
@@ -2198,13 +2291,7 @@ async function startServer() {
       res.json({ 
         success: true, 
         message: 'Domain connected successfully to our hosting platform.',
-        instructions: {
-          aRecords: ['216.239.32.21', '216.239.34.21'],
-          txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
-          cname: 'ghs.googlehosted.com',
-          acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
-          acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
-        }
+        instructions
       });
     } catch (error: any) {
       console.error('Firebase Hosting Error:', error);
@@ -2458,7 +2545,12 @@ async function startServer() {
         namesilo_sandbox: data?.namesilo_sandbox || false,
         cloudflare_api_token: data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '',
         cloudflare_zone_id: data?.cloudflare_zone_id || '',
-        cloudflare_account_id: data?.cloudflare_account_id || ''
+        cloudflare_account_id: data?.cloudflare_account_id || '',
+        bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
+        business_type: data?.business_type || '',
+        business_overview: data?.business_overview || '',
+        customer_segments: data?.customer_segments || '',
+        annual_revenue: data?.annual_revenue || ''
       };
       res.json({ settings });
     } catch (err) {
@@ -2506,6 +2598,11 @@ async function startServer() {
       if (settings.namesilo_sandbox !== undefined) encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
       if (settings.cloudflare_zone_id) encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
       if (settings.cloudflare_account_id) encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
+      if (settings.bitcoin_affiliate_link !== undefined) encryptedSettings.bitcoin_affiliate_link = settings.bitcoin_affiliate_link;
+      if (settings.business_type !== undefined) encryptedSettings.business_type = settings.business_type;
+      if (settings.business_overview !== undefined) encryptedSettings.business_overview = settings.business_overview;
+      if (settings.customer_segments !== undefined) encryptedSettings.customer_segments = settings.customer_segments;
+      if (settings.annual_revenue !== undefined) encryptedSettings.annual_revenue = settings.annual_revenue;
       
       console.log(`Saving settings to registrar_settings/${userId}`);
       await db.collection('registrar_settings').doc(userId).set(encryptedSettings, { merge: true });
@@ -2513,6 +2610,18 @@ async function startServer() {
     } catch (err) {
       console.error('Error saving registrar settings:', err);
       res.status(500).json({ error: 'Failed to save settings' });
+    }
+  });
+
+  app.get('/api/public/settings', async (req, res) => {
+    try {
+      const adminSettings = await getAdminRegistrarSettings();
+      res.json({
+        bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://swan.com/international'
+      });
+    } catch (err) {
+      console.error('Error fetching public settings:', err);
+      res.status(500).json({ error: 'Failed to fetch public settings' });
     }
   });
 
@@ -2525,18 +2634,22 @@ async function startServer() {
     }
 
     try {
-      const adminSettings = await getAdminRegistrarSettings();
-      if (!adminSettings) {
+      const userSettings = await getRegistrarSettings(userId);
+      if (!userSettings) {
         return res.status(404).json({ error: 'Registrar settings not found' });
       }
-      
-      const namecheapApiKey = adminSettings.namecheap_api_key || process.env.NAMECHEAP_API_KEY;
-      const opensrsApiKey = adminSettings.opensrs_api_key || process.env.OPENSRS_API_KEY;
-      const namesiloApiKey = adminSettings.namesilo_api_key || process.env.NAMESILO_API_KEY;
 
-      const namecheapUsername = adminSettings.namecheap_username || process.env.NAMECHEAP_USERNAME;
-      const opensrsUsername = adminSettings.opensrs_username || process.env.OPENSRS_USERNAME;
-      const namesiloSandbox = adminSettings.namesilo_sandbox;
+      // Fetch domain config for instructions
+      const configDoc = await db.collection('domain_configs').doc(domain.toLowerCase()).get();
+      const instructions = configDoc.exists ? configDoc.data()?.instructions : null;
+      
+      const namecheapApiKey = userSettings.namecheap_api_key || process.env.NAMECHEAP_API_KEY;
+      const opensrsApiKey = userSettings.opensrs_api_key || process.env.OPENSRS_API_KEY;
+      const namesiloApiKey = userSettings.namesilo_api_key || process.env.NAMESILO_API_KEY;
+
+      const namecheapUsername = userSettings.namecheap_username || process.env.NAMECHEAP_USERNAME;
+      const opensrsUsername = userSettings.opensrs_username || process.env.OPENSRS_USERNAME;
+      const namesiloSandbox = userSettings.namesilo_sandbox;
 
       // Fetch public IP for registrar whitelisting
       let publicIp = '127.0.0.1';
@@ -2549,7 +2662,7 @@ async function startServer() {
 
       if (registrar === 'namecheap') {
         if (!namecheapApiKey || !namecheapUsername) return res.status(400).json({ error: 'Namecheap credentials missing' });
-        const isSandbox = adminSettings.namecheap_sandbox;
+        const isSandbox = userSettings.namecheap_sandbox;
         const baseUrl = isSandbox 
           ? 'https://api.sandbox.namecheap.com/xml.response' 
           : 'https://api.namecheap.com/xml.response';
@@ -2564,13 +2677,28 @@ async function startServer() {
           TLD: domain.split('.')[1],
           'HostName1': '@',
           'RecordType1': 'A',
-          'Address1': '34.170.109.5',
+          'Address1': instructions?.aRecords?.[0] || '216.239.32.21',
           'TTL1': '60',
           'HostName2': 'www',
           'RecordType2': 'CNAME',
-          'Address2': 'ghs.googlehosted.com',
+          'Address2': instructions?.cname || 'ghs.googlehosted.com',
           'TTL2': '60'
         });
+        
+        // Add more records if available
+        if (instructions?.aRecords?.[1]) {
+          params.append('HostName3', '@');
+          params.append('RecordType3', 'A');
+          params.append('Address3', instructions.aRecords[1]);
+          params.append('TTL3', '60');
+        }
+        if (instructions?.txtRecord) {
+          params.append('HostName4', '@');
+          params.append('RecordType4', 'TXT');
+          params.append('Address4', instructions.txtRecord);
+          params.append('TTL4', '60');
+        }
+
         console.log(`Calling Namecheap API: ${baseUrl}?${params.toString()}`);
         const response = await axios.get(`${baseUrl}?${params.toString()}`);
         if (response.data && response.data.includes('Status="Error"')) {
@@ -2585,8 +2713,14 @@ async function startServer() {
         }
       } else if (registrar === 'opensrs') {
         if (!opensrsApiKey || !opensrsUsername) return res.status(400).json({ error: 'OpenSRS credentials missing' });
-        const isSandbox = adminSettings.opensrs_sandbox;
+        const isSandbox = userSettings.opensrs_sandbox;
         const host = isSandbox ? 'https://horizon.opensrs.net:55443' : 'https://rr-n1-tor.opensrs.net:55443';
+        
+        const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
+        const txtRecord = instructions?.txtRecord || 'fah-claim=verification';
+        const acmeCname = instructions?.acmeCname;
+        const acmeTarget = instructions?.acmeTarget;
+
         const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
 <!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
 <OPS_envelope>
@@ -2605,18 +2739,19 @@ async function startServer() {
                 <item key="domain">${domain}</item>
                 <item key="dns_zone">
                     <dt_array>
+                        ${aRecords.map(ip => `
                         <item>
                             <dt_assoc>
                                 <item key="type">A</item>
                                 <item key="name">@</item>
-                                <item key="value">34.170.109.5</item>
+                                <item key="value">${ip}</item>
                             </dt_assoc>
-                        </item>
+                        </item>`).join('')}
                         <item>
                             <dt_assoc>
                                 <item key="type">TXT</item>
                                 <item key="name">@</item>
-                                <item key="value">fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be</item>
+                                <item key="value">${txtRecord}</item>
                             </dt_assoc>
                         </item>
                         <item>
@@ -2626,6 +2761,14 @@ async function startServer() {
                                 <item key="value">ghs.googlehosted.com</item>
                             </dt_assoc>
                         </item>
+                        ${acmeCname && acmeTarget ? `
+                        <item>
+                            <dt_assoc>
+                                <item key="type">CNAME</item>
+                                <item key="name">${acmeCname.replace(`.${domain}`, '')}</item>
+                                <item key="value">${acmeTarget}</item>
+                            </dt_assoc>
+                        </item>` : ''}
                     </dt_array>
                 </item>
             </dt_assoc>
@@ -2640,7 +2783,7 @@ async function startServer() {
         const finalSignature = crypto.createHash('md5').update(signature + opensrsApiKey).digest('hex');
         
         console.log(`Calling OpenSRS API: ${host}`);
-        console.log(`OpenSRS Username: ${adminSettings.opensrs_username}`);
+        console.log(`OpenSRS Username: ${userSettings.opensrs_username}`);
         console.log(`OpenSRS Domain: ${domain}`);
         console.log(`OpenSRS XML Request: ${xml}`);
         console.log(`OpenSRS Signature: ${finalSignature}`);

@@ -1,7 +1,21 @@
 import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 export default function GettingStarted() {
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+
+  useEffect(() => {
+    fetch('/api/public/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.bitcoin_affiliate_link) {
+          setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+        }
+      })
+      .catch(err => console.error('Error fetching public settings:', err));
+  }, []);
+
   return (
     <div className="max-w-4xl mx-auto space-y-10 p-6">
       <section className="text-center space-y-4">
@@ -66,6 +80,19 @@ export default function GettingStarted() {
             <h2 className="text-xl font-bold text-zinc-900">Earn Extra Cash</h2>
             <p className="text-zinc-600 mt-1">
               Want to make some extra money? You can share your personal <Link to="/dashboard/referrals" className="text-green-600 font-bold">Affiliate Link</Link> with friends and family. If they sign up using your link, you earn a commission!
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex gap-4">
+          <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 font-bold text-xl flex-shrink-0">₿</div>
+          <div>
+            <h2 className="text-xl font-bold text-zinc-900">Get Bitcoin (No Fees)</h2>
+            <p className="text-zinc-600 mt-1">
+              To activate your account and receive commissions, you'll need Bitcoin. We recommend using <a href={bitcoinAffiliateLink} target="_blank" rel="noopener noreferrer" className="text-orange-600 font-bold hover:underline">Swan Bitcoin</a>. It's the simplest way to buy Bitcoin with zero fees for international users.
+            </p>
+            <p className="text-zinc-800 font-medium mt-2">
+              Check out our <Link to="/crypto-guide" className="text-orange-600 font-bold">Crypto Guide</Link> for step-by-step instructions.
             </p>
           </div>
         </div>

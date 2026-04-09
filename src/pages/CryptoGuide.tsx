@@ -1,18 +1,33 @@
 import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 export default function CryptoGuide() {
   const navigate = useNavigate();
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+
+  useEffect(() => {
+    fetch('/api/public/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.bitcoin_affiliate_link) {
+          setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+        }
+      })
+      .catch(err => console.error('Error fetching public settings:', err));
+  }, []);
 
   const steps = [
     {
-      title: "Choose an Australian Exchange",
-      desc: "Reputable exchanges that support PayID/Osko for instant deposits.",
+      title: "Choose a Reliable Exchange",
+      desc: "Reputable exchanges with low to zero fees for buying Bitcoin.",
       icon: <ShieldCheck className="w-6 h-6 text-emerald-500" />,
       options: [
-        { name: "CoinJar", url: "https://www.coinjar.com/au/", benefit: "Oldest & very reliable" },
-        { name: "Swyftx", url: "https://swyftx.com/au/", benefit: "Great mobile app" },
-        { name: "Independent Reserve", url: "https://www.independentreserve.com/au", benefit: "Best for large amounts" }
+        { name: "Swan Bitcoin", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
+        { name: "Strike", url: "https://strike.me/", benefit: "Zero fees, instant buys (US & Global)" },
+        { name: "River Financial", url: "https://river.com/", benefit: "High security, zero fee DCA" },
+        { name: "CoinJar", url: "https://www.coinjar.com/au/", benefit: "Best for Australia (PayID)" },
+        { name: "Swyftx", url: "https://swyftx.com/au/", benefit: "Great mobile app (Australia)" }
       ]
     },
     {
@@ -39,8 +54,8 @@ export default function CryptoGuide() {
           <ArrowLeft className="w-5 h-5" /> Back
         </button>
 
-        <h1 className="text-4xl md:text-6xl font-bold mb-6">How to Buy Bitcoin in Australia</h1>
-        <p className="text-xl text-zinc-600 mb-12">Follow this simple guide to get Bitcoin using PayID for instant access.</p>
+        <h1 className="text-4xl md:text-6xl font-bold mb-6">How to Buy Bitcoin</h1>
+        <p className="text-xl text-zinc-600 mb-12">Follow this simple guide to get Bitcoin with zero fees and instant access.</p>
 
         <div className="space-y-12">
           {steps.map((step, index) => (

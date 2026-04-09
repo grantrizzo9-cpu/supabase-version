@@ -722,6 +722,12 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                       />
                     </div>
                     
+                    <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl">
+                      <p className="text-[10px] text-amber-800 leading-relaxed">
+                        <strong>Important:</strong> You must click <strong>"Deploy Website"</strong> below at least once before using "Connect Domain Automatically" to ensure your unique security records are generated.
+                      </p>
+                    </div>
+                    
                     <p className="text-xs text-zinc-400">
                       Note: You must own a domain name for this to work. If you haven't bought one yet, go to the "1. Get a Domain" tab.
                     </p>

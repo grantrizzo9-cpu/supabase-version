@@ -35,6 +35,7 @@ export default function MainDashboard() {
   const [loadingTodos, setLoadingTodos] = useState(true);
   const [addingTodo, setAddingTodo] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -103,6 +104,16 @@ export default function MainDashboard() {
       console.error("Todos subscription error:", error);
       setLoadingTodos(false);
     });
+
+    // Fetch public settings
+    fetch('/api/public/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.bitcoin_affiliate_link) {
+          setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+        }
+      })
+      .catch(err => console.error('Error fetching public settings:', err));
 
     return () => {
       unsubscribeUser();
@@ -358,7 +369,7 @@ export default function MainDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -380,6 +391,28 @@ export default function MainDashboard() {
             </motion.div>
           );
         })}
+        
+        {/* Bitcoin Affiliate Card */}
+        <motion.a
+          href={bitcoinAffiliateLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          whileHover={{ y: -4 }}
+          className="p-8 rounded-3xl bg-orange-50 border border-orange-100 shadow-sm hover:shadow-md transition-all group"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div className="p-4 rounded-2xl bg-orange-500 text-white">
+              <div className="w-8 h-8 flex items-center justify-center font-bold text-2xl">₿</div>
+            </div>
+            <div className="px-3 py-1 bg-orange-200 text-orange-800 text-[10px] font-bold rounded-full uppercase tracking-wider">
+              No Fees
+            </div>
+          </div>
+          <div className="text-2xl font-black mb-2 text-zinc-900">Buy Bitcoin</div>
+          <div className="text-sm font-bold text-orange-600 uppercase tracking-wider flex items-center gap-2">
+            Get Started <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+          </div>
+        </motion.a>
       </div>
 
       {/* Deploy Website Section */}

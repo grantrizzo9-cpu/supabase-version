@@ -10,9 +10,10 @@ function cn(...inputs: ClassValue[]) {
 
 interface RegistrarSettingsProps {
   user: User;
+  isAdmin: boolean;
 }
 
-export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
+export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsProps) {
   const [settings, setSettings] = useState({
     namecheap_username: '',
     opensrs_username: '',
@@ -24,7 +25,12 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
     namesilo_sandbox: false,
     cloudflare_api_token: '',
     cloudflare_zone_id: '',
-    cloudflare_account_id: ''
+    cloudflare_account_id: '',
+    bitcoin_affiliate_link: '',
+    business_type: '',
+    business_overview: '',
+    customer_segments: '',
+    annual_revenue: ''
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -158,6 +164,11 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
       </div>
 
       <div className="space-y-6 bg-white p-6 border border-zinc-200 rounded-2xl">
+        <div className="pb-4 border-b border-zinc-100">
+          <h2 className="text-lg font-bold text-zinc-900">Registrar Credentials</h2>
+          <p className="text-sm text-zinc-500">Enter your own API keys to manage your domains directly. If left blank, we'll use the platform's default credentials.</p>
+        </div>
+
         <div>
           <div className="flex justify-between items-center">
             <label className="block text-sm font-medium">Namecheap Username</label>
@@ -174,6 +185,7 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             value={settings.namecheap_username}
             onChange={e => setSettings({...settings, namecheap_username: e.target.value})}
             className="w-full p-2 border rounded"
+            placeholder="Your Namecheap Username"
           />
         </div>
         <div>
@@ -192,6 +204,7 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             value={settings.namecheap_api_key}
             onChange={e => setSettings({...settings, namecheap_api_key: e.target.value})}
             className="w-full p-2 border rounded"
+            placeholder="Your Namecheap API Key"
           />
         </div>
         <div>
@@ -210,6 +223,7 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             value={settings.opensrs_username}
             onChange={e => setSettings({...settings, opensrs_username: e.target.value})}
             className="w-full p-2 border rounded"
+            placeholder="Your OpenSRS Username"
           />
         </div>
         <div>
@@ -228,6 +242,7 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             value={settings.opensrs_api_key}
             onChange={e => setSettings({...settings, opensrs_api_key: e.target.value})}
             className="w-full p-2 border rounded"
+            placeholder="Your OpenSRS API Key"
           />
         </div>
         <div>
@@ -246,62 +261,140 @@ export default function RegistrarSettings({ user }: RegistrarSettingsProps) {
             value={settings.namesilo_api_key}
             onChange={e => setSettings({...settings, namesilo_api_key: e.target.value})}
             className="w-full p-2 border rounded"
+            placeholder="Your NameSilo API Key"
           />
         </div>
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">Cloudflare API Token</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, cloudflare_api_token: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="password" 
-            value={settings.cloudflare_api_token}
-            onChange={e => setSettings({...settings, cloudflare_api_token: e.target.value})}
-            className="w-full p-2 border rounded"
-          />
-        </div>
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">Cloudflare Zone ID</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, cloudflare_zone_id: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="text" 
-            value={settings.cloudflare_zone_id}
-            onChange={e => setSettings({...settings, cloudflare_zone_id: e.target.value})}
-            className="w-full p-2 border rounded"
-          />
-        </div>
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">Cloudflare Account ID</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, cloudflare_account_id: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="text" 
-            value={settings.cloudflare_account_id}
-            onChange={e => setSettings({...settings, cloudflare_account_id: e.target.value})}
-            className="w-full p-2 border rounded"
-          />
-        </div>
+
+        {isAdmin && (
+          <>
+            <div className="pt-6 pb-4 border-t border-zinc-100">
+              <h2 className="text-lg font-bold text-zinc-900">Admin Hosting Settings (Cloudflare)</h2>
+              <p className="text-sm text-zinc-500">These settings control the platform's hosting infrastructure. All customer sites are hosted on this account.</p>
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Cloudflare API Token</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, cloudflare_api_token: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="password" 
+                value={settings.cloudflare_api_token}
+                onChange={e => setSettings({...settings, cloudflare_api_token: e.target.value})}
+                className="w-full p-2 border rounded"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Cloudflare Zone ID</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, cloudflare_zone_id: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.cloudflare_zone_id}
+                onChange={e => setSettings({...settings, cloudflare_zone_id: e.target.value})}
+                className="w-full p-2 border rounded"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Cloudflare Account ID</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, cloudflare_account_id: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.cloudflare_account_id}
+                onChange={e => setSettings({...settings, cloudflare_account_id: e.target.value})}
+                className="w-full p-2 border rounded"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Bitcoin Affiliate Link</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, bitcoin_affiliate_link: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.bitcoin_affiliate_link}
+                onChange={e => setSettings({...settings, bitcoin_affiliate_link: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="https://swan.com/international?affiliate=YOUR_ID"
+              />
+              <p className="text-[10px] text-zinc-400 mt-1">This link will be shown to all users on their dashboard and in the guides.</p>
+            </div>
+
+            <div className="pt-6 pb-4 border-t border-zinc-100">
+              <h2 className="text-lg font-bold text-zinc-900">Business Profile</h2>
+              <p className="text-sm text-zinc-500">Store your business details for affiliate applications and professional profiles.</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium">Business Type</label>
+              <input 
+                type="text" 
+                value={settings.business_type}
+                onChange={e => setSettings({...settings, business_type: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="e.g. Sole Proprietorship"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium">Business Overview</label>
+              <textarea 
+                value={settings.business_overview}
+                onChange={e => setSettings({...settings, business_overview: e.target.value})}
+                className="w-full p-2 border rounded h-24"
+                placeholder="Brief overview of your business..."
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium">Customer Segments & Revenue Streams</label>
+              <textarea 
+                value={settings.customer_segments}
+                onChange={e => setSettings({...settings, customer_segments: e.target.value})}
+                className="w-full p-2 border rounded h-24"
+                placeholder="Customer segments, revenue streams, etc."
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium">Business Annual Revenue</label>
+              <input 
+                type="text" 
+                value={settings.annual_revenue}
+                onChange={e => setSettings({...settings, annual_revenue: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="e.g. $50,000 - $100,000"
+              />
+            </div>
+          </>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex items-center gap-2">
             <input 
