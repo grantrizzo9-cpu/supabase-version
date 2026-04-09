@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { Check, Coins, Zap, Star, Shield, ArrowRight, RefreshCw } from 'lucide-react';
-import { PLAN_QUOTAS, PlanType } from '../../constants';
+import { PLAN_QUOTAS, PlanType, getBasePlan } from '../../constants';
 import { auth } from '../../firebase';
 import { motion } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
@@ -15,6 +15,8 @@ export default function Plans() {
   const { userPlan } = useOutletContext<{ userPlan: string | null }>();
   const [billingCycle, setBillingCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const navigate = useNavigate();
+
+  const baseUserPlan = getBasePlan(userPlan);
 
   if (userPlan === null) {
     return (
@@ -79,7 +81,7 @@ export default function Plans() {
   };
 
   const plans = Object.entries(PLAN_QUOTAS)
-    .filter(([name]) => name !== 'Free' && name !== userPlan)
+    .filter(([name]) => name !== 'Free' && name !== baseUserPlan)
     .map(([name, data]) => {
       const pricing = getPrice(data.price);
       return {
@@ -256,7 +258,7 @@ export default function Plans() {
               onClick={() => handlePlanSelect(plan)}
               className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-red-600 transition-all flex items-center justify-center gap-2 group"
             >
-              {PLAN_QUOTAS[userPlan as PlanType]?.level < plan.level ? 'Upgrade Now' : 'Downgrade Now'}
+              {PLAN_QUOTAS[baseUserPlan as PlanType]?.level < plan.level ? 'Upgrade Now' : 'Downgrade Now'}
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
           </motion.div>

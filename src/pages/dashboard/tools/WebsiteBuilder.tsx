@@ -12,7 +12,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { THEMES } from '../../../constants/themes';
-import { PLAN_QUOTAS, PlanType, BASE_URL } from '../../../constants';
+import { PLAN_QUOTAS, PlanType, BASE_URL, getBasePlan } from '../../../constants';
 import { trackInteraction } from '../../../services/interactionTracker';
 
 function cn(...inputs: ClassValue[]) {
@@ -395,7 +395,7 @@ export default function WebsiteBuilder() {
     if (!auth.currentUser?.uid) return;
 
     // Check plan limits
-    const quota = PLAN_QUOTAS[userPlan] || PLAN_QUOTAS.Free;
+    const quota = PLAN_QUOTAS[getBasePlan(userPlan)] || PLAN_QUOTAS.Free;
     if (!selectedWebsite && totalWebsitesCount >= quota.websites) {
       setError(`You have reached the limit of ${quota.websites} website(s) for your ${userPlan} plan. Please upgrade to build more.`);
       setLoading(false);

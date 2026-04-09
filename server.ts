@@ -338,6 +338,16 @@ async function startServer() {
     Elite: { websites: 999, level: 5, price: 499 },
   };
 
+  function getBasePlan(planName: string | null): string {
+    if (!planName) return 'Free';
+    if (planName.startsWith('Starter')) return 'Starter';
+    if (planName.startsWith('Basic')) return 'Basic';
+    if (planName.startsWith('Pro')) return 'Pro';
+    if (planName.startsWith('Diamond')) return 'Diamond';
+    if (planName.startsWith('Elite')) return 'Elite';
+    return planName;
+  }
+
   type PlanType = keyof typeof PLAN_QUOTAS;
   console.log(`Starting server on port ${PORT}...`);
 
@@ -2243,7 +2253,7 @@ async function startServer() {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      const plan = (userData.plan || 'Free') as PlanType;
+      const plan = getBasePlan(userData.plan || 'Free') as PlanType;
       const quota = PLAN_QUOTAS[plan] || PLAN_QUOTAS.Free;
       const maxSites = quota.websites;
       const isAdmin = userData.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
@@ -3292,12 +3302,20 @@ async function startServer() {
         return res.json({ referrer: 'rentapog' }); // Default to admin username
       }
 
-      // 3. Prioritize by plan (Diamond > Pro > Starter > Free)
-      const planPriority: Record<string, number> = { 'Diamond': 4, 'Pro': 3, 'Starter': 2, 'Free': 1 };
+      // 3. Prioritize by plan (Elite > Diamond > Pro > Starter > Free)
+      const getPlanPriority = (planName: string) => {
+        if (!planName) return 0;
+        const name = planName.toLowerCase();
+        if (name.includes('elite')) return 5;
+        if (name.includes('diamond')) return 4;
+        if (name.includes('pro')) return 3;
+        if (name.includes('starter')) return 2;
+        return 1; // Free or other
+      };
       
       eligible.sort((a: any, b: any) => {
-        const pA = planPriority[a.plan] || 0;
-        const pB = planPriority[b.plan] || 0;
+        const pA = getPlanPriority(a.plan);
+        const pB = getPlanPriority(b.plan);
         if (pA !== pB) return pB - pA;
         // 4. Tie-break by signup date (earliest first)
         return (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0);

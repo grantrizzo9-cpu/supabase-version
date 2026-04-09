@@ -94,14 +94,16 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
     const discount = getDiscount(billingCycle);
     const rawPrice = base.daily * multiplier;
     const finalPrice = Number((rawPrice * (1 - discount)).toFixed(2));
+    const dynamicName = `${base.name} ${billingCycle.charAt(0).toUpperCase() + billingCycle.slice(1)}`;
     
     return {
       ...base,
+      name: dynamicName,
       price: finalPrice,
       basePrice: rawPrice,
       discountAmount: Number((rawPrice * discount).toFixed(2)),
       desc: `${billingCycle.charAt(0).toUpperCase() + billingCycle.slice(1)} access.`,
-      cta: `Get ${base.name}`,
+      cta: `Get ${dynamicName}`,
       type: 'subscription'
     };
   });

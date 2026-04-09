@@ -178,7 +178,7 @@ If the user asks to modify the code, provide the updated code block clearly. If 
 
   if (loading) return <div>Loading...</div>;
 
-  if (plan !== 'Pro' && plan !== 'Diamond') {
+  if (!plan?.startsWith('Pro') && !plan?.startsWith('Diamond') && !plan?.startsWith('Elite')) {
     return (
       <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm text-center">
         <AlertTriangle className="w-16 h-16 text-amber-500 mx-auto mb-4" />

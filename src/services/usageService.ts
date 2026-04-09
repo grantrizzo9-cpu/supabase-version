@@ -1,6 +1,6 @@
 import { db, auth } from '../firebase';
 import { doc, getDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
-import { PLAN_QUOTAS, PlanType, ADMIN_EMAIL } from '../constants';
+import { PLAN_QUOTAS, PlanType, ADMIN_EMAIL, getBasePlan } from '../constants';
 
 export type UsageType = 'blogs' | 'keywords' | 'ads' | 'videos' | 'websites';
 
@@ -16,7 +16,7 @@ export async function checkQuota(type: UsageType): Promise<{ allowed: boolean; r
   if (!userDoc.exists()) return { allowed: false, remaining: 0 };
 
   const data = userDoc.data();
-  const plan = (data.plan || 'Free') as PlanType;
+  const plan = getBasePlan(data.plan || 'Free');
   const usage = data.usage || {};
   const currentUsage = usage[type] || 0;
   const quota = PLAN_QUOTAS[plan][type];

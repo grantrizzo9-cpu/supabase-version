@@ -363,7 +363,7 @@ export default function AdminDashboard() {
                           onChange={(e) => updateUser(user.id, { plan: e.target.value })}
                           className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
                         >
-                          {['Free', 'Starter', 'Pro', 'Diamond', 'Elite', 'Weekly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
                             <option key={plan} value={plan}>{plan}</option>
                           ))}
                         </select>

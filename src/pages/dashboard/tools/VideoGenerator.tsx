@@ -112,7 +112,7 @@ export default function VideoGenerator() {
     setIsModalOpen(true);
   };
 
-  if (plan === 'Starter' || plan === 'Free') {
+  if (plan?.startsWith('Starter') || plan === 'Free') {
     return (
       <div className="p-12 rounded-3xl bg-zinc-50 border border-zinc-100 text-center">
         <div className="w-20 h-20 bg-red-500/10 text-red-600 rounded-3xl flex items-center justify-center mx-auto mb-6">

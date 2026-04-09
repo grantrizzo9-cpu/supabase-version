@@ -16,7 +16,10 @@ export default function Leads() {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const isUpgraded = userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
+  const isUpgraded = userPlan?.toLowerCase().includes('pro') || 
+                     userPlan?.toLowerCase().includes('diamond') || 
+                     userPlan?.toLowerCase().includes('elite') ||
+                     userPlan?.toLowerCase() === 'professional ai website builder';
 
   useEffect(() => {
     if (!auth.currentUser?.uid || !isUpgraded) {

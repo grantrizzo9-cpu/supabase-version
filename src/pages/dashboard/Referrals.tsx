@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { ADMIN_EMAIL, PLAN_QUOTAS } from '../../constants';
+import { ADMIN_EMAIL, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -126,7 +126,7 @@ export default function Referrals() {
         if (userData.platformCutProcessed) continue;
 
         const planName = userData.plan || 'Free';
-        const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
+        const planData = PLAN_QUOTAS[getBasePlan(planName)];
         let price = 0;
         
         if (planData && planName !== 'Free') {
@@ -215,7 +215,7 @@ export default function Referrals() {
           if (isPaid) {
             const commissionRate = userData.commissionRate || 70;
             let price = 0;
-            const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
+            const planData = PLAN_QUOTAS[getBasePlan(planName)];
             if (planData && planName !== 'Free') {
               price = planData.price * 30;
             }
@@ -241,7 +241,7 @@ export default function Referrals() {
           if (isPaid && refData.status !== 'Paid') {
             const commissionRate = userData.commissionRate || 70;
             let price = 0;
-            const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
+            const planData = PLAN_QUOTAS[getBasePlan(planName)];
             if (planData && planName !== 'Free') {
               price = planData.price * 30;
             }
