@@ -704,7 +704,11 @@ async function startServer() {
       const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
       const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
 
-      console.log(`Syncing payments for user: ${userId} (${email})${invoiceId ? ` with Invoice ID: ${invoiceId}` : ''}`);
+      console.log(`Syncing payments for user: ${userId} (${email})`, {
+        invoiceId,
+        storeId: BTCPAY_STORE_ID,
+        baseUrl: BTCPAY_BASE_URL
+      });
 
       if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
         return res.json({ 

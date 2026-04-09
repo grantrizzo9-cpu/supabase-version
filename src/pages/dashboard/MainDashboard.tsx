@@ -225,8 +225,12 @@ export default function MainDashboard() {
       } else {
         setSyncMessage({ type: 'error', text: data.message });
       }
-    } catch (err) {
-      setSyncMessage({ type: 'error', text: 'Failed to sync payments. Please try again later.' });
+    } catch (err: any) {
+      console.error("Sync error details:", err);
+      setSyncMessage({ 
+        type: 'error', 
+        text: 'Failed to sync payments. Please ensure your BTCPay secrets are correct and try again.' 
+      });
     } finally {
       setSyncing(false);
     }
@@ -281,13 +285,24 @@ export default function MainDashboard() {
                 Your account is currently inactive. Please complete your payment to activate your dashboard and start building your empire.
               </p>
             </div>
-            <Link 
-              to={pendingPlan ? '/payment' : '/dashboard/plans'}
-              className="w-full py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all flex items-center justify-center gap-2 group"
-            >
-              {pendingPlan ? `Complete ${pendingPlan.name} Upgrade` : 'Activate Account'}
-              <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-            </Link>
+            <div className="space-y-3">
+              <Link 
+                to={pendingPlan ? '/payment' : '/dashboard/plans'}
+                className="w-full py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all flex items-center justify-center gap-2 group"
+              >
+                {pendingPlan ? `Complete ${pendingPlan.name} Upgrade` : 'Activate Account'}
+                <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+              </Link>
+              
+              <button
+                onClick={handleSyncPayments}
+                disabled={syncing}
+                className="w-full py-3 bg-white border border-zinc-200 text-zinc-600 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
+                {syncing ? 'Checking Payment Status...' : 'Already Paid? Sync Plan'}
+              </button>
+            </div>
             <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
               Instant Activation via Bitcoin
             </p>
@@ -321,19 +336,21 @@ export default function MainDashboard() {
             <h1 className="text-4xl font-bold mb-2">Welcome back, {userData?.username}!</h1>
             <p className="text-zinc-200 text-lg">Your affiliate empire is growing. Let's optimize today.</p>
           </div>
-          <div className="flex flex-col items-start md:items-end gap-2">
-            <div className={cn(
-              "px-4 py-2 rounded-xl border backdrop-blur-md flex items-center gap-2",
-              userData?.plan === 'Free' 
-                ? "bg-zinc-900/40 border-zinc-700 text-zinc-400" 
-                : "bg-emerald-500/20 border-emerald-500/50 text-emerald-400"
-            )}>
-              <Zap className={cn("w-4 h-4", userData?.plan === 'Free' ? "text-zinc-500" : "fill-emerald-400 text-emerald-400")} />
-              <span className="text-xs font-bold uppercase tracking-widest">{userData?.plan || 'Free'} Plan</span>
-            </div>
-            {userData?.plan !== 'Free' && (
+            <div className="flex flex-col items-start md:items-end gap-2">
+              <div className={cn(
+                "px-4 py-2 rounded-xl border backdrop-blur-md flex items-center gap-2",
+                userData?.plan === 'Free' 
+                  ? "bg-zinc-900/40 border-zinc-700 text-zinc-400" 
+                  : "bg-emerald-500/20 border-emerald-500/50 text-emerald-400"
+              )}>
+                <Zap className={cn("w-4 h-4", userData?.plan === 'Free' ? "text-zinc-500" : "fill-emerald-400 text-emerald-400")} />
+                <span className="text-xs font-bold uppercase tracking-widest">{userData?.plan || 'Free'} Plan</span>
+              </div>
+              
               <div className="flex flex-col items-end gap-2">
-                <p className="text-[10px] font-bold text-emerald-500/80 uppercase tracking-tighter">Active Infrastructure</p>
+                {userData?.plan !== 'Free' && (
+                  <p className="text-[10px] font-bold text-emerald-500/80 uppercase tracking-tighter">Active Infrastructure</p>
+                )}
                 <button
                   onClick={handleSyncPayments}
                   disabled={syncing}
@@ -343,8 +360,7 @@ export default function MainDashboard() {
                   {syncing ? 'Syncing...' : 'Sync Plan'}
                 </button>
               </div>
-            )}
-          </div>
+            </div>
         </div>
         {syncMessage && (
           <div className="absolute bottom-4 right-4 z-20">
