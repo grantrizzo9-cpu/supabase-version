@@ -462,131 +462,47 @@ async function startServer() {
 
       const invoices = [];
 
-      if (isQualified && affiliateAmount > 0) {
-        // SPLIT PAYMENT: 2 Invoices
-        
-        // Invoice 1: Admin Fee
-        const adminInvoice = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
-          amount: adminFee.toString(),
-          currency: currency || 'USD',
-          metadata: {
-            userId,
-            email,
-            planName,
-            paymentType: 'admin_fee',
-            isSplit: true,
-            orderId: `admin_${userId}_${Date.now()}`,
-            brandName: 'Dashboard'
-          },
-          checkout: {
-            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=partial`,
-            redirectAutomatically: true
-          },
-          receipt: {
-            showBuyerEmail: true
-          },
-          buyerEmail: email
-        }, {
-          headers: {
-            'Authorization': `token ${BTCPAY_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          timeout: 15000
-        });
+      // SINGLE PAYMENT: 100% to Admin Store, but we track the split in metadata for automated payout
+      const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+        amount: amount.toString(),
+        currency: currency || 'USD',
+        metadata: {
+          userId,
+          email,
+          planName,
+          paymentType: 'full_payment',
+          isSplit: false,
+          referrerId: isQualified ? referrerId : null,
+          affiliateAmount: isQualified ? affiliateAmount : 0,
+          adminAmount: adminFee,
+          orderId: `full_${userId}_${Date.now()}`,
+          brandName: 'Dashboard'
+        },
+        checkout: {
+          redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
+          redirectAutomatically: true
+        },
+        receipt: {
+          showBuyerEmail: true
+        },
+        buyerEmail: email
+      }, {
+        headers: {
+          'Authorization': `token ${BTCPAY_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 15000
+      });
 
-        // Invoice 2: Affiliate Commission (Direct to Affiliate Wallet if possible, or just tagged)
-        // Note: BTCPay Greenfield doesn't easily allow setting a different wallet per invoice via API 
-        // unless you use multiple stores. For now, we'll receive both and pay out, 
-        // OR we can use the "Payouts" logic. 
-        // But the user said "2 separate payments", so we'll show two links.
-        const affiliateInvoice = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
-          amount: affiliateAmount.toString(),
-          currency: currency || 'USD',
-          metadata: {
-            userId,
-            email,
-            planName,
-            paymentType: 'affiliate_commission',
-            isSplit: true,
-            referrerId,
-            orderId: `aff_${userId}_${Date.now()}`,
-            brandName: 'Dashboard'
-          },
-          checkout: {
-            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
-            redirectAutomatically: true
-          },
-          receipt: {
-            showBuyerEmail: true
-          },
-          buyerEmail: email
-        }, {
-          headers: {
-            'Authorization': `token ${BTCPAY_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          timeout: 15000
-        });
-
-        if (!adminInvoice.data || !adminInvoice.data.id) {
-          throw new Error('Failed to get valid response from BTCPay for admin invoice');
-        }
-
-        invoices.push({ 
-          type: 'admin', 
-          checkoutLink: adminInvoice.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${adminInvoice.data.id}`, 
-          amount: adminFee 
-        });
-
-        if (!affiliateInvoice.data || !affiliateInvoice.data.id) {
-          throw new Error('Failed to get valid response from BTCPay for affiliate invoice');
-        }
-
-        invoices.push({ 
-          type: 'affiliate', 
-          checkoutLink: affiliateInvoice.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${affiliateInvoice.data.id}`, 
-          amount: affiliateAmount 
-        });
-      } else {
-        // SINGLE PAYMENT: 100% to Admin
-        const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
-          amount: amount.toString(),
-          currency: currency || 'USD',
-          metadata: {
-            userId,
-            email,
-            planName,
-            paymentType: 'full_payment',
-            isSplit: false,
-            orderId: `full_${userId}_${Date.now()}`,
-            brandName: 'Dashboard'
-          },
-          checkout: {
-            redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
-            redirectAutomatically: true
-          },
-          receipt: {
-            showBuyerEmail: true
-          },
-          buyerEmail: email
-        }, {
-          headers: {
-            'Authorization': `token ${BTCPAY_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          timeout: 15000
-        });
-
-        if (!response.data || !response.data.id) {
-          throw new Error('Failed to get valid response from BTCPay for invoice');
-        }
-
-        invoices.push({ 
-          type: 'full', 
-          checkoutLink: response.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${response.data.id}`, 
-          amount 
-        });
+      if (!response.data || !response.data.id) {
+        throw new Error('Failed to get valid response from BTCPay for invoice');
       }
+
+      invoices.push({ 
+        type: 'full', 
+        checkoutLink: response.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${response.data.id}`, 
+        amount 
+      });
 
       res.json({ invoices });
     } catch (error: any) {
@@ -618,7 +534,7 @@ async function startServer() {
         return res.status(200).send('No metadata');
       }
 
-      const { userId, planName, paymentType, isSplit, referrerId } = metadata;
+      const { userId, planName, paymentType, isSplit, referrerId, affiliateAmount } = metadata;
       const split = isSplit === true || isSplit === 'true';
       
       if (userId && planName && db) {
@@ -633,8 +549,46 @@ async function startServer() {
             amount: event.payment?.amount || 0,
             status: 'Settled',
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            invoiceId: event.invoiceId
+            invoiceId: event.invoiceId,
+            referrerId: referrerId || null,
+            affiliateAmount: affiliateAmount || 0
           });
+
+          // Handle Affiliate Commission
+          if (referrerId && affiliateAmount > 0) {
+            console.log(`Processing commission for referrer ${referrerId}: $${affiliateAmount}`);
+            const affRef = db.collection('affiliateProfiles').doc(referrerId);
+            
+            // Update affiliate profile totals
+            await affRef.update({
+              totalEarningsAud: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
+              pendingPayouts: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
+              activeReferralsCount: admin.firestore.FieldValue.increment(1),
+              totalReferralsCount: admin.firestore.FieldValue.increment(1)
+            }).catch(async (err) => {
+              // If profile doesn't exist, create it
+              if (err.code === 5 || err.message.includes('NOT_FOUND')) {
+                await affRef.set({
+                  totalEarningsAud: Number(affiliateAmount),
+                  pendingPayouts: Number(affiliateAmount),
+                  totalReferralsCount: 1,
+                  activeReferralsCount: 1,
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+              }
+            });
+
+            // Add to earnings history for live dashboard feed
+            await db.collection('earnings').add({
+              affiliateId: referrerId,
+              amount: Number(affiliateAmount),
+              sourceUserId: userId,
+              sourcePlan: planName,
+              timestamp: admin.firestore.FieldValue.serverTimestamp(),
+              status: 'pending',
+              invoiceId: event.invoiceId
+            });
+          }
 
           let shouldUpgrade = false;
 
@@ -667,20 +621,6 @@ async function startServer() {
             };
             await db.collection('users').doc(userId).update(updateData);
             await db.collection('affiliateProfiles').doc(userId).update({ plan: planName }).catch(() => {});
-
-            // Handle Affiliate Logic
-            const userDoc = await db.collection('users').doc(userId).get();
-            const userData = userDoc.data();
-            const refId = referrerId || userData?.referrerUid;
-
-            if (refId) {
-              const affRef = db.collection('affiliateProfiles').doc(refId);
-              await affRef.update({
-                activeReferralsCount: admin.firestore.FieldValue.increment(1),
-                totalReferralsCount: admin.firestore.FieldValue.increment(1),
-                totalEarningsAud: admin.firestore.FieldValue.increment(event.payment?.amount || 0)
-              });
-            }
           }
           
           res.status(200).send('OK');

@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
-import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -30,6 +30,7 @@ export default function MainDashboard() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallBtn, setShowInstallBtn] = useState(false);
   const [todos, setTodos] = useState<any[]>([]);
+  const [earnings, setEarnings] = useState<any[]>([]);
   const [newTodo, setNewTodo] = useState('');
   const [newDeadline, setNewDeadline] = useState('');
   const [loadingTodos, setLoadingTodos] = useState(true);
@@ -124,6 +125,20 @@ export default function MainDashboard() {
       setLoadingTodos(false);
     });
 
+    // Earnings subscription
+    const earningsQuery = query(
+      collection(db, 'earnings'),
+      where('affiliateId', '==', auth.currentUser.uid),
+      orderBy('timestamp', 'desc'),
+      limit(5)
+    );
+
+    const unsubscribeEarnings = onSnapshot(earningsQuery, (snapshot) => {
+      setEarnings(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    }, (error) => {
+      console.error("Earnings subscription error:", error);
+    });
+
     // Fetch public settings
     fetch('/api/public/settings')
       .then(res => res.json())
@@ -138,6 +153,7 @@ export default function MainDashboard() {
       unsubscribeUser();
       unsubscribeAffiliate();
       unsubscribeTodos();
+      unsubscribeEarnings();
     };
   }, [auth.currentUser?.uid]);
 
@@ -376,17 +392,66 @@ export default function MainDashboard() {
         )}
       </section>
 
-      {/* Growth Score & Action Plan */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1 p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm flex flex-col items-center justify-center text-center">
-            <Target className="w-16 h-16 text-red-500 mb-4" />
-            <h3 className="text-lg font-bold text-zinc-900 mb-2">Growth Score</h3>
-            <div className="text-6xl font-black text-zinc-900 mb-2">84</div>
-            <p className="text-sm text-zinc-500">Your site is performing in the top 15% of your niche.</p>
-        </div>
+        {/* Growth Score & Financial Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1 space-y-8">
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm flex flex-col items-center justify-center text-center">
+                <Target className="w-16 h-16 text-red-500 mb-4" />
+                <h3 className="text-lg font-bold text-zinc-900 mb-2">Growth Score</h3>
+                <div className="text-6xl font-black text-zinc-900 mb-2">84</div>
+                <p className="text-sm text-zinc-500">Your site is performing in the top 15% of your niche.</p>
+            </div>
 
-        {/* To-Do List */}
-        <div className="lg:col-span-2 p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+            <div className="p-8 rounded-3xl bg-zinc-900 text-white shadow-xl space-y-6">
+                <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold flex items-center gap-2">
+                        <Coins className="w-5 h-5 text-emerald-400" />
+                        Live Earnings
+                    </h3>
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Total Earned</p>
+                        <p className="text-2xl font-black text-white">${(userData?.totalEarningsAud || 0).toFixed(2)}</p>
+                    </div>
+                    <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Pending</p>
+                        <p className="text-2xl font-black text-emerald-400">${(userData?.pendingPayouts || 0).toFixed(2)}</p>
+                    </div>
+                </div>
+
+                <div className="pt-6 border-t border-zinc-800 space-y-3">
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Recent Commissions</p>
+                    {earnings.length > 0 ? (
+                        earnings.map((earning) => (
+                            <div key={earning.id} className="flex items-center justify-between group">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    <p className="text-xs text-zinc-300 group-hover:text-white transition-colors">
+                                        {earning.sourcePlan} Upgrade
+                                    </p>
+                                </div>
+                                <p className="text-xs font-bold text-emerald-400">+${earning.amount.toFixed(2)}</p>
+                            </div>
+                        ))
+                    ) : (
+                        <p className="text-[10px] text-zinc-600 italic">No recent earnings yet...</p>
+                    )}
+                </div>
+
+                <Link 
+                    to="/dashboard/referrals"
+                    className="block w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-center text-[10px] font-bold uppercase tracking-widest transition-all"
+                >
+                    View All Referrals
+                </Link>
+            </div>
+          </div>
+
+          {/* To-Do List */}
+          <div className="lg:col-span-2 p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <Target className="w-8 h-8 text-red-500" />
