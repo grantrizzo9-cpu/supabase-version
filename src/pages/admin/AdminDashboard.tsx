@@ -183,6 +183,24 @@ export default function AdminDashboard() {
         </div>
         <div className="flex items-center gap-4">
           <button 
+            onClick={async () => {
+              const token = await auth.currentUser?.getIdToken();
+              const res = await fetch('/api/btcpay/sync-payments', {
+                method: 'POST',
+                headers: { 
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ userId: auth.currentUser?.uid, email: auth.currentUser?.email })
+              });
+              const data = await res.json();
+              alert(data.message || 'Sync complete');
+            }}
+            className="px-4 py-2 bg-orange-100 text-orange-600 text-xs font-bold rounded-full hover:bg-orange-200 transition-all"
+          >
+            Sync My Payments
+          </button>
+          <button 
             onClick={() => {
               setLoading(true);
               // The useEffect will trigger again if we use a state dependency, 
@@ -345,7 +363,7 @@ export default function AdminDashboard() {
                           onChange={(e) => updateUser(user.id, { plan: e.target.value })}
                           className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
                         >
-                          {['Free', 'Starter', 'Pro', 'Diamond', 'Weekly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                          {['Free', 'Starter', 'Pro', 'Diamond', 'Elite', 'Weekly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
                             <option key={plan} value={plan}>{plan}</option>
                           ))}
                         </select>

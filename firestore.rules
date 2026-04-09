@@ -48,6 +48,7 @@ service cloud.firestore {
       return data.uid is string && data.uid.size() > 0 && data.uid.size() < 128 &&
              data.email is string && data.email.size() < 256 &&
              data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
+             (!('plan' in data) || (data.plan is string && data.plan in ['Free', 'Starter', 'Basic', 'Pro', 'Diamond', 'Elite', 'Business'])) &&
              data.get('role', 'user') in ['user', 'feature_admin', 'super_admin'] &&
              data.get('isPaid', false) is bool &&
              data.get('credits', 0) is number;
@@ -59,6 +60,7 @@ service cloud.firestore {
              data.totalEarningsAud is number &&
              data.activeReferralsCount is int &&
              data.totalReferralsCount is int &&
+             (!('plan' in data) || (data.plan is string && data.plan in ['Free', 'Starter', 'Basic', 'Pro', 'Diamond', 'Elite', 'Business'])) &&
              (!('btcWalletAddress' in data) || (data.btcWalletAddress is string && data.btcWalletAddress.size() < 128)) &&
              (!('paidReferralsCount' in data) || data.paidReferralsCount is int) &&
              (!('eligibleForPayout' in data) || data.eligibleForPayout is bool);
@@ -172,7 +174,7 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isFeatureAdmin();
       allow create: if isOwner(userId) && isValidAffiliateProfile(request.resource.data);
       allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified() && 
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['btcWalletAddress'])) || 
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['btcWalletAddress', 'plan'])) || 
                     isSuperAdmin() || 
                     (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
 

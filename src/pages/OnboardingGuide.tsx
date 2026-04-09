@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion';
 import { ShieldAlert, Key, Smartphone, Facebook, ArrowRight, ExternalLink, Bitcoin, Wallet } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
 export default function OnboardingGuide() {
+  const [searchParams] = useSearchParams();
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+
+  const finalRedirect = searchParams.get('redirect') || '/dashboard';
 
   useEffect(() => {
     fetch('/api/public/settings')
@@ -204,10 +207,10 @@ export default function OnboardingGuide() {
         <section className="text-center py-20 border-t border-zinc-100">
           <h2 className="text-3xl font-bold text-zinc-900 mb-8">Ready to Start Your Journey?</h2>
           <Link 
-            to="/dashboard"
+            to={finalRedirect}
             className="inline-flex items-center gap-2 px-10 py-4 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition-all shadow-lg shadow-red-600/20 group"
           >
-            Go to My Dashboard
+            {finalRedirect.includes('payment') ? 'Continue to Payment' : 'Go to My Dashboard'}
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </Link>
         </section>

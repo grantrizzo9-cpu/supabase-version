@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 // Git sync nudge
@@ -69,12 +69,23 @@ function GlobalTracker() {
 
 import CustomDomainRouter from './components/CustomDomainRouter';
 
+function ProtectedRoute({ user, children }: { user: User | null, children: React.ReactNode }) {
+  const location = useLocation();
+  console.log('ProtectedRoute: Checking auth', { hasUser: !!user, path: location.pathname });
+  if (!user) {
+    console.log('ProtectedRoute: No user, redirecting to auth');
+    return <Navigate to={`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    console.log('App.tsx: Mounted, current path:', window.location.pathname);
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       console.log('App.tsx: onAuthStateChanged triggered', { uid: currentUser?.uid, email: currentUser?.email });
       try {
@@ -139,6 +150,7 @@ export default function App() {
           <ChatBot />
           <Routes>
                 {/* Public Routes */}
+                <Route path="/payment" element={<ProtectedRoute user={user}><Payment /></ProtectedRoute>} />
                 <Route path="/" element={<Home />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/blog" element={<Blog />} />
@@ -149,9 +161,8 @@ export default function App() {
                 <Route path="/affiliates" element={<Affiliates />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth?mode=signup&redirect=/payment" />} />
                 <Route path="/crypto-guide" element={<CryptoGuide />} />
-                <Route path="/onboarding" element={<OnboardingGuide />} />
+                <Route path="/onboarding" element={<ProtectedRoute user={user}><OnboardingGuide /></ProtectedRoute>} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
                 <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
                 <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />
@@ -160,7 +171,7 @@ export default function App() {
                 {/* Protected Dashboard Routes */}
                 <Route
                   path="/dashboard"
-                  element={user ? <DashboardLayout user={user} isAdmin={isAdmin} /> : <Navigate to="/auth" />}
+                  element={<ProtectedRoute user={user}><DashboardLayout user={user} isAdmin={isAdmin} /></ProtectedRoute>}
                 >
                   <Route index element={<MainDashboard />} />
                   <Route 

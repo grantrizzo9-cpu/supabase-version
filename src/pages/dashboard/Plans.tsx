@@ -16,6 +16,15 @@ export default function Plans() {
   const [billingCycle, setBillingCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const navigate = useNavigate();
 
+  if (userPlan === null) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 bg-white text-zinc-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600 mb-4"></div>
+        <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Loading Plans...</p>
+      </div>
+    );
+  }
+
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [showDebug, setShowDebug] = useState(false);

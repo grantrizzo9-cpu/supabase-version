@@ -10,11 +10,14 @@ export default function Payment() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    console.log('Payment.tsx: Mounted');
     // App.tsx handles auth protection, so we can assume a user exists or is loading
     // We check localStorage immediately
     try {
       const pendingPlan = localStorage.getItem('pendingPlan');
+      console.log('Payment.tsx: pendingPlan from localStorage', pendingPlan ? 'Found' : 'Missing');
       if (!pendingPlan) {
+        console.warn('Payment.tsx: No pendingPlan found in localStorage. Redirecting to /pricing');
         navigate('/pricing');
         return;
       }
@@ -70,6 +73,21 @@ export default function Payment() {
             userUid={auth.currentUser?.uid || ''}
             userEmail={auth.currentUser?.email}
           />
+
+          <div className="mt-8 pt-8 border-t border-zinc-200">
+            <p className="text-[10px] text-zinc-400 text-center mb-4">
+              Having trouble? Try resetting your payment data.
+            </p>
+            <button 
+              onClick={() => {
+                localStorage.removeItem('pendingPlan');
+                navigate('/pricing');
+              }}
+              className="w-full py-2 text-[10px] font-bold text-zinc-400 hover:text-red-600 transition-colors uppercase tracking-widest"
+            >
+              Reset Payment Data
+            </button>
+          </div>
         </div>
       </div>
     </div>

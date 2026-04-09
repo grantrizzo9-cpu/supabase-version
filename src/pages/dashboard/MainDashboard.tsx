@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -36,9 +36,28 @@ export default function MainDashboard() {
   const [addingTodo, setAddingTodo] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+  const [pendingPlan, setPendingPlan] = useState<any>(null);
+
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem('pendingPlan');
+      if (saved) setPendingPlan(JSON.parse(saved));
+    } catch (e) {
+      console.warn('Failed to parse pendingPlan:', e);
+    }
+    
     const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect');
+    if (redirect) {
+      setRedirecting(true);
+      const timer = setTimeout(() => {
+        navigate(redirect);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+
     if (params.get('payment') === 'success') {
       setShowSuccessToast(true);
       window.history.replaceState({}, '', window.location.pathname);
@@ -180,6 +199,39 @@ export default function MainDashboard() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+
+  const handleSyncPayments = async () => {
+    if (!auth.currentUser) return;
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const response = await fetch('/api/btcpay/sync-payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: auth.currentUser.uid,
+          email: auth.currentUser.email
+        })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setSyncMessage({ type: 'success', text: data.message });
+        if (data.upgraded) {
+          setShowSuccessToast(true);
+          setTimeout(() => setShowSuccessToast(false), 5000);
+        }
+      } else {
+        setSyncMessage({ type: 'error', text: data.message });
+      }
+    } catch (err) {
+      setSyncMessage({ type: 'error', text: 'Failed to sync payments. Please try again later.' });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   if (loading) return <div className="animate-pulse space-y-8 p-8">
     <div className="h-64 bg-zinc-100 rounded-3xl" />
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -197,6 +249,22 @@ export default function MainDashboard() {
 
   return (
     <div className="space-y-10 p-8 relative">
+      {redirecting && (
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="fixed top-24 left-1/2 -translate-x-1/2 z-[60] bg-zinc-900 text-white px-8 py-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-zinc-800"
+        >
+          <div className="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center animate-pulse">
+            <Rocket className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="font-bold text-sm">Redirecting to Payment...</p>
+            <p className="text-[10px] text-zinc-400 uppercase tracking-widest">Completing your {pendingPlan?.name || 'selected'} plan upgrade</p>
+          </div>
+          <div className="w-6 h-6 border-2 border-zinc-700 border-t-red-600 rounded-full animate-spin ml-4" />
+        </motion.div>
+      )}
       {userData?.plan === 'Free' && (
         <div className="absolute inset-0 z-40 backdrop-blur-[2px] bg-white/30 flex items-center justify-center p-6">
           <motion.div 
@@ -214,10 +282,10 @@ export default function MainDashboard() {
               </p>
             </div>
             <Link 
-              to="/dashboard/plans"
+              to={pendingPlan ? '/payment' : '/dashboard/plans'}
               className="w-full py-4 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all flex items-center justify-center gap-2 group"
             >
-              Activate Account
+              {pendingPlan ? `Complete ${pendingPlan.name} Upgrade` : 'Activate Account'}
               <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
             </Link>
             <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
@@ -264,10 +332,32 @@ export default function MainDashboard() {
               <span className="text-xs font-bold uppercase tracking-widest">{userData?.plan || 'Free'} Plan</span>
             </div>
             {userData?.plan !== 'Free' && (
-              <p className="text-[10px] font-bold text-emerald-500/80 uppercase tracking-tighter">Active Infrastructure</p>
+              <div className="flex flex-col items-end gap-2">
+                <p className="text-[10px] font-bold text-emerald-500/80 uppercase tracking-tighter">Active Infrastructure</p>
+                <button
+                  onClick={handleSyncPayments}
+                  disabled={syncing}
+                  className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 hover:text-white transition-colors uppercase tracking-widest"
+                >
+                  <RefreshCw className={cn("w-3 h-3", syncing && "animate-spin")} />
+                  {syncing ? 'Syncing...' : 'Sync Plan'}
+                </button>
+              </div>
             )}
           </div>
         </div>
+        {syncMessage && (
+          <div className="absolute bottom-4 right-4 z-20">
+            <div className={cn(
+              "px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border shadow-lg backdrop-blur-md",
+              syncMessage.type === 'success' 
+                ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" 
+                : "bg-red-500/20 border-red-500/50 text-red-400"
+            )}>
+              {syncMessage.text}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Growth Score & Action Plan */}

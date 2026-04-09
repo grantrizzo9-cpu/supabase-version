@@ -66,10 +66,9 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
   const baseDailyRates = [
     { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['1 Website Builder', 'Basic AI Content', 'Email Support'] },
     { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details'] },
-    { level: 3, name: 'Pro', daily: 49, credits: 500, color: 'blue', features: ['10 Website Builders', 'Pro AI Suite', 'Hosting Access', 'Lead Nurturing'] },
-    { level: 4, name: 'Business', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts'] },
-    { level: 5, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains'] },
-    { level: 6, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Unlimited Websites', 'White-label Options', 'Dedicated Account Manager', 'Early Feature Access'] }
+    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts'] },
+    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains'] },
+    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Unlimited Websites', 'White-label Options', 'Dedicated Account Manager', 'Early Feature Access'] }
   ];
 
   const getMultiplier = (cycle: string) => {
@@ -215,15 +214,12 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                   level: plan.level,
                   billingCycle: billingCycle
                 }));
-                if (!user) {
-                  const redirectPath = `/payment`;
-                  const signupUrl = authLink.includes('?') 
-                    ? `${authLink}&mode=signup&redirect=${redirectPath}`
-                    : `${authLink}?mode=signup&redirect=${redirectPath}`;
-                  navigate(signupUrl);
-                } else {
-                  navigate('/payment');
-                }
+                // Always route through auth to satisfy "Join Up" requirement
+                const redirectPath = `/dashboard?redirect=/payment`;
+                const authUrl = authLink.includes('?') 
+                  ? `${authLink}&mode=signup&redirect=${encodeURIComponent(redirectPath)}`
+                  : `${authLink}?mode=signup&redirect=${encodeURIComponent(redirectPath)}`;
+                navigate(authUrl);
               }}
               className="block w-full py-4 text-center font-bold rounded-xl transition-all bg-red-600 text-white hover:bg-red-700"
             >

@@ -18,7 +18,8 @@ export default function UsernameWebsite() {
     'affiliates', 'auth', 'dashboard', 'admin', 'preview', 
     'site', 'signup', 'api', 'settings', 'leads', 'referrals',
     'guides', 'domains', 'ai-studio', 'projects', 'keywords',
-    'ads', 'video', 'website', 'email', 'image', 'speech', 'code'
+    'ads', 'video', 'website', 'email', 'image', 'speech', 'code',
+    'payment', 'onboarding', 'crypto-guide', 'contact'
   ];
 
   useEffect(() => {
@@ -96,6 +97,12 @@ export default function UsernameWebsite() {
   }, [username]);
 
   if (loading) {
+    // If it's a reserved route, don't show the loading state here
+    // App.tsx should have handled it, but just in case
+    if (username && reservedRoutes.includes(username.toLowerCase())) {
+      console.log('UsernameWebsite: Reserved route detected during loading, returning null');
+      return null;
+    }
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
         <Loader2 className="w-12 h-12 text-red-600 animate-spin mb-4" />

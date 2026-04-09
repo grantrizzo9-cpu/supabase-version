@@ -198,8 +198,9 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
 
-        // Always redirect to onboarding after signup
-        navigate('/onboarding');
+        // Redirect to requested path or onboarding after signup
+        const redirect = searchParams.get('redirect') || '/onboarding';
+        navigate(redirect);
       }
     } catch (err: any) {
       setError(err.message);
@@ -289,11 +290,13 @@ export default function Auth() {
         });
       }
       
-      // Always redirect to onboarding after sign-in if new user, else dashboard
+      // Redirect to requested path or onboarding after sign-in if new user, else dashboard
       if (!userDoc.exists()) {
-        navigate('/onboarding');
+        const redirect = searchParams.get('redirect') || '/onboarding';
+        navigate(redirect);
       } else {
-        navigate('/dashboard');
+        const redirect = searchParams.get('redirect') || '/dashboard';
+        navigate(redirect);
       }
     } catch (err: any) {
       setError(err.message);
@@ -333,7 +336,7 @@ export default function Auth() {
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
-          <p className="text-sm font-bold text-zinc-500 animate-pulse">Redirecting to dashboard...</p>
+          <p className="text-sm font-bold text-zinc-500 animate-pulse">Redirecting...</p>
         </div>
       </div>
     );

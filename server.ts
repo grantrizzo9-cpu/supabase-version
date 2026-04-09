@@ -333,10 +333,9 @@ async function startServer() {
     Free: { websites: 0, level: 0, price: 0 },
     Starter: { websites: 1, level: 1, price: 5 },
     Basic: { websites: 3, level: 2, price: 19 },
-    Pro: { websites: 10, level: 3, price: 49 },
-    Business: { websites: 25, level: 4, price: 99 },
-    Diamond: { websites: 100, level: 5, price: 249 },
-    Elite: { websites: 999, level: 6, price: 499 },
+    Pro: { websites: 25, level: 3, price: 99 },
+    Diamond: { websites: 100, level: 4, price: 249 },
+    Elite: { websites: 999, level: 5, price: 499 },
   };
 
   type PlanType = keyof typeof PLAN_QUOTAS;
@@ -390,9 +389,32 @@ async function startServer() {
     try {
       const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
       const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
-      const BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+      let BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+
+      // Remove trailing slash if present
+      if (BTCPAY_BASE_URL.endsWith('/')) {
+        BTCPAY_BASE_URL = BTCPAY_BASE_URL.slice(0, -1);
+      }
+
+      // Sanity check: If the base URL contains "/api/btcpay/webhook", it's definitely misconfigured
+      if (BTCPAY_BASE_URL.includes('/api/btcpay/webhook')) {
+        console.error('BTCPay: BTCPAY_BASE_URL is misconfigured to the webhook URL!');
+        return res.status(500).json({ 
+          error: 'BTCPay configuration error: BTCPAY_BASE_URL should be your BTCPay Server address (e.g. https://btcpay.example.com), not the webhook URL. Please check your Settings -> Secrets.' 
+        });
+      }
+
+      console.log('BTCPay: Creating invoice', { 
+        userId, 
+        planName, 
+        amount, 
+        hasApiKey: !!BTCPAY_API_KEY, 
+        hasStoreId: !!BTCPAY_STORE_ID,
+        baseUrl: BTCPAY_BASE_URL
+      });
 
       if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
+        console.error('BTCPay: Missing configuration');
         return res.status(500).json({ error: 'BTCPay not configured' });
       }
 
@@ -506,8 +528,25 @@ async function startServer() {
           timeout: 15000
         });
 
-        invoices.push({ type: 'admin', checkoutLink: adminInvoice.data.checkoutLink, amount: adminFee });
-        invoices.push({ type: 'affiliate', checkoutLink: affiliateInvoice.data.checkoutLink, amount: affiliateAmount });
+        if (!adminInvoice.data || !adminInvoice.data.id) {
+          throw new Error('Failed to get valid response from BTCPay for admin invoice');
+        }
+
+        invoices.push({ 
+          type: 'admin', 
+          checkoutLink: adminInvoice.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${adminInvoice.data.id}`, 
+          amount: adminFee 
+        });
+
+        if (!affiliateInvoice.data || !affiliateInvoice.data.id) {
+          throw new Error('Failed to get valid response from BTCPay for affiliate invoice');
+        }
+
+        invoices.push({ 
+          type: 'affiliate', 
+          checkoutLink: affiliateInvoice.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${affiliateInvoice.data.id}`, 
+          amount: affiliateAmount 
+        });
       } else {
         // SINGLE PAYMENT: 100% to Admin
         const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
@@ -537,7 +576,16 @@ async function startServer() {
           },
           timeout: 15000
         });
-        invoices.push({ type: 'full', checkoutLink: response.data.checkoutLink, amount });
+
+        if (!response.data || !response.data.id) {
+          throw new Error('Failed to get valid response from BTCPay for invoice');
+        }
+
+        invoices.push({ 
+          type: 'full', 
+          checkoutLink: response.data.checkoutLink || `${BTCPAY_BASE_URL}/i/${response.data.id}`, 
+          amount 
+        });
       }
 
       res.json({ invoices });
@@ -612,11 +660,13 @@ async function startServer() {
 
           if (shouldUpgrade) {
             console.log(`Upgrading user ${userId} to ${planName}`);
-            await db.collection('users').doc(userId).update({
+            const updateData = {
               plan: planName,
               isPaid: true,
               updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
+            };
+            await db.collection('users').doc(userId).update(updateData);
+            await db.collection('affiliateProfiles').doc(userId).update({ plan: planName }).catch(() => {});
 
             // Handle Affiliate Logic
             const userDoc = await db.collection('users').doc(userId).get();
@@ -695,7 +745,7 @@ async function startServer() {
         const response = await axios.get(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
           headers: { 'Authorization': `token ${BTCPAY_API_KEY}` }
         });
-        invoicesToProcess = response.data;
+        invoicesToProcess = Array.isArray(response.data) ? response.data : [];
       }
 
       // 3. Match invoices by UID or Email (or just use the specific one if provided)
@@ -800,11 +850,13 @@ async function startServer() {
 
         if (shouldUpgrade) {
           upgradePlan = planName;
-          await db.collection('users').doc(userId).update({
+          const updateData = {
             plan: planName,
             isPaid: true,
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          });
+          };
+          await db.collection('users').doc(userId).update(updateData);
+          await db.collection('affiliateProfiles').doc(userId).update({ plan: planName }).catch(() => {});
           upgraded = true;
         }
       }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { ADMIN_EMAIL } from '../../constants';
+import { ADMIN_EMAIL, PLAN_QUOTAS } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -126,10 +126,13 @@ export default function Referrals() {
         if (userData.platformCutProcessed) continue;
 
         const planName = userData.plan || 'Free';
+        const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
         let price = 0;
-        if (planName === 'Starter') price = 49;
-        else if (planName === 'Pro') price = 99;
-        else if (planName === 'Diamond') price = 199;
+        
+        if (planData && planName !== 'Free') {
+          // Use monthly price for earnings calculation (daily * 30)
+          price = planData.price * 30;
+        }
 
         if (price > 0) {
           const ownerCut = price * 0.30;
@@ -212,9 +215,10 @@ export default function Referrals() {
           if (isPaid) {
             const commissionRate = userData.commissionRate || 70;
             let price = 0;
-            if (planName === 'Starter') price = 49;
-            else if (planName === 'Pro') price = 99;
-            else if (planName === 'Diamond') price = 199;
+            const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
+            if (planData && planName !== 'Free') {
+              price = planData.price * 30;
+            }
             
             if (price > 0) {
               const commission = price * (commissionRate / 100);
@@ -237,9 +241,10 @@ export default function Referrals() {
           if (isPaid && refData.status !== 'Paid') {
             const commissionRate = userData.commissionRate || 70;
             let price = 0;
-            if (planName === 'Starter') price = 49;
-            else if (planName === 'Pro') price = 99;
-            else if (planName === 'Diamond') price = 199;
+            const planData = PLAN_QUOTAS[planName as keyof typeof PLAN_QUOTAS];
+            if (planData && planName !== 'Free') {
+              price = planData.price * 30;
+            }
 
             if (price > 0) {
               const commission = price * (commissionRate / 100);

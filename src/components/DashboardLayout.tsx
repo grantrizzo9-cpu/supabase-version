@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { auth, db } from '../firebase';
 import { signOut, User } from 'firebase/auth';
-import { doc, getDoc, getDocFromServer, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer, setDoc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { 
@@ -54,7 +54,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   const [verifyCode, setVerifyCode] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState('');
-  const [userPlan, setUserPlan] = useState<string | null>('Free');
+  const [userPlan, setUserPlan] = useState<string | null>(null);
   const [loadingPlan, setLoadingPlan] = useState(true);
 
   useEffect(() => {
@@ -64,7 +64,17 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     const unsubscribe = onSnapshot(doc(db, 'users', user.uid), (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
-        setUserPlan(data.plan || 'Free');
+        let currentPlan = data.plan || 'Free';
+
+        // Migration logic: Rename Business to Pro in the database so it's not "made up"
+        if (currentPlan === 'Business') {
+          console.log('DashboardLayout: Migrating Business plan to Pro');
+          updateDoc(doc(db, 'users', user.uid), { plan: 'Pro' }).catch(err => console.error('Migration error (users):', err));
+          updateDoc(doc(db, 'affiliateProfiles', user.uid), { plan: 'Pro' }).catch(err => console.error('Migration error (affiliate):', err));
+          currentPlan = 'Pro';
+        }
+
+        setUserPlan(currentPlan);
         setLoadingPlan(false);
         
         if (!data.hasCompletedOnboarding) {
@@ -81,9 +91,15 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
             }
           });
         }
+      } else {
+        // User document doesn't exist yet, default to Free and stop loading
+        console.warn('DashboardLayout: User document does not exist for UID:', user.uid);
+        setUserPlan('Free');
+        setLoadingPlan(false);
       }
     }, (error) => {
       console.error('Error in DashboardLayout snapshot:', error);
+      setLoadingPlan(false);
       if (error.code === 'permission-denied') {
         handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
       }
