@@ -904,6 +904,18 @@ async function startServer() {
             <div style="background: #f9fafb; padding: 30px; border-radius: 15px; display: inline-block; margin-bottom: 30px;">
               <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #111827;">${code}</span>
             </div>
+            
+            <div style="text-align: left; background: #fff; border: 1px solid #eee; padding: 25px; border-radius: 15px; margin-top: 20px;">
+              <h3 style="color: #111827; margin-top: 0;">🚀 Quick Start: Bitcoin Success</h3>
+              <p style="color: #4b5563; font-size: 14px;">While you're waiting, here are 3 critical steps for your journey:</p>
+              <ul style="color: #4b5563; font-size: 14px; padding-left: 20px;">
+                <li style="margin-bottom: 10px;"><strong>Get Bitcoin Easy:</strong> Use a trusted platform like Swan Bitcoin or Strike to start your savings.</li>
+                <li style="margin-bottom: 10px;"><strong>Secure Your Keys:</strong> Never store your secret keys on a computer. Write them on paper and keep them offline. If you lose them, your money is gone forever!</li>
+                <li style="margin-bottom: 10px;"><strong>Promote Your Link:</strong> Join Facebook groups for "Bitcoin Beginners" and "Passive Income" to share your affiliate link with thousands.</li>
+              </ul>
+              <p style="color: #dc2626; font-size: 13px; font-weight: bold;">NEVER share your secret keys online or with anyone!</p>
+            </div>
+
             <p style="color: #9ca3af; font-size: 12px; margin-top: 30px;">If you didn't request this, please ignore this email.</p>
           </div>
         `

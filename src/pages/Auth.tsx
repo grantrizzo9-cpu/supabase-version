@@ -198,8 +198,8 @@ export default function Auth() {
           createdAt: serverTimestamp()
         });
 
-        // Always redirect to dashboard after signup to show the 'locked' state
-        navigate('/dashboard');
+        // Always redirect to onboarding after signup
+        navigate('/onboarding');
       }
     } catch (err: any) {
       setError(err.message);
@@ -289,8 +289,12 @@ export default function Auth() {
         });
       }
       
-      // Always redirect to dashboard after sign-in to show the 'locked' state if unpaid
-      navigate('/dashboard');
+      // Always redirect to onboarding after sign-in if new user, else dashboard
+      if (!userDoc.exists()) {
+        navigate('/onboarding');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       setError(err.message);
     }

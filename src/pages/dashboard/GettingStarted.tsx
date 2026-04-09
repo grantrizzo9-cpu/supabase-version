@@ -91,8 +91,13 @@ export default function GettingStarted() {
             <p className="text-zinc-600 mt-1">
               To activate your account and receive commissions, you'll need Bitcoin. We recommend using <a href={bitcoinAffiliateLink} target="_blank" rel="noopener noreferrer" className="text-orange-600 font-bold hover:underline">Swan Bitcoin</a>. It's the simplest way to buy Bitcoin with zero fees for international users.
             </p>
-            <p className="text-zinc-800 font-medium mt-2">
-              Check out our <Link to="/crypto-guide" className="text-orange-600 font-bold">Crypto Guide</Link> for step-by-step instructions.
+            <p className="text-zinc-800 font-medium mt-2 flex gap-4">
+              <Link to="/crypto-guide" className="text-orange-600 font-bold hover:underline">Crypto Guide</Link>
+              <span className="text-zinc-300">|</span>
+              <Link to="/onboarding" className="text-red-600 font-bold hover:underline flex items-center gap-1">
+                <Rocket className="w-4 h-4" />
+                New User Success Guide
+              </Link>
             </p>
           </div>
         </div>

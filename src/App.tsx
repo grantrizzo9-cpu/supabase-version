@@ -26,6 +26,7 @@ import WebsitePreviewPage from './pages/WebsitePreviewPage';
 import PublicWebsite from './pages/PublicWebsite';
 import WebsiteSignup from './pages/WebsiteSignup';
 import CryptoGuide from './pages/CryptoGuide';
+import OnboardingGuide from './pages/OnboardingGuide';
 
 // Dashboard Pages
 import DashboardLayout from './components/DashboardLayout';
@@ -150,6 +151,7 @@ export default function App() {
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/payment" element={user ? <Payment /> : <Navigate to="/auth?mode=signup&redirect=/payment" />} />
                 <Route path="/crypto-guide" element={<CryptoGuide />} />
+                <Route path="/onboarding" element={<OnboardingGuide />} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />
                 <Route path="/site/:userId/:siteId" element={<PublicWebsite />} />
                 <Route path="/signup" element={<Navigate to="/auth?mode=signup" />} />
