@@ -1369,6 +1369,75 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
+  app.post('/api/admin/bulk-delete-users', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const adminUid = decodedToken.uid;
+      const adminDoc = await db.collection('users').doc(adminUid).get();
+      const adminData = adminDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      
+      if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden: Admin access only' });
+      }
+
+      const { userIds } = req.body;
+      if (!userIds || !Array.isArray(userIds)) return res.status(400).json({ error: 'Missing or invalid userIds' });
+
+      console.log(`ADMIN ACTION: Bulk deleting ${userIds.length} users...`);
+
+      const batch = db.batch();
+      const uidsToDelete: string[] = [];
+
+      for (const userId of userIds) {
+        const userDoc = await db.collection('users').doc(userId).get();
+        if (userDoc.exists) {
+          const userData = userDoc.data();
+          // Protect admins
+          if (userData?.email !== adminEmail && userData?.isAdmin !== true) {
+            uidsToDelete.push(userId);
+            
+            // Delete user doc
+            batch.delete(db.collection('users').doc(userId));
+            
+            // Delete affiliate profile
+            batch.delete(db.collection('affiliateProfiles').doc(userId));
+            
+            // Delete username mapping
+            if (userData?.username) {
+              batch.delete(db.collection('usernames').doc(userData.username.toLowerCase()));
+            }
+          }
+        }
+      }
+
+      // Delete from Firebase Auth in chunks
+      if (uidsToDelete.length > 0) {
+        try {
+          for (let i = 0; i < uidsToDelete.length; i += 1000) {
+            const chunk = uidsToDelete.slice(i, i + 1000);
+            await admin.auth().deleteUsers(chunk);
+          }
+          console.log(`Successfully deleted ${uidsToDelete.length} users from Firebase Auth`);
+        } catch (authError: any) {
+          console.error('Error deleting users from Firebase Auth:', authError);
+        }
+      }
+
+      await batch.commit();
+      
+      res.json({ success: true, deletedCount: uidsToDelete.length });
+    } catch (error: any) {
+      console.error('Error bulk deleting users:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.post('/api/admin/delete-user', async (req, res) => {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {

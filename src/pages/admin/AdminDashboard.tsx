@@ -19,6 +19,7 @@ export default function AdminDashboard() {
   const [affiliates, setAffiliates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns' | 'danger'>('users');
   const [dnsRecords, setDnsRecords] = useState<any[]>([]);
   const [broadcastSubject, setBroadcastSubject] = useState('');
@@ -105,6 +106,54 @@ export default function AdminDashboard() {
     } catch (err: any) {
       console.error('AdminDashboard: Error deleting lead:', err);
       alert(`Error: ${err.message}`);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedUserIds.length === 0) return;
+
+    if (!window.confirm(`Are you sure you want to delete ${selectedUserIds.length} selected users? This action is irreversible.`)) {
+      return;
+    }
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/bulk-delete-users', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ userIds: selectedUserIds })
+      });
+
+      if (response.ok) {
+        setUsers(prev => prev.filter(u => !selectedUserIds.includes(u.id)));
+        setSelectedUserIds([]);
+        alert(`${selectedUserIds.length} users deleted successfully.`);
+      } else {
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to delete users'}`);
+      }
+    } catch (err: any) {
+      console.error('Error in bulk delete:', err);
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const toggleUserSelection = (userId: string) => {
+    setSelectedUserIds(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  const toggleAllUsers = () => {
+    if (selectedUserIds.length === filteredUsers.length) {
+      setSelectedUserIds([]);
+    } else {
+      setSelectedUserIds(filteredUsers.filter(u => u.email !== ADMIN_EMAIL).map(u => u.id));
     }
   };
 
@@ -426,15 +475,25 @@ export default function AdminDashboard() {
 
       {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && activeTab !== 'security' && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="relative w-full md:w-96">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <input
-              type="text"
-              placeholder={activeTab === 'users' ? "Search users..." : "Search leads..."}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-2.5 pl-11 pr-4 focus:outline-none focus:border-red-500 transition-colors text-sm text-zinc-900"
-            />
+          <div className="flex items-center gap-4 w-full md:w-auto">
+            <div className="relative w-full md:w-96">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+              <input
+                type="text"
+                placeholder={activeTab === 'users' ? "Search users..." : "Search leads..."}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-2.5 pl-11 pr-4 focus:outline-none focus:border-red-500 transition-colors text-sm text-zinc-900"
+              />
+            </div>
+            {activeTab === 'users' && selectedUserIds.length > 0 && (
+              <button
+                onClick={handleBulkDelete}
+                className="px-4 py-2.5 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 transition-all flex items-center gap-2 whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4" /> Delete ({selectedUserIds.length})
+              </button>
+            )}
           </div>
           {activeTab === 'leads' && (
             <button 
@@ -453,6 +512,14 @@ export default function AdminDashboard() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-zinc-100 bg-zinc-50/50">
+                  <th className="py-5 px-6 w-10">
+                    <input 
+                      type="checkbox"
+                      checked={selectedUserIds.length === filteredUsers.filter(u => u.email !== ADMIN_EMAIL).length && filteredUsers.length > 0}
+                      onChange={toggleAllUsers}
+                      className="rounded border-zinc-300 text-red-600 focus:ring-red-500"
+                    />
+                  </th>
                   <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">User</th>
                   <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Plan</th>
                   <th className="py-5 px-6 text-xs font-bold text-zinc-400 uppercase tracking-wider">Referrer</th>
@@ -462,7 +529,17 @@ export default function AdminDashboard() {
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-zinc-50 transition-colors">
+                  <tr key={user.id} className={cn("hover:bg-zinc-50 transition-colors", selectedUserIds.includes(user.id) && "bg-red-50/50")}>
+                    <td className="py-5 px-6">
+                      {user.email !== ADMIN_EMAIL && (
+                        <input 
+                          type="checkbox"
+                          checked={selectedUserIds.includes(user.id)}
+                          onChange={() => toggleUserSelection(user.id)}
+                          className="rounded border-zinc-300 text-red-600 focus:ring-red-500"
+                        />
+                      )}
+                    </td>
                     <td className="py-5 px-6">
                       <div className="font-medium text-zinc-900">{user.username}</div>
                       <div className="text-xs text-zinc-500">{user.email}</div>
