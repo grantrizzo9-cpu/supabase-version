@@ -226,5 +226,11 @@ service cloud.firestore {
       allow read: if isFeatureAdmin() || (isAuthenticated() && resource.data.affiliateId == request.auth.uid);
       allow write: if false; // Only server-side should write earnings
     }
+
+    // Pass-Ups - ONLY admins can read
+    match /passUps/{passUpId} {
+      allow read: if isFeatureAdmin();
+      allow write: if false; // Only server-side should write pass-ups
+    }
   }
 }

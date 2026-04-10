@@ -201,6 +201,19 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amountBtc", "status", "createdAt"]
+    },
+    "PassUp": {
+      "title": "Pass-Up",
+      "description": "A record of a commission passed up to the admin due to the 2-Up rule.",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string", "description": "The user who would have received the commission" },
+        "toUserId": { "type": "string", "description": "The user who actually received it (usually admin)" },
+        "sourceUserId": { "type": "string", "description": "The new user who made the payment" },
+        "amount": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUserId", "toUserId", "sourceUserId", "amount", "timestamp"]
     }
   },
   "firestore": {
@@ -218,6 +231,7 @@
     "/users/{userId}/downloads/{downloadId}": { "schema": "DownloadHistory", "description": "User download history" },
     "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." },
     "/users/{userId}/claude-messages/{messageId}": { "schema": "AIMessage", "description": "User's Claude conversation history." },
-    "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" }
+    "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" },
+    "/passUps/{passUpId}": { "schema": "PassUp", "description": "Records of passed-up commissions" }
   }
 }

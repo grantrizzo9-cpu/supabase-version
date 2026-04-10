@@ -422,11 +422,11 @@ export default function MainDashboard() {
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Total Earned</p>
-                        <p className="text-2xl font-black text-white">${(userData?.totalEarningsAud || 0).toFixed(2)}</p>
+                        <p className="text-2xl font-black text-white">${(affiliateData?.totalEarningsAud || 0).toFixed(2)}</p>
                     </div>
                     <div>
                         <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Pending</p>
-                        <p className="text-2xl font-black text-emerald-400">${(userData?.pendingPayouts || 0).toFixed(2)}</p>
+                        <p className="text-2xl font-black text-emerald-400">${(affiliateData?.pendingPayouts || 0).toFixed(2)}</p>
                     </div>
                 </div>
 

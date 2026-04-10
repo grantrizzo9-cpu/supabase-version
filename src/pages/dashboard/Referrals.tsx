@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { ADMIN_EMAIL, PLAN_QUOTAS, getBasePlan } from '../../constants';
-import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
+import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -27,38 +27,39 @@ export default function Referrals() {
   const [checkingDb, setCheckingDb] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      if (!auth.currentUser?.uid) return;
-      
-      try {
-        const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        const affDoc = await getDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid));
-        
-        const data = userDoc.data();
-        const affData = affDoc.data();
-        
-        setUserData({ ...data, ...affData });
-        
-        const userEmail = auth.currentUser.email?.toLowerCase();
-        const adminEmail = ADMIN_EMAIL.toLowerCase();
-        const isSystemAdmin = userEmail === adminEmail;
-        
-        setIsAdmin(isSystemAdmin);
+    if (!auth.currentUser?.uid) return;
 
-        const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-        const snapshot = await getDocs(referralsQuery);
-        setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      } catch (err: any) {
-        console.error('Error fetching referral data:', err);
-        if (err.code === 'permission-denied') {
-          handleFirestoreError(err, OperationType.GET, 'referral-data');
-        }
-      } finally {
-        setLoading(false);
+    const userEmail = auth.currentUser.email?.toLowerCase();
+    const adminEmail = ADMIN_EMAIL.toLowerCase();
+    setIsAdmin(userEmail === adminEmail);
+
+    // User data snapshot
+    const unsubUser = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snapshot) => {
+      if (snapshot.exists()) {
+        setUserData(prev => ({ ...prev, ...snapshot.data() }));
       }
+    });
+
+    // Affiliate data snapshot
+    const unsubAff = onSnapshot(doc(db, 'affiliateProfiles', auth.currentUser.uid), (snapshot) => {
+      if (snapshot.exists()) {
+        setUserData(prev => ({ ...prev, ...snapshot.data() }));
+      }
+      setLoading(false);
+    });
+
+    // Referrals snapshot
+    const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'), orderBy('joinedAt', 'desc'));
+    const unsubRefs = onSnapshot(referralsQuery, (snapshot) => {
+      setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
+
+    return () => {
+      unsubUser();
+      unsubAff();
+      unsubRefs();
     };
-    fetchData();
-  }, []);
+  }, [auth.currentUser?.uid]);
 
   const checkSpecificUsers = async () => {
     setCheckingDb(true);
@@ -361,14 +362,17 @@ export default function Referrals() {
         <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
           <div className="text-zinc-400 text-sm mb-2">Total Earnings</div>
           <div className="text-2xl font-bold mb-1 text-zinc-900">${(userData?.totalEarningsAud || 0).toFixed(2)}</div>
+          <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">Paid Out: ${(userData?.paidEarningsAud || 0).toFixed(2)}</div>
         </div>
         <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-          <div className="text-zinc-400 text-sm mb-2">Active Referrals</div>
-          <div className="text-2xl font-bold mb-1 text-zinc-900">{referralCount}</div>
+          <div className="text-zinc-400 text-sm mb-2">Total Sales</div>
+          <div className="text-2xl font-bold mb-1 text-zinc-900">{userData?.paidReferralsCount || 0}</div>
+          <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">Signups: {userData?.totalReferralsCount || 0}</div>
         </div>
         <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
           <div className="text-zinc-400 text-sm mb-2">Commission Rate</div>
           <div className="text-2xl font-bold mb-1 text-zinc-900">{commissionRate}%</div>
+          <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">Next Tier: 75% at 10 Sales</div>
         </div>
         <div className="p-6 rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-600/20 relative overflow-hidden group">
           <div className="relative z-10">
@@ -452,6 +456,21 @@ export default function Referrals() {
             {copied ? <Check className="w-5 h-5 text-green-400" /> : <Copy className="w-5 h-5" />}
             {copied ? 'Copied!' : 'Copy Link'}
           </button>
+        </div>
+
+        <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
+          <div className="flex items-start gap-3">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <TrendingUp className="w-4 h-4 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-blue-900 uppercase tracking-widest mb-1">2nd-Sale Pass-Up Rule</p>
+              <p className="text-[11px] text-blue-700 leading-relaxed">
+                To keep the platform growing, your **2nd paid referral** commission is passed up to the admin. 
+                You keep 100% of the commissions for your 1st, 3rd, 4th, and all subsequent referrals!
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

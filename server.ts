@@ -310,9 +310,9 @@ async function sendEmail(to: string, subject: string, html: string) {
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
       await axios.post('https://api.sender.net/v2/emails', {
+        from: fromAddress,
         to: to,
         subject: subject,
-        from: fromAddress,
         html: html
       }, {
         headers: {
@@ -456,12 +456,15 @@ async function startServer() {
       // 1. Check Referrer Status
       const userDoc = await db.collection('users').doc(userId).get();
       const userData = userDoc.data();
-      const referrerUid = userData?.referrer;
+      const referrerUsername = userData?.referrer;
       
+      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+
       let referrerData = null;
       let referrerId = null;
-      if (referrerUid) {
-        const usernameDoc = await db.collection('usernames').doc(referrerUid.toLowerCase()).get();
+      if (referrerUsername) {
+        const usernameDoc = await db.collection('usernames').doc(referrerUsername.toLowerCase()).get();
         if (usernameDoc.exists) {
           referrerId = usernameDoc.data().uid;
           const affDoc = await db.collection('affiliateProfiles').doc(referrerId).get();
@@ -471,12 +474,26 @@ async function startServer() {
         }
       }
 
-      // 2. Determine if Split is needed
-      const referralCount = referrerData?.activeReferralsCount || 0;
-      const isQualified = referrerData && referralCount >= 2 && referrerData.btcWalletAddress;
+      // 2nd-Sale Pass-Up Rule: Every user's 2nd PAID referral goes to the admin
+      const paidReferralCount = referrerData?.paidReferralsCount || 0;
+      
+      let isQualified = true;
+      let actualReferrerId = referrerId;
+
+      // If this is the 2nd paid referral (paidReferralCount is 1), pass it to admin
+      if (referrerId && referrerId !== adminUid && paidReferralCount === 1) {
+        isQualified = false;
+        actualReferrerId = adminUid; // Pass up to admin
+      }
+
+      // If no referrer, money goes to admin anyway
+      if (!referrerId) {
+        actualReferrerId = adminUid;
+        isQualified = false;
+      }
       
       let affiliateRate = 0.70; // Default 70%
-      if (referralCount >= 10) {
+      if (referrerData && referrerData.totalReferralsCount >= 10) {
         affiliateRate = 0.75; // 75% after 10 referrals
       }
 
@@ -507,8 +524,10 @@ async function startServer() {
           planName,
           paymentType: 'full_payment',
           isSplit: false,
-          referrerId: isQualified ? referrerId : null,
-          affiliateAmount: isQualified ? affiliateAmount : 0,
+          referrerId: actualReferrerId, // Who gets the money
+          originalReferrerId: referrerId, // Who gets the count
+          isPassUp: !isQualified && referrerId !== null && referrerId !== adminUid,
+          affiliateAmount: affiliateAmount,
           adminAmount: adminFee,
           orderId: `full_${userId}_${Date.now()}`,
           brandName: 'Dashboard'
@@ -569,7 +588,7 @@ async function startServer() {
         return res.status(200).send('No metadata');
       }
 
-      const { userId, planName, paymentType, isSplit, referrerId, affiliateAmount } = metadata;
+      const { userId, planName, paymentType, isSplit, referrerId, originalReferrerId, isPassUp, affiliateAmount } = metadata;
       const split = isSplit === true || isSplit === 'true';
       
       if (userId && planName && db) {
@@ -586,28 +605,38 @@ async function startServer() {
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
             invoiceId: event.invoiceId,
             referrerId: referrerId || null,
+            originalReferrerId: originalReferrerId || null,
+            isPassUp: isPassUp || false,
             affiliateAmount: affiliateAmount || 0
           });
 
-          // Handle Affiliate Commission
+          // Handle Referral Count (Always for the original referrer)
+          if (originalReferrerId) {
+            console.log(`Incrementing referral count for original referrer ${originalReferrerId}`);
+            const origAffRef = db.collection('affiliateProfiles').doc(originalReferrerId);
+            await origAffRef.update({
+              activeReferralsCount: admin.firestore.FieldValue.increment(1),
+              paidReferralsCount: admin.firestore.FieldValue.increment(1)
+            }).catch(() => {});
+          }
+
+          // Handle Affiliate Commission (For the actual referrer - could be admin if pass-up)
           if (referrerId && affiliateAmount > 0) {
-            console.log(`Processing commission for referrer ${referrerId}: $${affiliateAmount}`);
+            console.log(`Processing commission for referrer ${referrerId}: $${affiliateAmount} (Pass-up: ${isPassUp})`);
             const affRef = db.collection('affiliateProfiles').doc(referrerId);
             
             // Update affiliate profile totals
             await affRef.update({
               totalEarningsAud: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
-              pendingPayouts: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
-              activeReferralsCount: admin.firestore.FieldValue.increment(1),
-              totalReferralsCount: admin.firestore.FieldValue.increment(1)
+              pendingPayouts: admin.firestore.FieldValue.increment(Number(affiliateAmount))
             }).catch(async (err) => {
               // If profile doesn't exist, create it
               if (err.code === 5 || err.message.includes('NOT_FOUND')) {
                 await affRef.set({
                   totalEarningsAud: Number(affiliateAmount),
                   pendingPayouts: Number(affiliateAmount),
-                  totalReferralsCount: 1,
-                  activeReferralsCount: 1,
+                  totalReferralsCount: 0, // Count is handled separately via originalReferrerId
+                  activeReferralsCount: 0,
                   updatedAt: admin.firestore.FieldValue.serverTimestamp()
                 });
               }
@@ -619,10 +648,23 @@ async function startServer() {
               amount: Number(affiliateAmount),
               sourceUserId: userId,
               sourcePlan: planName,
+              isPassUp: isPassUp || false,
+              originalReferrerId: originalReferrerId || null,
               timestamp: admin.firestore.FieldValue.serverTimestamp(),
               status: 'pending',
               invoiceId: event.invoiceId
             });
+
+            // If it was a pass-up, record it in a separate collection for transparency
+            if (isPassUp && originalReferrerId) {
+              await db.collection('passUps').add({
+                fromUserId: originalReferrerId,
+                toUserId: referrerId,
+                sourceUserId: userId,
+                amount: Number(affiliateAmount),
+                timestamp: admin.firestore.FieldValue.serverTimestamp()
+              });
+            }
           }
 
           let shouldUpgrade = false;
@@ -2249,7 +2291,7 @@ async function startServer() {
       if (!to) {
         return res.status(400).json({ error: 'Missing recipient email' });
       }
-      await sendEmail(to, 'Test Email from RizzoSAI', '<p>This is a test email to verify your SendGrid integration.</p>');
+      await sendEmail(to, 'Test Email from RizzoSAI', '<p>This is a test email to verify your email integration (Sender.net/SendGrid).</p>');
       res.json({ success: true, message: 'Test email sent successfully' });
     } catch (err) {
       console.error('Test Email Error:', err);
