@@ -135,22 +135,48 @@ export default function Auth() {
           }
         }
 
-        // If no referrer, default to admin
+        // If no referrer, check the rotator
+        if (!referrer) {
+          try {
+            const { collection, query, orderBy, limit, getDocs } = await import('firebase/firestore');
+            const rotatorRef = collection(db, 'rotator');
+            const q = query(rotatorRef, orderBy('createdAt', 'asc'), limit(1));
+            const rotatorSnap = await getDocs(q);
+            
+            if (!rotatorSnap.empty) {
+              const rotatorData = rotatorSnap.docs[0].data();
+              const rotatorUserId = rotatorData.userId;
+              
+              // Get the username for this user
+              const userDoc = await getDoc(doc(db, 'users', rotatorUserId));
+              if (userDoc.exists()) {
+                referrer = userDoc.data().username;
+                console.log('Auth: Assigned rotator referrer:', referrer);
+              }
+            }
+          } catch (err) {
+            console.error('Auth: Error fetching rotator:', err);
+          }
+        }
+
+        // Final fallback to admin
         if (!referrer) {
           referrer = 'rentapog';
         }
 
         // Create user document
+        const isAdminUser = user.email === ADMIN_EMAIL;
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
           email: user.email,
           username: username.toLowerCase(),
-          plan: 'Free',
-          isPaid: false,
-          credits: 10,
+          plan: isAdminUser ? 'Franchise' : 'Free',
+          isPaid: isAdminUser,
+          credits: isAdminUser ? 999999 : 10,
           referrer: referrer,
           createdAt: serverTimestamp(),
-          isAdmin: user.email === ADMIN_EMAIL
+          isAdmin: isAdminUser,
+          role: isAdminUser ? 'super_admin' : 'user'
         });
 
         // Reserve username
@@ -235,16 +261,18 @@ export default function Auth() {
           referrer = 'rentapog';
         }
 
+        const isAdminUser = user.email === ADMIN_EMAIL;
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
           email: user.email,
           username: generatedUsername.toLowerCase(),
-          plan: 'Free',
-          isPaid: false,
-          credits: 10,
+          plan: isAdminUser ? 'Franchise' : 'Free',
+          isPaid: isAdminUser,
+          credits: isAdminUser ? 999999 : 10,
           referrer: referrer,
           createdAt: serverTimestamp(),
-          isAdmin: user.email === ADMIN_EMAIL
+          isAdmin: isAdminUser,
+          role: isAdminUser ? 'super_admin' : 'user'
         });
 
         await setDoc(doc(db, 'usernames', generatedUsername.toLowerCase()), {

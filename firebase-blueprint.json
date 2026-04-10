@@ -214,6 +214,29 @@
         "timestamp": { "type": "string", "format": "date-time" }
       },
       "required": ["fromUserId", "toUserId", "sourceUserId", "amount", "timestamp"]
+    },
+    "RotatorEntry": {
+      "title": "Rotator Entry",
+      "description": "A user in the automated referral rotator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "level": { "type": "integer" },
+        "referralCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "level", "referralCount", "createdAt"]
+    },
+    "UpgradeQueueEntry": {
+      "title": "Upgrade Queue Entry",
+      "description": "A user waiting for a payout in the upgrade queue.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "level": { "type": "integer" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "level", "joinedAt"]
     }
   },
   "firestore": {
@@ -232,6 +255,8 @@
     "/users/{userId}/ai-engine-messages/{messageId}": { "schema": "AIMessage", "description": "User's AI Engine conversation history." },
     "/users/{userId}/claude-messages/{messageId}": { "schema": "AIMessage", "description": "User's Claude conversation history." },
     "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" },
-    "/passUps/{passUpId}": { "schema": "PassUp", "description": "Records of passed-up commissions" }
+    "/passUps/{passUpId}": { "schema": "PassUp", "description": "Records of passed-up commissions" },
+    "/rotator/{entryId}": { "schema": "RotatorEntry", "description": "Automated referral rotator" },
+    "/upgradeQueue/{entryId}": { "schema": "UpgradeQueueEntry", "description": "Global upgrade queue" }
   }
 }

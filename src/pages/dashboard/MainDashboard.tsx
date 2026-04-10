@@ -81,7 +81,21 @@ export default function MainDashboard() {
     // Real-time user data
     const unsubscribeUser = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snapshot) => {
       if (snapshot.exists()) {
-        setUserData(snapshot.data());
+        const data = snapshot.data();
+        setUserData(data);
+
+        // Self-healing admin logic: Ensure rentapog@gmail.com is super_admin and on Franchise plan
+        if (auth.currentUser?.email === 'rentapog@gmail.com') {
+          if (data.role !== 'super_admin' || data.plan !== 'Franchise' || !data.isPaid) {
+            console.log('MainDashboard: Upgrading admin account to highest level...');
+            updateDoc(doc(db, 'users', auth.currentUser.uid), {
+              role: 'super_admin',
+              plan: 'Franchise',
+              isPaid: true,
+              credits: 999999
+            }).catch(err => console.error('Failed to auto-upgrade admin:', err));
+          }
+        }
       }
       setLoading(false);
     }, (err) => {

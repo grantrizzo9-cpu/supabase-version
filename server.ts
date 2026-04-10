@@ -413,140 +413,166 @@ async function startServer() {
 
   app.use(express.json());
 
-  // BTCPay API
-  app.post('/api/btcpay/create-invoice', async (req, res) => {
-    const { amount, basePrice, discountAmount, currency, userId, email, planName, redirectUrl } = req.body;
-    
-    if (!amount || !userId || !planName) {
-      return res.status(400).json({ error: 'Missing required fields' });
+// Helper to get plan level
+function getPlanLevel(planName: string): number {
+  const name = planName.toLowerCase();
+  if (name.includes('franchise')) return 6;
+  if (name.includes('elite')) return 5;
+  if (name.includes('diamond')) return 4;
+  if (name.includes('pro')) return 3;
+  if (name.includes('basic')) return 2;
+  if (name.includes('starter')) return 1;
+  return 0;
+}
+
+// BTCPay API
+app.post('/api/btcpay/create-invoice', async (req, res) => {
+  const { amount, basePrice, discountAmount, currency, userId, email, planName, redirectUrl } = req.body;
+  
+  if (!amount || !userId || !planName) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  try {
+    const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
+    const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
+    let BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+
+    // Remove trailing slash if present
+    if (BTCPAY_BASE_URL.endsWith('/')) {
+      BTCPAY_BASE_URL = BTCPAY_BASE_URL.slice(0, -1);
     }
 
-    try {
-      const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
-      const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
-      let BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
+    // Sanity check
+    if (BTCPAY_BASE_URL.includes('/api/btcpay/webhook')) {
+      return res.status(500).json({ error: 'BTCPay configuration error' });
+    }
 
-      // Remove trailing slash if present
-      if (BTCPAY_BASE_URL.endsWith('/')) {
-        BTCPAY_BASE_URL = BTCPAY_BASE_URL.slice(0, -1);
+    if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
+      return res.status(500).json({ error: 'BTCPay not configured' });
+    }
+
+    // 1. Determine Plan Level
+    const currentPlanLevel = getPlanLevel(planName);
+    const invoices = [];
+
+    // 2. Check Referrer Status
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const referrerUsername = userData?.referrer;
+    
+    const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+    const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+
+    let referrerId = null;
+    if (referrerUsername) {
+      const usernameDoc = await db.collection('usernames').doc(referrerUsername.toLowerCase()).get();
+      if (usernameDoc.exists) {
+        referrerId = usernameDoc.data().uid;
       }
+    }
 
-      // Sanity check: If the base URL contains "/api/btcpay/webhook", it's definitely misconfigured
-      if (BTCPAY_BASE_URL.includes('/api/btcpay/webhook')) {
-        console.error('BTCPay: BTCPAY_BASE_URL is misconfigured to the webhook URL!');
-        return res.status(500).json({ 
-          error: 'BTCPay configuration error: BTCPAY_BASE_URL should be your BTCPay Server address (e.g. https://btcpay.example.com), not the webhook URL. Please check your Settings -> Secrets.' 
-        });
-      }
+    // 3. NEW LOGIC: Check Upgrade Queue and Rotator
+    let actualReferrerId = referrerId;
+    let isRotatorReferral = false;
+    let isQueueReferral = false;
 
-      console.log('BTCPay: Creating invoice', { 
-        userId, 
-        planName, 
-        amount, 
-        hasApiKey: !!BTCPAY_API_KEY, 
-        hasStoreId: !!BTCPAY_STORE_ID,
-        baseUrl: BTCPAY_BASE_URL
-      });
-
-      if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
-        console.error('BTCPay: Missing configuration');
-        return res.status(500).json({ error: 'BTCPay not configured' });
-      }
-
-      // 1. Check Referrer Status
-      const userDoc = await db.collection('users').doc(userId).get();
-      const userData = userDoc.data();
-      const referrerUsername = userData?.referrer;
+    // Check Upgrade Queue for this level first
+    if (currentPlanLevel > 0) {
+      const queueSnapshot = await db.collection('upgradeQueue')
+        .where('level', '==', currentPlanLevel)
+        .orderBy('joinedAt', 'asc')
+        .limit(1)
+        .get();
       
-      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
-      const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
-
-      let referrerData = null;
-      let referrerId = null;
-      if (referrerUsername) {
-        const usernameDoc = await db.collection('usernames').doc(referrerUsername.toLowerCase()).get();
-        if (usernameDoc.exists) {
-          referrerId = usernameDoc.data().uid;
-          const affDoc = await db.collection('affiliateProfiles').doc(referrerId).get();
-          if (affDoc.exists) {
-            referrerData = affDoc.data();
-          }
+      if (!queueSnapshot.empty) {
+        actualReferrerId = queueSnapshot.docs[0].data().userId;
+        isQueueReferral = true;
+        console.log(`BTCPay: Queue referral assigned to ${actualReferrerId} for level ${currentPlanLevel}`);
+      } else {
+        // Check Rotator for this level
+        const rotatorSnapshot = await db.collection('rotator')
+          .where('level', '==', currentPlanLevel)
+          .orderBy('createdAt', 'asc')
+          .limit(1)
+          .get();
+        
+        if (!rotatorSnapshot.empty) {
+          actualReferrerId = rotatorSnapshot.docs[0].data().userId;
+          isRotatorReferral = true;
+          console.log(`BTCPay: Rotator referral assigned to ${actualReferrerId} for level ${currentPlanLevel}`);
         }
       }
+    }
 
-      // 2nd-Sale Pass-Up Rule: Every user's 2nd PAID referral goes to the admin
+    // 4. Fallback to standard logic if no rotator/queue entry
+    if (!isQueueReferral && !isRotatorReferral) {
+      const affDoc = actualReferrerId ? await db.collection('affiliateProfiles').doc(actualReferrerId).get() : null;
+      const referrerData = affDoc?.exists ? affDoc.data() : null;
       const paidReferralCount = referrerData?.paidReferralsCount || 0;
-      
-      let isQualified = true;
-      let actualReferrerId = referrerId;
 
-      // If this is the 2nd paid referral (paidReferralCount is 1), pass it to admin
-      if (referrerId && referrerId !== adminUid && paidReferralCount === 1) {
-        isQualified = false;
-        actualReferrerId = adminUid; // Pass up to admin
-      }
-
-      // If no referrer, money goes to admin anyway
-      if (!referrerId) {
+      // 2nd-Sale Pass-Up Rule
+      if (actualReferrerId && actualReferrerId !== adminUid && paidReferralCount === 1) {
         actualReferrerId = adminUid;
-        isQualified = false;
-      }
-      
-      let affiliateRate = 0.70; // Default 70%
-      if (referrerData && referrerData.totalReferralsCount >= 10) {
-        affiliateRate = 0.75; // 75% after 10 referrals
       }
 
-      const adminRate = 1 - affiliateRate;
-      
-      let adminFee, affiliateAmount;
-
-      if (discountAmount && basePrice) {
-        // "Split the discount percentage" -> Split the discount amount 50/50
-        const halfDiscount = discountAmount / 2;
-        adminFee = Math.round(((basePrice * adminRate) - halfDiscount) * 100) / 100;
-        affiliateAmount = Math.round(((basePrice * affiliateRate) - halfDiscount) * 100) / 100;
-      } else {
-        // Proportional split of the total amount
-        adminFee = Math.round(amount * adminRate * 100) / 100;
-        affiliateAmount = Math.round(amount * affiliateRate * 100) / 100;
+      if (!actualReferrerId) {
+        actualReferrerId = adminUid;
       }
+    }
 
-      const invoices = [];
+    const affDoc = actualReferrerId ? await db.collection('affiliateProfiles').doc(actualReferrerId).get() : null;
+    const referrerData = affDoc?.exists ? affDoc.data() : null;
+    
+    let affiliateRate = 0.70;
+    if (referrerData && referrerData.totalReferralsCount >= 10) {
+      affiliateRate = 0.75;
+    }
 
-      // SINGLE PAYMENT: 100% to Admin Store, but we track the split in metadata for automated payout
-      const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
-        amount: amount.toString(),
-        currency: currency || 'USD',
-        metadata: {
-          userId,
-          email,
-          planName,
-          paymentType: 'full_payment',
-          isSplit: false,
-          referrerId: actualReferrerId, // Who gets the money
-          originalReferrerId: referrerId, // Who gets the count
-          isPassUp: !isQualified && referrerId !== null && referrerId !== adminUid,
-          affiliateAmount: affiliateAmount,
-          adminAmount: adminFee,
-          orderId: `full_${userId}_${Date.now()}`,
-          brandName: 'Dashboard'
-        },
-        checkout: {
-          redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
-          redirectAutomatically: true
-        },
-        receipt: {
-          showBuyerEmail: true
-        },
-        buyerEmail: email
-      }, {
-        headers: {
-          'Authorization': `token ${BTCPAY_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        timeout: 15000
-      });
+    const adminRate = 1 - affiliateRate;
+    let adminFee, affiliateAmount;
+
+    if (discountAmount && basePrice) {
+      const halfDiscount = discountAmount / 2;
+      adminFee = Math.round(((basePrice * adminRate) - halfDiscount) * 100) / 100;
+      affiliateAmount = Math.round(((basePrice * affiliateRate) - halfDiscount) * 100) / 100;
+    } else {
+      adminFee = Math.round(amount * adminRate * 100) / 100;
+      affiliateAmount = Math.round(amount * affiliateRate * 100) / 100;
+    }
+
+    const response = await axios.post(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}/invoices`, {
+      amount: amount.toString(),
+      currency: currency || 'USD',
+      metadata: {
+        userId,
+        email,
+        planName,
+        planLevel: currentPlanLevel,
+        paymentType: 'full_payment',
+        isSplit: false,
+        referrerId: actualReferrerId,
+        originalReferrerId: referrerId,
+        isRotatorReferral,
+        isQueueReferral,
+        affiliateAmount: affiliateAmount,
+        adminAmount: adminFee,
+        orderId: `full_${userId}_${Date.now()}`,
+        brandName: 'Dashboard'
+      },
+      checkout: {
+        redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
+        redirectAutomatically: true
+      },
+      receipt: { showBuyerEmail: true },
+      buyerEmail: email
+    }, {
+      headers: {
+        'Authorization': `token ${BTCPAY_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      timeout: 15000
+    });
 
       if (!response.data || !response.data.id) {
         throw new Error('Failed to get valid response from BTCPay for invoice');
@@ -588,17 +614,18 @@ async function startServer() {
         return res.status(200).send('No metadata');
       }
 
-      const { userId, planName, paymentType, isSplit, referrerId, originalReferrerId, isPassUp, affiliateAmount } = metadata;
+      const { userId, planName, planLevel, paymentType, isSplit, referrerId, originalReferrerId, isPassUp, isRotatorReferral, isQueueReferral, affiliateAmount } = metadata;
       const split = isSplit === true || isSplit === 'true';
       
       if (userId && planName && db) {
         try {
-          console.log(`Processing payment for user ${userId}, plan ${planName}, split: ${split}`);
+          console.log(`Processing payment for user ${userId}, plan ${planName}, level ${planLevel}`);
           
           const paymentRef = db.collection('payments').doc(event.invoiceId);
           await paymentRef.set({
             userId,
             planName,
+            planLevel: planLevel || 0,
             paymentType,
             amount: event.payment?.amount || 0,
             status: 'Settled',
@@ -607,12 +634,97 @@ async function startServer() {
             referrerId: referrerId || null,
             originalReferrerId: originalReferrerId || null,
             isPassUp: isPassUp || false,
+            isRotatorReferral: isRotatorReferral || false,
+            isQueueReferral: isQueueReferral || false,
             affiliateAmount: affiliateAmount || 0
           });
 
-          // Handle Referral Count (Always for the original referrer)
+          // 1. Update User Plan and Level
+          const userRef = db.collection('users').doc(userId);
+          await userRef.update({
+            plan: planName,
+            level: planLevel || 0,
+            isPaid: true,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+
+          // 2. Handle Elite/Franchise Logic (Placement and Rotator)
+          const level = Number(planLevel);
+          if (level >= 5) {
+            console.log(`Elite/Franchise detected for ${userId}. Adding to rotator and queue.`);
+            
+            // Add to Rotator for all levels below
+            const levelsBelow = level === 6 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
+            for (const l of levelsBelow) {
+              await db.collection('rotator').add({
+                userId,
+                level: l,
+                referralCount: 0,
+                createdAt: admin.firestore.FieldValue.serverTimestamp()
+              });
+            }
+
+            // Add to Upgrade Queue for current level
+            await db.collection('upgradeQueue').add({
+              userId,
+              level: level,
+              joinedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+          }
+
+          // 3. Handle Rotator/Queue Cleanup
+          if (isQueueReferral && referrerId && planLevel) {
+            // Remove user from queue as they just got paid
+            const queueSnapshot = await db.collection('upgradeQueue')
+              .where('userId', '==', referrerId)
+              .where('level', '==', planLevel)
+              .get();
+            
+            for (const doc of queueSnapshot.docs) {
+              await doc.ref.delete();
+            }
+          }
+
+          if (isRotatorReferral && referrerId && planLevel) {
+            // Increment rotator count
+            const rotatorSnapshot = await db.collection('rotator')
+              .where('userId', '==', referrerId)
+              .where('level', '==', planLevel)
+              .get();
+            
+            for (const doc of rotatorSnapshot.docs) {
+              const newCount = (doc.data().referralCount || 0) + 1;
+              if (newCount >= 3) {
+                await doc.ref.delete();
+              } else {
+                await doc.ref.update({ referralCount: newCount });
+              }
+            }
+          }
+
+          // 4. Handle Profit Mode
+          if (referrerId && affiliateAmount > 0) {
+            const affRef = db.collection('affiliateProfiles').doc(referrerId);
+            await affRef.update({
+              profitMode: true, // Trigger profit mode on first sale
+              totalEarningsAud: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
+              pendingPayouts: admin.firestore.FieldValue.increment(Number(affiliateAmount))
+            }).catch(async (err) => {
+              if (err.code === 5 || err.message.includes('NOT_FOUND')) {
+                await affRef.set({
+                  profitMode: true,
+                  totalEarningsAud: Number(affiliateAmount),
+                  pendingPayouts: Number(affiliateAmount),
+                  totalReferralsCount: 0,
+                  activeReferralsCount: 0,
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+              }
+            });
+          }
+
+          // 5. Handle Referral Count (Always for the original referrer)
           if (originalReferrerId) {
-            console.log(`Incrementing referral count for original referrer ${originalReferrerId}`);
             const origAffRef = db.collection('affiliateProfiles').doc(originalReferrerId);
             await origAffRef.update({
               activeReferralsCount: admin.firestore.FieldValue.increment(1),

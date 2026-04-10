@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins } from 'lucide-react';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -232,6 +232,89 @@ export default function Home() {
                   <p className="text-[10px] font-mono text-orange-500 break-all">0x7f8e9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f</p>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Elite & Franchise Advantage */}
+      <section className="py-24 px-8 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4 uppercase tracking-tighter">The Elite & Franchise Advantage</h2>
+            <p className="text-zinc-500 max-w-2xl mx-auto">Our advanced algorithmic referral system ensures high-tier members are prioritized for maximum growth.</p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-12">
+            <div className="p-10 rounded-[40px] bg-zinc-900 text-white relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                <Rocket size={120} />
+              </div>
+              <h3 className="text-3xl font-bold mb-6 text-red-500">Elite Tier ($499)</h3>
+              <ul className="space-y-6">
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-red-500" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Multi-Level Placement</p>
+                    <p className="text-sm text-zinc-400">Instantly placed into the $5, $19, $99, and $249 systems simultaneously.</p>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-red-500" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Automated Referrals</p>
+                    <p className="text-sm text-zinc-400">The system rotator prioritizes you for your first 3 referrals at every level beneath you.</p>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-red-500" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Profit Mode Activation</p>
+                    <p className="text-sm text-zinc-400">Payouts are optimized to ensure you hit profit mode from your very first detected sale.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-10 rounded-[40px] bg-blue-600 text-white relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                <Target size={120} />
+              </div>
+              <h3 className="text-3xl font-bold mb-6">Franchise Tier ($999)</h3>
+              <ul className="space-y-6">
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Full System Saturation</p>
+                    <p className="text-sm text-blue-100">Placed into EVERY lower level ($5 to $499) for maximum earning surface area.</p>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Priority Rotator Status</p>
+                    <p className="text-sm text-blue-100">Franchise members sit at the top of the global rotator for all new incoming signups.</p>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="font-bold">Next-in-Line Queue</p>
+                    <p className="text-sm text-blue-100">Directly placed in the global upgrade queue for immediate payout priority.</p>
+                  </div>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
