@@ -1,5 +1,5 @@
 # Use the official Node.js image.
-FROM node:20-slim
+FROM node:22-slim
 
 # Create and change to the app directory.
 WORKDIR /usr/src/app
@@ -17,10 +17,10 @@ COPY . .
 RUN npm run build
 
 # Expose the port the app runs on
-EXPOSE 3000
+EXPOSE 8080
 
 # Set environment to production
 ENV NODE_ENV=production
 
 # Run the web service on container startup.
-CMD [ "npm", "start" ]
+CMD [ "npx", "tsx", "server.ts" ]

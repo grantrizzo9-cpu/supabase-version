@@ -11,8 +11,10 @@ import axios from 'axios';
 import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
-import { encrypt, decrypt } from './src/lib/encryption';
-import { generateFollowUpEmails } from './src/services/aiSalesAgent';
+import { encrypt, decrypt } from './src/lib/encryption.js';
+import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
+
+console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
 import FormData from 'form-data';
 
@@ -54,6 +56,8 @@ async function getAdminRegistrarSettings() {
       bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
       coinjar_affiliate_link: data?.coinjar_affiliate_link || '',
       swyftx_affiliate_link: data?.swyftx_affiliate_link || '',
+      ledger_affiliate_link: data?.ledger_affiliate_link || '',
+      trezor_affiliate_link: data?.trezor_affiliate_link || '',
       business_type: data?.business_type || 'Sole Proprietorship',
       business_overview: data?.business_overview || '',
       customer_segments: data?.customer_segments || '',
@@ -305,8 +309,8 @@ async function sendEmail(to: string, subject: string, html: string) {
   if (senderApiKey) {
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
-      await axios.post('https://api.sender.net/v2/emails/transactional', {
-        email: to,
+      await axios.post('https://api.sender.net/v2/emails', {
+        to: to,
         subject: subject,
         from: fromAddress,
         html: html
@@ -380,15 +384,6 @@ async function startServer() {
 
   type PlanType = keyof typeof PLAN_QUOTAS;
   console.log(`Starting server on port ${PORT}...`);
-
-  // Log public IP for Namecheap whitelisting
-  try {
-    const response = await fetch('https://api.ipify.org');
-    const publicIp = await response.text();
-    console.log('--- YOUR PUBLIC IP IS: ---', publicIp);
-  } catch (err) {
-    console.error('Could not fetch public IP for Namecheap whitelisting');
-  }
 
   const isProduction = process.env.NODE_ENV === 'production';
   const distPath = path.join(process.cwd(), 'dist');
@@ -1017,9 +1012,12 @@ async function startServer() {
       });
 
       // Send welcome email via Sender.net
+      const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
       await axios.post('https://api.sender.net/v2/emails', {
+        from: fromAddress,
+        to: email,
         subject: 'Welcome to the Rizzosai Newsletter!',
-        content: `
+        html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #dc2626;">Hi ${name || 'there'},</h2>
             <p>Thanks for subscribing to the Rizzosai newsletter!</p>
@@ -1027,8 +1025,7 @@ async function startServer() {
             <br />
             <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
           </div>
-        `,
-        recipients: [email]
+        `
       }, {
         headers: {
           'Authorization': `Bearer ${apiKey}`,
@@ -1166,11 +1163,15 @@ async function startServer() {
       const usersSnapshot = await db.collection('users').get();
       const batch = db.batch();
       let deletedCount = 0;
+      const uidsToDelete: string[] = [];
 
       for (const doc of usersSnapshot.docs) {
         const data = doc.data();
         // NEVER delete the admin
         if (data.email === adminEmail || data.isAdmin === true) continue;
+
+        // Collect UID for Auth deletion
+        uidsToDelete.push(doc.id);
 
         // Delete user doc
         batch.delete(doc.ref);
@@ -1188,8 +1189,20 @@ async function startServer() {
         // Batch limit is 500
         if (deletedCount % 400 === 0) {
           await batch.commit();
-          // Start a new batch
-          // Note: This is a simplified multi-batch logic
+        }
+      }
+
+      // Delete from Firebase Auth in bulk
+      if (uidsToDelete.length > 0) {
+        try {
+          // Firebase Admin SDK supports deleting up to 1000 users at a time
+          for (let i = 0; i < uidsToDelete.length; i += 1000) {
+            const chunk = uidsToDelete.slice(i, i + 1000);
+            await admin.auth().deleteUsers(chunk);
+          }
+          console.log(`Successfully deleted ${uidsToDelete.length} users from Firebase Auth`);
+        } catch (authError: any) {
+          console.error('Error deleting users from Firebase Auth:', authError);
         }
       }
 
@@ -1231,6 +1244,14 @@ async function startServer() {
       }
 
       console.log(`ADMIN ACTION: Deleting user ${userId} (${userData?.email})...`);
+
+      // Delete from Firebase Auth
+      try {
+        await admin.auth().deleteUser(userId);
+        console.log(`Successfully deleted user ${userId} from Firebase Auth`);
+      } catch (authError: any) {
+        console.warn(`Warning: Could not delete user ${userId} from Firebase Auth (they might have been deleted already or never existed in Auth):`, authError.message);
+      }
 
       const batch = db.batch();
       
@@ -2741,6 +2762,10 @@ async function startServer() {
         cloudflare_zone_id: data?.cloudflare_zone_id || '',
         cloudflare_account_id: data?.cloudflare_account_id || '',
         bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
+        coinjar_affiliate_link: data?.coinjar_affiliate_link || '',
+        swyftx_affiliate_link: data?.swyftx_affiliate_link || '',
+        ledger_affiliate_link: data?.ledger_affiliate_link || '',
+        trezor_affiliate_link: data?.trezor_affiliate_link || '',
         business_type: data?.business_type || '',
         business_overview: data?.business_overview || '',
         customer_segments: data?.customer_segments || '',
@@ -2793,6 +2818,10 @@ async function startServer() {
       if (settings.cloudflare_zone_id) encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
       if (settings.cloudflare_account_id) encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
       if (settings.bitcoin_affiliate_link !== undefined) encryptedSettings.bitcoin_affiliate_link = settings.bitcoin_affiliate_link;
+      if (settings.coinjar_affiliate_link !== undefined) encryptedSettings.coinjar_affiliate_link = settings.coinjar_affiliate_link;
+      if (settings.swyftx_affiliate_link !== undefined) encryptedSettings.swyftx_affiliate_link = settings.swyftx_affiliate_link;
+      if (settings.ledger_affiliate_link !== undefined) encryptedSettings.ledger_affiliate_link = settings.ledger_affiliate_link;
+      if (settings.trezor_affiliate_link !== undefined) encryptedSettings.trezor_affiliate_link = settings.trezor_affiliate_link;
       if (settings.business_type !== undefined) encryptedSettings.business_type = settings.business_type;
       if (settings.business_overview !== undefined) encryptedSettings.business_overview = settings.business_overview;
       if (settings.customer_segments !== undefined) encryptedSettings.customer_segments = settings.customer_segments;
@@ -2813,7 +2842,9 @@ async function startServer() {
       res.json({
         bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://www.binance.com/register?ref=HC57EWWV',
         coinjar_affiliate_link: adminSettings?.coinjar_affiliate_link || 'https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343',
-        swyftx_affiliate_link: adminSettings?.swyftx_affiliate_link || 'https://trade.swyftx.com/register/?ref=grantrizzoli2'
+        swyftx_affiliate_link: adminSettings?.swyftx_affiliate_link || 'https://trade.swyftx.com/register/?ref=grantrizzoli2',
+        ledger_affiliate_link: adminSettings?.ledger_affiliate_link || 'https://shop.ledger.com/?referral_id=TODO',
+        trezor_affiliate_link: adminSettings?.trezor_affiliate_link || 'https://trezor.io/?offer_id=TODO'
       });
     } catch (err) {
       console.error('Error fetching public settings:', err);
@@ -3882,6 +3913,12 @@ This app is designed to run on Cloud Run or any Node.js environment.
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    
+    // Log public IP for Namecheap whitelisting in the background
+    fetch('https://api.ipify.org')
+      .then(res => res.text())
+      .then(ip => console.log('--- YOUR PUBLIC IP IS: ---', ip))
+      .catch(() => console.error('Could not fetch public IP for Namecheap whitelisting'));
   });
 }
 

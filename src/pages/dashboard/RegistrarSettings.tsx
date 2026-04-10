@@ -32,6 +32,8 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     bitcoin_affiliate_link: '',
     coinjar_affiliate_link: '',
     swyftx_affiliate_link: '',
+    ledger_affiliate_link: '',
+    trezor_affiliate_link: '',
     business_type: '',
     business_overview: '',
     customer_segments: '',
@@ -455,6 +457,46 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
                 placeholder="https://trade.swyftx.com/register/?ref=YOUR_ID"
               />
               <p className="text-[10px] text-zinc-400 mt-1">This link will be shown in the Crypto Guide for Australian users.</p>
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Ledger Affiliate Link</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, ledger_affiliate_link: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.ledger_affiliate_link}
+                onChange={e => setSettings({...settings, ledger_affiliate_link: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="https://shop.ledger.com/?referral_id=YOUR_ID"
+              />
+              <p className="text-[10px] text-zinc-400 mt-1">This link will be shown in the Crypto Guide for hardware wallets.</p>
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Trezor Affiliate Link</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, trezor_affiliate_link: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.trezor_affiliate_link}
+                onChange={e => setSettings({...settings, trezor_affiliate_link: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="https://trezor.io/?offer_id=YOUR_ID"
+              />
+              <p className="text-[10px] text-zinc-400 mt-1">This link will be shown in the Crypto Guide for hardware wallets.</p>
             </div>
 
             <div className="pt-6 pb-4 border-t border-zinc-100">

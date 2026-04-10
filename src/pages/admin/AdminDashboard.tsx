@@ -39,12 +39,15 @@ export default function AdminDashboard() {
   };
 
   const deleteUser = async (userId: string, email: string) => {
+    console.log(`AdminDashboard: Attempting to delete user ${email} (${userId})`);
     if (!window.confirm(`Are you sure you want to delete user ${email}? This action is irreversible.`)) {
+      console.log('AdminDashboard: User deletion cancelled by admin');
       return;
     }
 
     try {
       const token = await auth.currentUser?.getIdToken();
+      console.log('AdminDashboard: ID token fetched for deletion');
       const response = await fetch('/api/admin/delete-user', {
         method: 'POST',
         headers: { 
@@ -54,26 +57,32 @@ export default function AdminDashboard() {
         body: JSON.stringify({ userId })
       });
 
+      console.log('AdminDashboard: Delete user response status:', response.status);
       if (response.ok) {
-        setUsers(users.filter(u => u.id !== userId));
+        setUsers(prev => prev.filter(u => u.id !== userId));
+        console.log('AdminDashboard: User removed from local state');
         alert('User deleted successfully.');
       } else {
         const data = await response.json();
+        console.error('AdminDashboard: Delete user failed:', data.error);
         alert(`Error: ${data.error || 'Failed to delete user'}`);
       }
     } catch (err: any) {
-      console.error('Error deleting user:', err);
+      console.error('AdminDashboard: Error deleting user:', err);
       alert(`Error: ${err.message}`);
     }
   };
 
   const deleteLead = async (leadId: string, email: string) => {
+    console.log(`AdminDashboard: Attempting to delete lead ${email} (${leadId})`);
     if (!window.confirm(`Are you sure you want to delete lead ${email}?`)) {
+      console.log('AdminDashboard: Lead deletion cancelled by admin');
       return;
     }
 
     try {
       const token = await auth.currentUser?.getIdToken();
+      console.log('AdminDashboard: ID token fetched for lead deletion');
       const response = await fetch('/api/admin/delete-lead', {
         method: 'POST',
         headers: { 
@@ -83,15 +92,18 @@ export default function AdminDashboard() {
         body: JSON.stringify({ leadId })
       });
 
+      console.log('AdminDashboard: Delete lead response status:', response.status);
       if (response.ok) {
-        setLeads(leads.filter(l => l.id !== leadId));
+        setLeads(prev => prev.filter(l => l.id !== leadId));
+        console.log('AdminDashboard: Lead removed from local state');
         alert('Lead deleted successfully.');
       } else {
         const data = await response.json();
+        console.error('AdminDashboard: Delete lead failed:', data.error);
         alert(`Error: ${data.error || 'Failed to delete lead'}`);
       }
     } catch (err: any) {
-      console.error('Error deleting lead:', err);
+      console.error('AdminDashboard: Error deleting lead:', err);
       alert(`Error: ${err.message}`);
     }
   };
