@@ -374,7 +374,7 @@ The ${domainName} Team
   };
 
   const renderPricingPage = () => {
-    return <PricingContent onBack={() => setActivePage('home')} />;
+    return <PricingContent onBack={() => setActivePage('home')} forcedReferrer={username} />;
   };
 
   const renderLegalPage = (type: 'privacy' | 'terms' | 'disclaimer' | 'contact') => {

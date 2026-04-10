@@ -86,11 +86,12 @@ export default function MainDashboard() {
 
         // Self-healing admin logic: Ensure rentapog@gmail.com is super_admin and on Franchise plan
         if (auth.currentUser?.email === 'rentapog@gmail.com') {
-          if (data.role !== 'super_admin' || data.plan !== 'Franchise' || !data.isPaid) {
+          if (data.role !== 'super_admin' || data.plan !== 'Franchise' || !data.isPaid || data.level !== 6) {
             console.log('MainDashboard: Upgrading admin account to highest level...');
             updateDoc(doc(db, 'users', auth.currentUser.uid), {
               role: 'super_admin',
               plan: 'Franchise',
+              level: 6,
               isPaid: true,
               credits: 999999
             }).catch(err => console.error('Failed to auto-upgrade admin:', err));

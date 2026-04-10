@@ -12,12 +12,12 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export default function PricingContent({ onBack }: { onBack?: () => void }) {
+export default function PricingContent({ onBack, forcedReferrer, forcedReferrerLevel }: { onBack?: () => void, forcedReferrer?: string, forcedReferrerLevel?: number }) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [userPlan, setUserPlan] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [userLevel, setUserLevel] = useState<number>(0);
-  const [referrerLevel, setReferrerLevel] = useState<number>(99); // Default to all levels if no referrer
+  const [referrerLevel, setReferrerLevel] = useState<number>(forcedReferrerLevel !== undefined ? forcedReferrerLevel : 99); // Default to all levels if no referrer
   const navigate = useNavigate();
   const authLink = useAffiliateLink('/auth');
   const homeLink = useAffiliateLink('/');
@@ -42,14 +42,23 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
 
   // Fetch referrer's level to restrict advertised plans
   useEffect(() => {
+    if (forcedReferrerLevel !== undefined) {
+      setReferrerLevel(forcedReferrerLevel);
+      return;
+    }
+
     const fetchReferrerLevel = async () => {
-      const pathParts = window.location.pathname.split('/');
-      const potentialUsername = pathParts[1];
+      let potentialUsername = forcedReferrer;
+      
+      if (!potentialUsername) {
+        const pathParts = window.location.pathname.split('/');
+        potentialUsername = pathParts[1];
+      }
       
       if (potentialUsername && !['auth', 'dashboard', 'pricing', 'blog', 'payment'].includes(potentialUsername)) {
         try {
           const { collection, query, where, getDocs } = await import('firebase/firestore');
-          const q = query(collection(db, 'users'), where('username', '==', potentialUsername));
+          const q = query(collection(db, 'users'), where('username', '==', potentialUsername.toLowerCase()));
           const snapshot = await getDocs(q);
           if (!snapshot.empty) {
             const referrerData = snapshot.docs[0].data();
@@ -61,7 +70,7 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
       }
     };
     fetchReferrerLevel();
-  }, []);
+  }, [forcedReferrer, forcedReferrerLevel]);
 
   const baseDailyRates = [
     { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['70% Affiliate Commission', '1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
@@ -153,9 +162,16 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
           </div>
         </div>
         
-        {referrerLevel < 6 && (
-          <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-500 rounded-full text-xs font-bold uppercase tracking-widest">
-            <Shield size={14} /> Showing plans authorized by your referrer
+        {referrerLevel < 99 && (
+          <div className="mt-6 inline-flex flex-col items-center gap-2">
+            <div className="px-4 py-2 bg-zinc-100 text-zinc-500 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+              <Shield size={14} /> Showing plans authorized by your referrer
+            </div>
+            {user?.email === 'rentapog@gmail.com' && (
+              <div className="text-[10px] font-mono text-zinc-400">
+                Admin Debug: Referrer Level resolved to {referrerLevel}
+              </div>
+            )}
           </div>
         )}
         <div className="mt-8 flex flex-col items-center justify-center gap-6">
