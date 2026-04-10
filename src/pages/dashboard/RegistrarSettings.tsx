@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
-import { Loader2, Save, RefreshCw } from 'lucide-react';
+import { Loader2, Save, RefreshCw, ShieldCheck, Lock, Rocket, AlertCircle } from 'lucide-react';
+import { SUPPORT_EMAIL } from '../../constants';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -105,6 +106,63 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     <div className="p-8 max-w-2xl">
       <h1 className="text-2xl font-bold mb-6">Registrar Settings</h1>
       
+      <div className="mb-8 p-6 bg-emerald-50 border border-emerald-200 rounded-2xl shadow-sm">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="p-1.5 bg-emerald-600 rounded-lg">
+            <ShieldCheck className="w-4 h-4 text-white" />
+          </div>
+          <h2 className="text-sm font-bold text-emerald-900 uppercase tracking-wider">Security & Privacy First</h2>
+        </div>
+        <div className="space-y-3">
+          <p className="text-sm text-emerald-800 leading-relaxed">
+            Your security is our top priority. When you enter your API keys here, they are stored securely and used <strong>only</strong> to automate your DNS settings.
+          </p>
+          <div className="bg-white/50 p-4 rounded-xl border border-emerald-100 space-y-2">
+            <p className="text-xs text-emerald-900 font-bold flex items-center gap-2">
+              <Lock className="w-3 h-3" /> Admin Privacy Guarantee
+            </p>
+            <p className="text-xs text-emerald-800 leading-relaxed">
+              Even as the platform administrator, I <strong>cannot see your API keys</strong>. They are masked and protected. If you make a mistake or enter the wrong key, I have no way of viewing it. This ensures your registrar account remains 100% private to you.
+            </p>
+          </div>
+          <p className="text-xs text-emerald-700 italic">
+            If you ever suspect your account has been compromised, please email us immediately at <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold underline">{SUPPORT_EMAIL}</a>.
+          </p>
+        </div>
+      </div>
+
+      <div className="mb-8 p-6 bg-zinc-900 text-white rounded-2xl shadow-xl">
+        <div className="flex items-center gap-2 mb-4">
+          <div className="p-1.5 bg-red-600 rounded-lg">
+            <Rocket className="w-4 h-4 text-white" />
+          </div>
+          <h2 className="text-sm font-bold uppercase tracking-widest">How to Upload Your Keys</h2>
+        </div>
+        <div className="space-y-4">
+          <div className="flex gap-4">
+            <div className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold border border-zinc-700">1</div>
+            <div>
+              <p className="text-sm font-bold mb-1">Generate API Key</p>
+              <p className="text-xs text-zinc-400">Log in to your registrar (NameSilo, Namecheap, etc.) and generate an API key in your account settings.</p>
+            </div>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold border border-zinc-700">2</div>
+            <div>
+              <p className="text-sm font-bold mb-1">Whitelist Server IP</p>
+              <p className="text-xs text-zinc-400">Copy the "Your Server IP" shown below and add it to your registrar's IP whitelist. This is required for the connection to work.</p>
+            </div>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold border border-zinc-700">3</div>
+            <div>
+              <p className="text-sm font-bold mb-1">Paste & Save</p>
+              <p className="text-xs text-zinc-400">Paste your keys into the fields below and click "Save Settings". Our system will now handle your DNS automatically!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="mb-8 p-6 bg-blue-50 border border-blue-200 rounded-2xl shadow-sm">
         <div className="flex items-center gap-2 mb-3">
           <div className="p-1.5 bg-blue-600 rounded-lg">
@@ -167,6 +225,12 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
         <div className="pb-4 border-b border-zinc-100">
           <h2 className="text-lg font-bold text-zinc-900">Registrar Credentials</h2>
           <p className="text-sm text-zinc-500">Enter your own API keys to manage your domains directly. If left blank, we'll use the platform's default credentials.</p>
+          <div className="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-xl flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600" />
+            <p className="text-xs text-amber-800 leading-relaxed">
+              <strong>Important:</strong> Only fill in the keys for the domain registrar you actually use (e.g., just NameSilo). <strong>Leave all other registrar fields completely blank.</strong> This ensures our system knows exactly which provider to use for your domains.
+            </p>
+          </div>
         </div>
 
         <div>

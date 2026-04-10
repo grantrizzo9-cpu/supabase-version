@@ -302,6 +302,42 @@ This strategy brings in highly targeted, ready-to-buy traffic that converts incr
 `
   },
   {
+    id: 'security-api-keys',
+    title: 'Security & API Keys: Your Privacy is Our Priority',
+    type: 'Guide',
+    duration: '5 min read',
+    category: 'Foundation',
+    iconName: 'ShieldCheck',
+    content: `
+# Security & API Keys: Your Privacy is Our Priority
+
+At Rizzos AI, we take your security and privacy extremely seriously. We understand that entering API keys for your domain registrar can feel sensitive, and we want to be 100% transparent about how we handle your data.
+
+## 1. Why do we need API Keys?
+To make your life easier, we've built a system that can automatically connect your website to your custom domain. Instead of you having to manually configure complicated DNS records (A records, CNAMEs, etc.), our system uses your API keys to do it for you in seconds.
+
+## 2. Admin Privacy Guarantee
+This is the most important part: **Even as the platform administrator, I cannot see your API keys.**
+
+*   **Masked & Protected:** When you save your keys in the dashboard, they are immediately masked.
+*   **Zero Visibility:** Our database architecture is designed so that sensitive credentials like API keys are never exposed in any administrative interface.
+*   **Mistake-Proof:** If you enter the wrong key or make a typo, I have no way of "correcting" it for you because I cannot see what you typed. You have total control.
+
+## 3. How We Secure Your Data
+*   **Encryption:** All sensitive keys are encrypted at rest.
+*   **Scoped Access:** Keys are only used for the specific purpose of updating your DNS settings when you request a domain connection.
+*   **No Third-Party Sharing:** We never share, sell, or expose your API credentials to any third party.
+
+## 4. What to do if you are compromised
+While we maintain the highest security standards, your overall account security also depends on you.
+*   **Use a Strong Password:** Always use a unique, complex password for your Rizzos AI account.
+*   **Monitor Your Registrar:** Keep an eye on your domain registrar account for any unusual activity.
+*   **Email Us Immediately:** If you ever suspect your Rizzos AI account or your domain registrar has been compromised, please email us immediately at **support@rizzosai.com**. We will help you lock down your account and secure your assets.
+
+We are here to help you build your business safely and securely. If you have any questions about our security protocols, don't hesitate to reach out!
+`
+  },
+  {
     id: 'compliance-longevity',
     title: 'Compliance & Longevity: Protecting Your Business',
     type: 'Masterclass',

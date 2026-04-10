@@ -1,4 +1,4 @@
-import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen } from 'lucide-react';
+import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
@@ -69,8 +69,14 @@ export default function GettingStarted() {
           <div>
             <h2 className="text-xl font-bold text-zinc-900">Connecting Your Domain</h2>
             <p className="text-zinc-600 mt-1">
-              To use your own domain, you'll need to enter your API keys from your domain registrar (like Namecheap or OpenSRS) in the <Link to="/dashboard/registrar" className="text-blue-600 font-bold">Registrar Settings</Link>. This tells our system how to automatically upload your website to your domain.
+              To use your own domain, you'll need to enter your API keys from your domain registrar (like NameSilo, Namecheap, or OpenSRS) in the <Link to="/dashboard/registrar" className="text-blue-600 font-bold">Registrar Settings</Link>. This tells our system how to automatically upload your website to your domain.
             </p>
+            <div className="mt-3 p-3 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center gap-3">
+              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <p className="text-xs text-emerald-800 leading-relaxed">
+                <strong>100% Private & Secure:</strong> Your API keys are masked and encrypted. Even the platform administrator cannot see them. Your account privacy is our top priority.
+              </p>
+            </div>
           </div>
         </div>
 

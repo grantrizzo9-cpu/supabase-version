@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { Lock, ChevronRight, ArrowLeft, Target, Search, PenTool, Smartphone, Mail, DollarSign, MousePointerClick, UserCircle, Image as ImageIcon, TrendingUp } from 'lucide-react';
+import { Lock, ChevronRight, ArrowLeft, Target, Search, PenTool, Smartphone, Mail, DollarSign, MousePointerClick, UserCircle, Image as ImageIcon, TrendingUp, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import { guidesData } from '../../data/guidesData';
@@ -17,6 +17,7 @@ const iconMap: Record<string, any> = {
   UserCircle,
   Image: ImageIcon,
   TrendingUp,
+  ShieldCheck,
 };
 
 export default function MarketingGuides() {
