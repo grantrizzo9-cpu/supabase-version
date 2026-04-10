@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
-import { Check, Coins, Zap, Star, Shield, ArrowRight, RefreshCw } from 'lucide-react';
+import { Check, Coins, Zap, Star, Shield, ArrowRight, RefreshCw, ArrowLeft } from 'lucide-react';
 import { PLAN_QUOTAS, PlanType, getBasePlan } from '../../constants';
 import { auth } from '../../firebase';
 import { motion } from 'framer-motion';
@@ -118,6 +118,9 @@ export default function Plans() {
 
   return (
     <div className="space-y-10">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold text-zinc-900">Choose Your Plan</h1>
         <p className="text-zinc-500 max-w-2xl mx-auto">

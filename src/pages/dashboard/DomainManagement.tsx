@@ -1,4 +1,4 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search, ArrowLeft } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -6,7 +6,7 @@ import { User } from 'firebase/auth';
 import DNSInstructions from '../../components/DNSInstructions';
 import DNSUpdateForm from '../../components/DNSUpdateForm';
 import DomainConnector from '../../components/DomainConnector';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import HostingAssistant from '../../components/HostingAssistant';
 
 import { BASE_URL } from '../../constants';
@@ -16,6 +16,7 @@ interface DomainManagementProps {
 }
 
 export default function DomainManagement({ user }: DomainManagementProps) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'buy' | 'connect' | 'simple'>('simple');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
@@ -305,6 +306,9 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   return (
     <>
       <div className="space-y-4 max-w-5xl mx-auto pb-6">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section className="flex items-center justify-between">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold mb-0.5 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">

@@ -74,7 +74,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [originalUsername, setOriginalUsername] = useState('');
   const [usernameError, setUsernameError] = useState('');
   const [loading, setLoading] = useState(false);
-  const totalSteps = 5;
+  const totalSteps = 6;
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -190,6 +190,14 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       icon: Users,
       color: "text-orange-600",
       bg: "bg-orange-500/10"
+    },
+    {
+      title: "Activating Your Account",
+      desc: "We use Bitcoin for instant, secure account activation. It's easier than you think!",
+      icon: Zap,
+      color: "text-orange-500",
+      bg: "bg-orange-500/10",
+      isBitcoinStep: true
     }
   ];
 
@@ -236,16 +244,57 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
                 {usernameError && <p className="text-red-600 text-sm mt-2">{usernameError}</p>}
               </div>
             )}
+
+            {currentStep.isBitcoinStep && (
+              <div className="mt-4 p-6 bg-zinc-50 rounded-2xl border border-zinc-100 text-left space-y-4 max-h-[300px] overflow-y-auto custom-scrollbar">
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold shrink-0">1</div>
+                  <p className="text-sm text-zinc-600"><strong>Choose an Exchange:</strong> Use trusted apps like <strong>Binance</strong>, <strong>Strike</strong>, or <strong>CoinJar</strong>.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold shrink-0">2</div>
+                  <p className="text-sm text-zinc-600"><strong>Confirm Identity:</strong> You'll need a photo of your ID. It's standard and secure.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold shrink-0">3</div>
+                  <p className="text-sm text-zinc-600"><strong>Copy & Paste:</strong> Never type a Bitcoin address. Always press and hold to copy, then paste it.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0">4</div>
+                  <p className="text-sm text-zinc-600"><strong>Self-Custody:</strong> Never keep large amounts on exchanges. Move your savings to your own secure wallet.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold shrink-0">5</div>
+                  <p className="text-sm text-zinc-600"><strong>Get Paid:</strong> You must paste your wallet address in <strong>Settings</strong> to receive your commissions!</p>
+                </div>
+                <div className="p-3 bg-red-50 border border-red-100 rounded-xl">
+                  <p className="text-[10px] font-black text-red-600 uppercase tracking-tighter text-center">
+                    Double check every letter of the address before sending!
+                  </p>
+                </div>
+                <p className="text-[11px] text-zinc-400 text-center italic">A detailed guide will be available on your dashboard.</p>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between pt-6">
-            <div className="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <div 
-                  key={s} 
-                  className={`w-2 h-2 rounded-full transition-colors ${s === step ? 'bg-red-600' : 'bg-zinc-200'}`}
-                />
-              ))}
+            <div className="flex items-center gap-4">
+              {step > 1 && (
+                <button
+                  onClick={() => setStep(step - 1)}
+                  className="text-sm font-bold text-zinc-400 hover:text-zinc-900 transition-colors"
+                >
+                  Back
+                </button>
+              )}
+              <div className="flex gap-1.5">
+                {[1, 2, 3, 4, 5, 6].map((s) => (
+                  <div 
+                    key={s} 
+                    className={`w-2 h-2 rounded-full transition-colors ${s === step ? 'bg-red-600' : 'bg-zinc-200'}`}
+                  />
+                ))}
+              </div>
             </div>
 
             <button

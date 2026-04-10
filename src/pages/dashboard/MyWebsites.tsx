@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, query, onSnapshot, doc, deleteDoc, updateDoc, serverTimestamp, orderBy, getDoc } from 'firebase/firestore';
-import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Globe, Plus, ExternalLink, Trash2, Layout, Link as LinkIcon, X, CheckCircle2, Rocket, Loader2, Download, Search, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -18,6 +18,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export default function MyWebsites() {
+  const navigate = useNavigate();
   const [websites, setWebsites] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSite, setSelectedSite] = useState<any | null>(null);
@@ -144,6 +145,9 @@ export default function MyWebsites() {
 
   return (
     <div className="space-y-10">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">

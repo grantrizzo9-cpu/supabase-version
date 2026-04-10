@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
-import { Loader2, Save, RefreshCw, ShieldCheck, Lock, Rocket, AlertCircle } from 'lucide-react';
+import { Loader2, Save, RefreshCw, ShieldCheck, Lock, Rocket, AlertCircle, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { SUPPORT_EMAIL } from '../../constants';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -15,6 +16,7 @@ interface RegistrarSettingsProps {
 }
 
 export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsProps) {
+  const navigate = useNavigate();
   const [settings, setSettings] = useState({
     namecheap_username: '',
     opensrs_username: '',
@@ -28,6 +30,8 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     cloudflare_zone_id: '',
     cloudflare_account_id: '',
     bitcoin_affiliate_link: '',
+    coinjar_affiliate_link: '',
+    swyftx_affiliate_link: '',
     business_type: '',
     business_overview: '',
     customer_segments: '',
@@ -104,6 +108,9 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
 
   return (
     <div className="p-8 max-w-2xl">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-6">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <h1 className="text-2xl font-bold mb-6">Registrar Settings</h1>
       
       <div className="mb-8 p-6 bg-emerald-50 border border-emerald-200 rounded-2xl shadow-sm">
@@ -408,6 +415,46 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
                 placeholder="https://www.binance.com/register?ref=YOUR_ID"
               />
               <p className="text-[10px] text-zinc-400 mt-1">This link will be shown to all users on their dashboard and in the guides.</p>
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">CoinJar Affiliate Link</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, coinjar_affiliate_link: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.coinjar_affiliate_link}
+                onChange={e => setSettings({...settings, coinjar_affiliate_link: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="https://invite.coinjar.com/EIvL/join?af_referral_uid=YOUR_ID"
+              />
+              <p className="text-[10px] text-zinc-400 mt-1">This link will be shown in the Crypto Guide for Australian users.</p>
+            </div>
+            <div>
+              <div className="flex justify-between items-center">
+                <label className="block text-sm font-medium">Swyftx Affiliate Link</label>
+                <button 
+                  type="button"
+                  onClick={() => setSettings({...settings, swyftx_affiliate_link: ''})}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+              <input 
+                type="text" 
+                value={settings.swyftx_affiliate_link}
+                onChange={e => setSettings({...settings, swyftx_affiliate_link: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="https://trade.swyftx.com/register/?ref=YOUR_ID"
+              />
+              <p className="text-[10px] text-zinc-400 mt-1">This link will be shown in the Crypto Guide for Australian users.</p>
             </div>
 
             <div className="pt-6 pb-4 border-t border-zinc-100">

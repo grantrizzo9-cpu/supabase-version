@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { ADMIN_EMAIL, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
-import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search } from 'lucide-react';
+import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
@@ -13,6 +14,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export default function Referrals() {
+  const navigate = useNavigate();
   const [userData, setUserData] = useState<any>(null);
   const [referrals, setReferrals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -308,6 +310,9 @@ export default function Referrals() {
 
   return (
     <div className="space-y-10">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Referrals & Earnings</h1>

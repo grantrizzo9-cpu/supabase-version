@@ -15,9 +15,11 @@ import {
   ShieldAlert,
   Server,
   Zap,
-  ExternalLink
+  ExternalLink,
+  ArrowLeft
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 
 interface APIKeysProps {
   user: User;
@@ -31,6 +33,7 @@ interface UserKeys {
 }
 
 export default function APIKeys({ user }: APIKeysProps) {
+  const navigate = useNavigate();
   const [keys, setKeys] = useState<UserKeys>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -83,6 +86,9 @@ export default function APIKeys({ user }: APIKeysProps) {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       {/* Header */}
       <section className="space-y-2">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-widest border border-red-100">

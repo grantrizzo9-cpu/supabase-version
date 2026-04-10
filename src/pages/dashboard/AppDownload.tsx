@@ -11,11 +11,14 @@ import {
   ArrowRight,
   ShieldCheck,
   Zap,
-  Globe
+  Globe,
+  ArrowLeft
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 
 export default function AppDownload() {
+  const navigate = useNavigate();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
 
@@ -44,6 +47,9 @@ export default function AppDownload() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-12 pb-20">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       {/* Hero Section */}
       <section className="relative overflow-hidden rounded-[2.5rem] bg-zinc-900 text-white p-10 lg:p-16">
         <div className="absolute top-0 right-0 w-1/2 h-full opacity-10 pointer-events-none">

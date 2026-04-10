@@ -1,4 +1,4 @@
-import { Sparkles, Code, Zap, Cpu, ArrowRight, ExternalLink, Loader2, Check, Rocket } from 'lucide-react';
+import { Sparkles, Code, Zap, Cpu, ArrowRight, ExternalLink, Loader2, Check, Rocket, ArrowLeft } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '../../firebase';
@@ -83,6 +83,9 @@ export default function AIModels() {
 
   return (
     <div className="space-y-10 max-w-5xl mx-auto pb-10">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section>
         <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">
           AI Models & Tools

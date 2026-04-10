@@ -371,5 +371,145 @@ Spamming ruins the reputation of the Rizzo AI brand, and it will result in an im
 The most successful affiliates don't act like affiliates. They act like media companies or educators. 
 Create a brand around helping small businesses grow, or teaching people about AI tools. When you provide massive, free value to your audience, you won't ever have to "push" your affiliate links. People will gladly ask you for them because they trust you.
 `
+  },
+  {
+    id: 'buying-bitcoin-beginner',
+    title: 'How to Buy Bitcoin: A Step-by-Step Guide for Beginners',
+    type: 'Guide',
+    duration: '15 min read',
+    category: 'Foundation',
+    iconName: 'Zap',
+    content: `
+# How to Buy Bitcoin: A Step-by-Step Guide for Beginners
+
+If you are new to the internet or have never bought anything digital before, don't worry! We all start somewhere. 
+
+When I first got my computer, I didn't even know what a "mouse" was. I remember looking at it and wondering how it worked! I didn't know what Google was, and I certainly didn't know how to click on things. It took me a long time to learn, so if you feel a bit confused, just know that I've been exactly where you are.
+
+Because we want you to be successful and secure, we only recommend the best and most trusted Bitcoin exchanges in the world, like **Binance, Strike, River, CoinJar, and Swyftx**.
+
+## 1. Confirming Your Identity (KYC)
+Before you can buy Bitcoin, these companies need to know who you are. This is a standard security step called "KYC" (Know Your Customer). It keeps the system safe from bad actors.
+
+*   **What you need:** You will usually need a photo of your Driver's License or Passport.
+*   **How to do it:** The app will ask you to take a photo of your ID using your phone's camera. Just follow the instructions on the screen. It's very secure—these companies use the same level of security as big banks.
+
+## 2. How to Copy and Paste (The Most Important Skill!)
+To send Bitcoin, you need to use a "Bitcoin Address." This is a long string of random letters and numbers. **You should NEVER try to type this out by hand.** You must always "Copy and Paste" it.
+
+### On Your Phone:
+1.  Find the Bitcoin address you want to copy.
+2.  **Press and hold your finger down** on the text (the long string of letters).
+3.  A little menu will pop up. Tap the word **"Copy"**.
+4.  Go to the place where you need to put the address (like the withdrawal page on your exchange).
+5.  **Press and hold your finger down** in the empty box.
+6.  Tap the word **"Paste"**. The address will appear!
+
+### On Your Computer:
+1.  Use your mouse to highlight the Bitcoin address (click and drag across the text).
+2.  **Right-click** on the highlighted text with your mouse.
+3.  Click **"Copy"** from the menu.
+4.  Go to the box where you want to put the address.
+5.  **Right-click** inside that box.
+6.  Click **"Paste"**.
+
+## 3. THE GOLDEN RULE: DOUBLE CHECK EVERYTHING
+Before you click "Submit" or "Withdraw" on any Bitcoin transaction, you must do this one thing:
+
+# **DOUBLE CHECK EVERY SINGLE LETTER AND NUMBER OF THE BITCOIN ADDRESS BEFORE YOU SUBMIT ANY WITHDRAWALS.**
+
+If you send Bitcoin to the wrong address, it is gone forever. There is no "undo" button in Bitcoin. Take your time. Look at the first 5 letters and the last 5 letters of the address you pasted and make sure they match exactly what you see on your Rizzo AI dashboard.
+
+## 4. Recommended Exchanges (With Your Special Links)
+We have hand-picked these exchanges because they are the most secure and easiest to use for beginners. Click the links below to sign up:
+
+*   **[Binance (Click Here)](https://www.binance.com/register?ref=HC57EWWV):** Great for everyone worldwide.
+*   **[Strike (Click Here)](https://strike.me/):** The easiest app for people in the US.
+*   **[CoinJar (Click Here)](https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343):** Excellent for Australia (PayID supported).
+*   **[Swyftx (Click Here)](https://trade.swyftx.com/register/?ref=grantrizzoli2):** Great mobile app for Australian users.
+
+Take it slow, follow the steps, and remember: if I could learn how to use a mouse, you can definitely learn how to buy Bitcoin!
+
+## 5. Where to put your Bitcoin Address so you get paid (CRITICAL)
+Once you have your own Bitcoin address from one of the exchanges above, you need to tell our system where to send your earnings. **This is how you get paid.** If you don't do this, we won't know where to send your commissions!
+
+1.  Log in to your **Rizzo AI Dashboard**.
+2.  Look at the menu on the left side of your screen.
+3.  Click on the word **"Settings"** (it usually has a little gear icon ⚙️ next to it).
+4.  Scroll down until you see a box that says **"Bitcoin Payout Address"**.
+5.  **Paste** your Bitcoin address into that box (remember: press and hold on your phone, or right-click on your computer).
+6.  **VERY IMPORTANT:** Click the **"Save Settings"** button at the bottom of the page.
+
+If you ever change your wallet, make sure you update this address immediately so your payments keep coming to the right place!
+`
+  },
+  {
+    id: 'bitcoin-security-self-custody',
+    title: 'Bitcoin Security & Self-Custody: How to Never Lose Your Bitcoin',
+    type: 'Masterclass',
+    duration: '12 min read',
+    category: 'Security',
+    iconName: 'ShieldCheck',
+    content: `
+# Bitcoin Security & Self-Custody: How to Never Lose Your Bitcoin
+
+Owning Bitcoin is like being your own bank. It gives you incredible freedom, but it also comes with a big responsibility. If you lose your "keys," you lose your money. This guide will teach you how to keep your Bitcoin safe forever.
+
+## 1. The "Exchange Trap": Why Not to Leave Money on Sites
+When you buy Bitcoin on a site like Binance or CoinJar, they are holding the Bitcoin for you. This is called "Custodial" storage. 
+
+**The Golden Rule of Bitcoin:** *"Not your keys, not your coins."*
+
+If the exchange gets hacked, goes out of business, or decides to lock your account, you could lose everything. 
+*   **The Strategy:** Only keep a **very small amount** of Bitcoin on an exchange (only what you plan to trade or sell immediately). 
+*   **The Goal:** Move your long-term savings to a wallet that **YOU** control.
+
+## 2. Private Keys & Seed Phrases (The Keys to the Vault)
+When you create your own wallet, you will be given a "Seed Phrase"—usually 12 or 24 random words. 
+
+**These words are your Private Keys.** Anyone who has these words can take your Bitcoin. 
+
+### How to protect your Seed Phrase:
+1.  **NEVER** take a photo of it.
+2.  **NEVER** type it into a computer, phone, or email.
+3.  **NEVER** share it with anyone (not even us!).
+4.  **ALWAYS** write it down on a piece of paper (or engrave it in metal) and hide it in a safe place.
+
+If your phone or computer breaks, you can use these words to get your Bitcoin back. If you lose these words, your Bitcoin is gone forever.
+
+## 3. Choosing the Right Wallet
+There are two main types of wallets you should use:
+
+### A. Hardware Wallets (The Gold Standard)
+These are small physical devices (like a USB stick) that keep your keys offline and away from hackers. This is the safest way to store large amounts of Bitcoin.
+
+*   **[Ledger (Click Here)](https://shop.ledger.com/):** One of the most popular and trusted hardware wallets in the world. They have a great affiliate program if you want to recommend them to others!
+*   **[Trezor (Click Here)](https://trezor.io/):** The original hardware wallet. Very secure and easy to use.
+*   **[Blockstream Jade (Click Here)](https://blockstream.com/jade/):** A great, affordable option for Bitcoin-only security.
+
+### B. Software Wallets (For Daily Use)
+These are apps you download on your phone. They are great for small amounts of Bitcoin that you might want to spend or move quickly.
+
+*   **[BlueWallet (Click Here)](https://bluewallet.io/):** A highly recommended, open-source wallet that is very beginner-friendly.
+*   **[Muun (Click Here)](https://muun.com/):** A very simple wallet that handles both on-chain and lightning payments easily.
+
+## 4. Summary Checklist for Success
+*   [ ] Buy your Bitcoin on a trusted exchange.
+*   [ ] Withdraw your Bitcoin to a wallet where **YOU** own the seed phrase.
+*   [ ] Write your seed phrase down on paper and hide it.
+*   [ ] Never keep more than you can afford to lose on an exchange.
+*   [ ] Double-check every address before you send.
+
+## 5. Connecting Your Wallet to Rizzo AI (How You Get Paid)
+Once you have your secure wallet set up, you must tell our system where to send your commissions. **This is the most important step for your business.**
+
+1.  Copy your "Receive" address from your new wallet.
+2.  Go to your **Rizzo AI Dashboard**.
+3.  Click **Settings** ⚙️ in the sidebar.
+4.  Paste your address into the **Bitcoin Payout Address** box.
+5.  Click **Save Settings**.
+
+By following these steps, you are taking control of your financial future. You aren't just using a tool; you are becoming part of a global financial revolution!
+`
   }
 ];

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { Lock, ChevronRight, ArrowLeft, Target, Search, PenTool, Smartphone, Mail, DollarSign, MousePointerClick, UserCircle, Image as ImageIcon, TrendingUp, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Lock, ChevronRight, ArrowLeft, Target, Search, PenTool, Smartphone, Mail, DollarSign, MousePointerClick, UserCircle, Image as ImageIcon, TrendingUp, ShieldCheck, Zap } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import { guidesData } from '../../data/guidesData';
 
@@ -18,12 +18,15 @@ const iconMap: Record<string, any> = {
   Image: ImageIcon,
   TrendingUp,
   ShieldCheck,
+  Zap,
 };
 
 export default function MarketingGuides() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isPaid, setIsPaid] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
+  const [selectedGuide, setSelectedGuide] = useState<string | null>(searchParams.get('id'));
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -35,14 +38,33 @@ export default function MarketingGuides() {
     checkAuth();
   }, []);
 
+  useEffect(() => {
+    const id = searchParams.get('id');
+    if (id) {
+      setSelectedGuide(id);
+    }
+  }, [searchParams]);
+
   if (loading) return <div className="animate-pulse h-64 bg-zinc-50 rounded-3xl" />;
 
   const activeGuide = guidesData.find(g => g.id === selectedGuide);
+
+  const handleSelectGuide = (id: string | null) => {
+    setSelectedGuide(id);
+    if (id) {
+      setSearchParams({ id });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   return (
     <div className="space-y-10 max-w-5xl mx-auto">
       {!selectedGuide && (
         <section>
+          <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-6">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
           <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Strategy Center</h1>
           <p className="text-zinc-500 text-lg">Exclusive marketing guides and educational content for our premium members.</p>
         </section>
@@ -69,7 +91,7 @@ export default function MarketingGuides() {
       ) : selectedGuide && activeGuide ? (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
           <button 
-            onClick={() => setSelectedGuide(null)}
+            onClick={() => handleSelectGuide(null)}
             className="mb-8 inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 transition-colors font-medium"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Guides
@@ -95,7 +117,7 @@ export default function MarketingGuides() {
             return (
               <div 
                 key={guide.id} 
-                onClick={() => setSelectedGuide(guide.id)}
+                onClick={() => handleSelectGuide(guide.id)}
                 className="group p-8 rounded-3xl bg-white border border-zinc-200 shadow-sm hover:border-red-500/30 hover:shadow-md transition-all cursor-pointer flex flex-col h-full"
               >
                 <div className="flex items-start justify-between mb-6">

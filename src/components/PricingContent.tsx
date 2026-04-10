@@ -217,7 +217,7 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                   billingCycle: billingCycle
                 }));
                 // Always route through auth to satisfy "Join Up" requirement
-                const redirectPath = `/dashboard?redirect=/payment`;
+                const redirectPath = `/onboarding?redirect=/payment`;
                 const authUrl = authLink.includes('?') 
                   ? `${authLink}&mode=signup&redirect=${encodeURIComponent(redirectPath)}`
                   : `${authLink}?mode=signup&redirect=${encodeURIComponent(redirectPath)}`;

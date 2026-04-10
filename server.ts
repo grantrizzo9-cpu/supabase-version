@@ -52,6 +52,8 @@ async function getAdminRegistrarSettings() {
       cloudflare_zone_id: data?.cloudflare_zone_id || '',
       cloudflare_account_id: data?.cloudflare_account_id || '',
       bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
+      coinjar_affiliate_link: data?.coinjar_affiliate_link || '',
+      swyftx_affiliate_link: data?.swyftx_affiliate_link || '',
       business_type: data?.business_type || 'Sole Proprietorship',
       business_overview: data?.business_overview || '',
       customer_segments: data?.customer_segments || '',
@@ -2642,7 +2644,9 @@ async function startServer() {
     try {
       const adminSettings = await getAdminRegistrarSettings();
       res.json({
-        bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://www.binance.com/register?ref=HC57EWWV'
+        bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://www.binance.com/register?ref=HC57EWWV',
+        coinjar_affiliate_link: adminSettings?.coinjar_affiliate_link || 'https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343',
+        swyftx_affiliate_link: adminSettings?.swyftx_affiliate_link || 'https://trade.swyftx.com/register/?ref=grantrizzoli2'
       });
     } catch (err) {
       console.error('Error fetching public settings:', err);

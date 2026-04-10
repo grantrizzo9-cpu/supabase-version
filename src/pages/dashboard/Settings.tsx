@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { validateBitcoinAddress } from '../../utils/bitcoinValidator';
 
 export default function Settings() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [btcWalletAddress, setBtcWalletAddress] = useState('');
@@ -101,6 +102,9 @@ export default function Settings() {
 
   return (
     <div className="max-w-4xl space-y-10">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors mb-6">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section>
         <h1 className="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">Account Settings</h1>
         <p className="text-zinc-500">Manage your profile, security, and payout information.</p>

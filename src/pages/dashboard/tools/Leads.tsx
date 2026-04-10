@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { db, auth } from '../../../firebase';
 import { ADMIN_EMAIL } from '../../../constants';
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
-import { Mail, Clock, Download, Search, Users, UserPlus, Globe, Trash2 } from 'lucide-react';
+import { Mail, Clock, Download, Search, Users, UserPlus, Globe, Trash2, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,6 +15,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export default function Leads() {
+  const navigate = useNavigate();
   const [leads, setLeads] = useState<any[]>([]);
   const [referrals, setReferrals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,6 +116,9 @@ export default function Leads() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-10 px-4">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-blue-600">

@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react';
 export default function CryptoGuide() {
   const navigate = useNavigate();
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
+  const [coinjarAffiliateLink, setCoinjarAffiliateLink] = useState('https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343');
+  const [swyftxAffiliateLink, setSwyftxAffiliateLink] = useState('https://trade.swyftx.com/register/?ref=grantrizzoli2');
 
   useEffect(() => {
     fetch('/api/public/settings')
@@ -12,6 +14,12 @@ export default function CryptoGuide() {
       .then(data => {
         if (data.bitcoin_affiliate_link) {
           setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+        }
+        if (data.coinjar_affiliate_link) {
+          setCoinjarAffiliateLink(data.coinjar_affiliate_link);
+        }
+        if (data.swyftx_affiliate_link) {
+          setSwyftxAffiliateLink(data.swyftx_affiliate_link);
         }
       })
       .catch(err => console.error('Error fetching public settings:', err));
@@ -26,8 +34,8 @@ export default function CryptoGuide() {
         { name: "Binance", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
         { name: "Strike", url: "https://strike.me/", benefit: "Zero fees, instant buys (US & Global)" },
         { name: "River Financial", url: "https://river.com/", benefit: "High security, zero fee DCA" },
-        { name: "CoinJar", url: "https://www.coinjar.com/au/", benefit: "Best for Australia (PayID)" },
-        { name: "Swyftx", url: "https://swyftx.com/au/", benefit: "Great mobile app (Australia)" }
+        { name: "CoinJar", url: coinjarAffiliateLink, benefit: "Best for Australia (PayID)" },
+        { name: "Swyftx", url: swyftxAffiliateLink, benefit: "Great mobile app (Australia)" }
       ]
     },
     {
@@ -92,9 +100,19 @@ export default function CryptoGuide() {
 
         <div className="mt-20 p-8 rounded-3xl bg-zinc-900 text-white">
           <h3 className="text-2xl font-bold mb-4">Why use Bitcoin?</h3>
-          <p className="text-zinc-400 leading-relaxed">
+          <p className="text-zinc-400 leading-relaxed mb-8">
             Bitcoin allows for global, instant, and low-fee payments. By using Bitcoin, you maintain full control over your funds, and our affiliates get paid faster without the delays of traditional banking.
           </p>
+          <div className="pt-8 border-t border-zinc-800">
+            <h4 className="text-lg font-bold mb-2">Need a more detailed walkthrough?</h4>
+            <p className="text-zinc-500 text-sm mb-4">If you're new to computers or phones, we have a special beginner's guide that explains everything from how to click a mouse to how to safely copy and paste your Bitcoin address.</p>
+            <button 
+              onClick={() => navigate('/dashboard/guides')}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all"
+            >
+              View Beginner's Guide
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
-import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 export default function GettingStarted() {
+  const navigate = useNavigate();
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
 
   useEffect(() => {
@@ -18,6 +19,9 @@ export default function GettingStarted() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-10 p-6">
+      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <section className="text-center space-y-4">
         <h1 className="text-4xl font-bold text-zinc-900">Welcome to Rizzosai!</h1>
         <p className="text-xl text-zinc-500">

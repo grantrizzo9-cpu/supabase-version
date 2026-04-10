@@ -309,6 +309,14 @@ export default function MainDashboard() {
                 {pendingPlan ? `Complete ${pendingPlan.name} Upgrade` : 'Activate Account'}
                 <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
               </Link>
+
+              <button
+                onClick={() => navigate('/dashboard/guides?id=buying-bitcoin-beginner')}
+                className="w-full py-3 bg-zinc-50 border border-zinc-200 text-zinc-600 font-bold rounded-xl hover:bg-zinc-100 transition-all flex items-center justify-center gap-2 text-xs"
+              >
+                <Zap className="w-4 h-4 text-orange-500" />
+                How to Buy Bitcoin (Beginner Guide)
+              </button>
               
               <button
                 onClick={handleSyncPayments}

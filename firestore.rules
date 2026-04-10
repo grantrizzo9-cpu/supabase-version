@@ -220,5 +220,11 @@ service cloud.firestore {
     match /registrar_settings/{userId} {
       allow read, write: if isOwner(userId);
     }
+
+    // Earnings - Users can read their own, admins can read all
+    match /earnings/{earningId} {
+      allow read: if isFeatureAdmin() || (isAuthenticated() && resource.data.affiliateId == request.auth.uid);
+      allow write: if false; // Only server-side should write earnings
+    }
   }
 }
