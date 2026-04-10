@@ -341,7 +341,7 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
                 value={settings.bitcoin_affiliate_link}
                 onChange={e => setSettings({...settings, bitcoin_affiliate_link: e.target.value})}
                 className="w-full p-2 border rounded"
-                placeholder="https://swan.com/international?affiliate=YOUR_ID"
+                placeholder="https://www.binance.com/register?ref=YOUR_ID"
               />
               <p className="text-[10px] text-zinc-400 mt-1">This link will be shown to all users on their dashboard and in the guides.</p>
             </div>

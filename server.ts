@@ -81,10 +81,10 @@ async function getRegistrarSettings(userId: string) {
       namecheap_sandbox: data?.namecheap_sandbox || false,
       opensrs_sandbox: data?.opensrs_sandbox || false,
       namesilo_sandbox: data?.namesilo_sandbox || false,
-      // Always use admin Cloudflare settings for hosting
-      cloudflare_api_token: adminSettings?.cloudflare_api_token || '',
-      cloudflare_zone_id: adminSettings?.cloudflare_zone_id || '',
-      cloudflare_account_id: adminSettings?.cloudflare_account_id || ''
+      // Use user Cloudflare settings if provided, fallback to admin
+      cloudflare_api_token: (data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '') || adminSettings?.cloudflare_api_token || '',
+      cloudflare_zone_id: data?.cloudflare_zone_id || adminSettings?.cloudflare_zone_id || '',
+      cloudflare_account_id: data?.cloudflare_account_id || adminSettings?.cloudflare_account_id || ''
     };
 
     // Fallback to admin settings for individual registrars if user hasn't provided them
@@ -1612,7 +1612,7 @@ async function startServer() {
         content: ipAddress || '216.239.32.21',
         ttl: 1,
         proxied: true
-      });
+      }, decodedToken.uid);
       console.log('Cloudflare result:', result);
 
       res.json({ success: true, result });
@@ -1719,7 +1719,7 @@ async function startServer() {
       const results = [];
       for (const record of records) {
         try {
-          const result = await callCloudflare('POST', 'dns_records', record);
+          const result = await callCloudflare('POST', 'dns_records', record, userId);
           results.push({ record, success: true, result });
         } catch (err: any) {
           results.push({ record, success: false, error: err.message });
@@ -1734,10 +1734,10 @@ async function startServer() {
   });
 
   // Cloudflare Helper Function
-  async function callCloudflare(method: string, endpoint: string, data?: any) {
-    const adminSettings = await getAdminRegistrarSettings();
-    const token = adminSettings?.cloudflare_api_token || process.env.CLOUDFLARE_API_TOKEN;
-    const zoneId = adminSettings?.cloudflare_zone_id || process.env.CLOUDFLARE_ZONE_ID;
+  async function callCloudflare(method: string, endpoint: string, data?: any, userId?: string) {
+    const settings = userId ? await getRegistrarSettings(userId) : await getAdminRegistrarSettings();
+    const token = settings?.cloudflare_api_token || process.env.CLOUDFLARE_API_TOKEN;
+    const zoneId = settings?.cloudflare_zone_id || process.env.CLOUDFLARE_ZONE_ID;
     const email = process.env.CLOUDFLARE_EMAIL;
     
     if (!token || !zoneId) {
@@ -1770,9 +1770,13 @@ async function startServer() {
     } catch (err: any) {
       if (err.response) {
         console.error('Cloudflare API Error Response:', JSON.stringify(err.response.data));
+        const cfErrors = err.response.data?.errors || [];
+        const errorMsg = cfErrors.length > 0 ? cfErrors.map((e: any) => e.message).join(', ') : err.message;
+        
         if (err.response.status === 401 || err.response.status === 403) {
-          throw new Error('Cloudflare Authentication Error: Please check your API Token and ensure it has "Zone.DNS: Edit" permissions.');
+          throw new Error(`Cloudflare Authentication Error: ${errorMsg}. Please check your API Token and ensure it has "Zone.DNS: Edit" permissions.`);
         }
+        throw new Error(`Cloudflare API Error (${err.response.status}): ${errorMsg}`);
       }
       throw err;
     }
@@ -2337,8 +2341,8 @@ async function startServer() {
 
   app.get('/api/domains/config-status', (req, res) => {
     res.json({
-      hasFirebase: !!process.env.FIREBASE_PROJECT_ID,
-      projectId: process.env.FIREBASE_PROJECT_ID,
+      hasFirebase: !!firebaseConfig.projectId,
+      projectId: firebaseConfig.projectId,
       provider: 'firebase'
     });
   });
@@ -2638,7 +2642,7 @@ async function startServer() {
     try {
       const adminSettings = await getAdminRegistrarSettings();
       res.json({
-        bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://swan.com/international'
+        bitcoin_affiliate_link: adminSettings?.bitcoin_affiliate_link || 'https://www.binance.com/register?ref=HC57EWWV'
       });
     } catch (err) {
       console.error('Error fetching public settings:', err);

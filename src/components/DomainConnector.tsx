@@ -25,12 +25,12 @@ export default function DomainConnector() {
         body: JSON.stringify({ domain })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({ error: 'Invalid response from server' }));
       console.log('Response:', data);
       if (response.ok) {
         setMessage({ type: 'success', text: 'DNS records successfully uploaded to Cloudflare!' });
       } else {
-        throw new Error(data.error || 'Failed to setup DNS');
+        throw new Error(data.error || data.message || 'Failed to setup DNS');
       }
     } catch (err: any) {
       console.error('Setup error:', err);

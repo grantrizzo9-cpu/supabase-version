@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 
 export default function CryptoGuide() {
   const navigate = useNavigate();
-  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
 
   useEffect(() => {
     fetch('/api/public/settings')
@@ -23,7 +23,7 @@ export default function CryptoGuide() {
       desc: "Reputable exchanges with low to zero fees for buying Bitcoin.",
       icon: <ShieldCheck className="w-6 h-6 text-emerald-500" />,
       options: [
-        { name: "Swan Bitcoin", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
+        { name: "Binance", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
         { name: "Strike", url: "https://strike.me/", benefit: "Zero fees, instant buys (US & Global)" },
         { name: "River Financial", url: "https://river.com/", benefit: "High security, zero fee DCA" },
         { name: "CoinJar", url: "https://www.coinjar.com/au/", benefit: "Best for Australia (PayID)" },

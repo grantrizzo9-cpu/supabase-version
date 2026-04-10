@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 export default function GettingStarted() {
-  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
 
   useEffect(() => {
     fetch('/api/public/settings')
@@ -89,7 +89,7 @@ export default function GettingStarted() {
           <div>
             <h2 className="text-xl font-bold text-zinc-900">Get Bitcoin (No Fees)</h2>
             <p className="text-zinc-600 mt-1">
-              To activate your account and receive commissions, you'll need Bitcoin. We recommend using <a href={bitcoinAffiliateLink} target="_blank" rel="noopener noreferrer" className="text-orange-600 font-bold hover:underline">Swan Bitcoin</a>. It's the simplest way to buy Bitcoin with zero fees for international users.
+              To activate your account and receive commissions, you'll need Bitcoin. We recommend using <a href={bitcoinAffiliateLink} target="_blank" rel="noopener noreferrer" className="text-orange-600 font-bold hover:underline">Binance</a>. It's the simplest way to buy Bitcoin with zero fees for international users.
             </p>
             <p className="text-zinc-800 font-medium mt-2 flex gap-4">
               <Link to="/crypto-guide" className="text-orange-600 font-bold hover:underline">Crypto Guide</Link>

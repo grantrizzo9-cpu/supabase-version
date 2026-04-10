@@ -36,7 +36,7 @@ export default function MainDashboard() {
   const [loadingTodos, setLoadingTodos] = useState(true);
   const [addingTodo, setAddingTodo] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
   const [pendingPlan, setPendingPlan] = useState<any>(null);
 
   const [redirecting, setRedirecting] = useState(false);

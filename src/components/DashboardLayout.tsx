@@ -162,7 +162,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Rizzos AI Content', path: '/dashboard/ai-content', icon: Sparkles, locked: isFree, color: 'text-purple-500' },
     { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree, color: 'text-blue-400' },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree, color: 'text-blue-500' },
-    { name: 'Captured Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
+    { name: isAdmin ? 'Captured Leads' : 'Referred Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
     { name: 'AI Video Generator', path: '/dashboard/video-generator', icon: Video, locked: isFree, color: 'text-red-600' },
     { name: 'Download App', path: '/dashboard/download', icon: Smartphone, locked: isFree, color: 'text-blue-500' },

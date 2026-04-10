@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 export default function OnboardingGuide() {
   const [searchParams] = useSearchParams();
-  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://swan.com/international');
+  const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
 
   const finalRedirect = searchParams.get('redirect') || '/dashboard';
 
