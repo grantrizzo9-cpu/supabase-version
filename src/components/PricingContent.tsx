@@ -64,11 +64,12 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
   }, []);
 
   const baseDailyRates = [
-    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['1 Website Builder', 'Basic AI Content', 'Email Support'] },
-    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details'] },
-    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts'] },
-    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains'] },
-    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Unlimited Websites', 'White-label Options', 'Dedicated Account Manager', 'Early Feature Access'] }
+    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
+    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
+    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts', 'Daily Bitcoin Payouts'] },
+    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
+    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Unlimited Websites', 'White-label Options', 'Dedicated Account Manager', 'Daily Bitcoin Payouts'] },
+    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['Full Agency White-label', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
   ];
 
   const getMultiplier = (cycle: string) => {

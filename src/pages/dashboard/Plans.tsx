@@ -98,7 +98,21 @@ export default function Plans() {
           `${data.videos} AI Videos`,
           'NVMe Edge Hosting',
           'Free SSL Certificates',
-          '24/7 Expert Support'
+          '24/7 Expert Support',
+          ...(name === 'Elite' ? [
+            'White-label Business System',
+            'Reseller Dashboard Access',
+            'Custom Subdomain System',
+            'Priority Infrastructure'
+          ] : []),
+          ...(name === 'Franchise' ? [
+            'Full Agency White-label',
+            'Unlimited Client Sub-accounts',
+            'Custom Branding & Logo',
+            'Direct API Access',
+            'Dedicated Account Manager',
+            'Business-in-a-Box Setup'
+          ] : [])
         ]
       };
     });
@@ -264,6 +278,15 @@ export default function Plans() {
               {PLAN_QUOTAS[baseUserPlan as PlanType]?.level < plan.level ? 'Upgrade Now' : 'Downgrade Now'}
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
+
+            {plan.name === 'Elite' && (
+              <div className="mt-6 p-4 bg-red-50 border border-red-100 rounded-2xl space-y-2">
+                <p className="text-[10px] font-bold text-red-600 uppercase tracking-widest">Business Recommendation</p>
+                <p className="text-[11px] text-red-800 leading-relaxed">
+                  Start your own SaaS business with this plan! We recommend selling your own sub-packages at <strong>$49/mo</strong> or <strong>$99/mo</strong> to your clients.
+                </p>
+              </div>
+            )}
           </motion.div>
         ))}
       </div>

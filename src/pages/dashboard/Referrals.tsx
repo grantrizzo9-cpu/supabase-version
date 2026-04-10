@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { ADMIN_EMAIL, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where } from 'firebase/firestore';
-import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft } from 'lucide-react';
+import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
@@ -357,40 +357,33 @@ export default function Referrals() {
       )}
 
       {/* Stats Grid */}
-      {isAdmin ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Platform Earnings (30%)</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">${adminPlatformEarnings.toFixed(2)}</div>
-          </div>
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Referral Earnings (70%)</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">${adminReferralEarnings.toFixed(2)}</div>
-          </div>
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Total Earnings (Whole Lot)</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">${totalEarnings.toFixed(2)}</div>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Total Earnings</div>
+          <div className="text-2xl font-bold mb-1 text-zinc-900">${(userData?.totalEarningsAud || 0).toFixed(2)}</div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Referral Earnings</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">${userData?.totalEarningsAud || 0}</div>
-          </div>
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Active Referrals</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">{referralCount}</div>
-          </div>
-          <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
-            <div className="text-zinc-400 text-sm mb-2">Commission Rate</div>
-            <div className="text-2xl font-bold mb-1 text-zinc-900">{commissionRate}%</div>
-            <div className="text-xs text-zinc-400">
-              {referralCount < 10 ? `${10 - referralCount} more for 75%` : 'You have reached 75%!'}
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Active Referrals</div>
+          <div className="text-2xl font-bold mb-1 text-zinc-900">{referralCount}</div>
+        </div>
+        <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
+          <div className="text-zinc-400 text-sm mb-2">Commission Rate</div>
+          <div className="text-2xl font-bold mb-1 text-zinc-900">{commissionRate}%</div>
+        </div>
+        <div className="p-6 rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-600/20 relative overflow-hidden group">
+          <div className="relative z-10">
+            <div className="text-emerald-100 text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+              <Zap className="w-3 h-3 animate-pulse" /> Payout Schedule
+            </div>
+            <div className="text-2xl font-bold mb-1">Daily Payouts</div>
+            <div className="text-[10px] text-emerald-100 leading-tight">
+              Goal: 15-Minute Instant Payouts <br />
+              <span className="opacity-75 italic">Powered by Bitcoin</span>
             </div>
           </div>
+          <Zap className="absolute -right-4 -bottom-4 w-24 h-24 text-white/10 group-hover:scale-110 transition-transform" />
         </div>
-      )}
+      </div>
 
       {/* Admin Database Checker */}
       {isAdmin && (

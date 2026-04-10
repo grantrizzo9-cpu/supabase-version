@@ -12,6 +12,7 @@ export const PLAN_QUOTAS = {
   Pro: { websites: 25, blogs: 150, keywords: 300, ads: 300, videos: 50, level: 3, price: 99 },
   Diamond: { websites: 100, blogs: 500, keywords: 1000, ads: 1000, videos: 200, level: 4, price: 249 },
   Elite: { websites: 999, blogs: 9999, keywords: 9999, ads: 9999, videos: 9999, level: 5, price: 499 },
+  Franchise: { websites: 9999, blogs: 99999, keywords: 99999, ads: 99999, videos: 99999, level: 6, price: 999 },
 };
 
 export type PlanType = keyof typeof PLAN_QUOTAS;
@@ -23,6 +24,7 @@ export function getBasePlan(planName: string | null): PlanType {
   if (planName.startsWith('Pro')) return 'Pro';
   if (planName.startsWith('Diamond')) return 'Diamond';
   if (planName.startsWith('Elite')) return 'Elite';
+  if (planName.startsWith('Franchise')) return 'Franchise';
   if (planName === 'Free') return 'Free';
   return 'Free'; // Default fallback
 }

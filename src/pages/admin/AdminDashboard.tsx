@@ -19,11 +19,12 @@ export default function AdminDashboard() {
   const [affiliates, setAffiliates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns' | 'danger'>('users');
   const [dnsRecords, setDnsRecords] = useState<any[]>([]);
   const [broadcastSubject, setBroadcastSubject] = useState('');
   const [broadcastHtml, setBroadcastHtml] = useState('');
   const [broadcastStatus, setBroadcastStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [resetStatus, setResetStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [systemHealth, setSystemHealth] = useState<any>(null);
   const navigate = useNavigate();
 
@@ -34,6 +35,64 @@ export default function AdminDashboard() {
     } catch (err) {
       console.error('Error updating user:', err);
       alert('Failed to update user.');
+    }
+  };
+
+  const deleteUser = async (userId: string, email: string) => {
+    if (!window.confirm(`Are you sure you want to delete user ${email}? This action is irreversible.`)) {
+      return;
+    }
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ userId })
+      });
+
+      if (response.ok) {
+        setUsers(users.filter(u => u.id !== userId));
+        alert('User deleted successfully.');
+      } else {
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to delete user'}`);
+      }
+    } catch (err: any) {
+      console.error('Error deleting user:', err);
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const deleteLead = async (leadId: string, email: string) => {
+    if (!window.confirm(`Are you sure you want to delete lead ${email}?`)) {
+      return;
+    }
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/delete-lead', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ leadId })
+      });
+
+      if (response.ok) {
+        setLeads(leads.filter(l => l.id !== leadId));
+        alert('Lead deleted successfully.');
+      } else {
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to delete lead'}`);
+      }
+    } catch (err: any) {
+      console.error('Error deleting lead:', err);
+      alert(`Error: ${err.message}`);
     }
   };
 
@@ -156,6 +215,46 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       setBroadcastStatus('error');
+    }
+  };
+
+  const handleResetUsers = async () => {
+    if (!window.confirm('CRITICAL WARNING: This will delete EVERY user in the database except for you. This action is irreversible. Are you absolutely sure?')) {
+      return;
+    }
+
+    const doubleCheck = window.prompt('Type "DELETE ALL USERS" to confirm:');
+    if (doubleCheck !== 'DELETE ALL USERS') {
+      alert('Confirmation failed. Action cancelled.');
+      return;
+    }
+
+    setResetStatus('loading');
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/reset-users', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setResetStatus('success');
+        alert(`Successfully deleted ${data.deletedCount} users. The database has been reset.`);
+        window.location.reload();
+      } else {
+        setResetStatus('error');
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to reset users'}`);
+      }
+    } catch (err: any) {
+      setResetStatus('error');
+      alert(`Error: ${err.message}`);
+    } finally {
+      setResetStatus('idle');
     }
   };
 
@@ -302,6 +401,15 @@ export default function AdminDashboard() {
         >
           Security
         </button>
+        <button 
+          onClick={() => setActiveTab('danger')}
+          className={cn(
+            "pb-4 px-2 text-sm font-bold transition-all border-b-2 text-red-500",
+            activeTab === 'danger' ? "border-red-600" : "border-transparent hover:text-red-600"
+          )}
+        >
+          Danger Zone
+        </button>
       </div>
 
       {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && activeTab !== 'security' && (
@@ -380,9 +488,14 @@ export default function AdminDashboard() {
                             <Star className="w-4 h-4" fill="currentColor" />
                           </div>
                         )}
-                        <button className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {user.email !== ADMIN_EMAIL && (
+                          <button 
+                            onClick={() => deleteUser(user.id, user.email)}
+                            className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -419,7 +532,10 @@ export default function AdminDashboard() {
                       {lead.createdAt ? format(lead.createdAt.toDate(), 'MMM d, yyyy HH:mm') : 'N/A'}
                     </td>
                     <td className="py-5 px-6 text-right">
-                      <button className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors">
+                      <button 
+                        onClick={() => deleteLead(lead.id, lead.email)}
+                        className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors"
+                      >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
@@ -615,6 +731,47 @@ export default function AdminDashboard() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : activeTab === 'danger' ? (
+        <div className="max-w-2xl mx-auto space-y-8">
+          <div className="p-8 rounded-[32px] bg-red-50 border border-red-100 shadow-sm">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="p-3 rounded-2xl bg-red-500 text-white">
+                <Trash2 className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-bold text-red-900">Danger Zone</h3>
+                <p className="text-red-600/70">Critical system actions. Use with extreme caution.</p>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="p-6 rounded-2xl bg-white border border-red-100">
+                <h4 className="font-bold text-zinc-900 mb-2">Reset User Database</h4>
+                <p className="text-sm text-zinc-500 mb-6">
+                  This will permanently delete all user accounts, affiliate profiles, and associated data. 
+                  Your admin account (<span className="font-bold">{ADMIN_EMAIL}</span>) will be preserved.
+                </p>
+                <button
+                  onClick={handleResetUsers}
+                  disabled={resetStatus === 'loading'}
+                  className={cn(
+                    "w-full py-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2",
+                    resetStatus === 'loading' ? "bg-zinc-100 text-zinc-400 cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-600/20"
+                  )}
+                >
+                  {resetStatus === 'loading' ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+                      Processing Reset...
+                    </>
+                  ) : (
+                    "Delete All Users & Reset Platform"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="max-w-4xl mx-auto bg-white border border-zinc-100 rounded-[32px] p-10 shadow-sm">

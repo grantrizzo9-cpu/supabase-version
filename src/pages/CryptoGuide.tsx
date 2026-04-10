@@ -1,4 +1,4 @@
-import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
@@ -7,20 +7,18 @@ export default function CryptoGuide() {
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
   const [coinjarAffiliateLink, setCoinjarAffiliateLink] = useState('https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343');
   const [swyftxAffiliateLink, setSwyftxAffiliateLink] = useState('https://trade.swyftx.com/register/?ref=grantrizzoli2');
+  const [ledgerAffiliateLink, setLedgerAffiliateLink] = useState('https://shop.ledger.com/?referral_id=TODO');
+  const [trezorAffiliateLink, setTrezorAffiliateLink] = useState('https://trezor.io/?offer_id=TODO');
 
   useEffect(() => {
     fetch('/api/public/settings')
       .then(res => res.json())
       .then(data => {
-        if (data.bitcoin_affiliate_link) {
-          setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
-        }
-        if (data.coinjar_affiliate_link) {
-          setCoinjarAffiliateLink(data.coinjar_affiliate_link);
-        }
-        if (data.swyftx_affiliate_link) {
-          setSwyftxAffiliateLink(data.swyftx_affiliate_link);
-        }
+        if (data.bitcoin_affiliate_link) setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+        if (data.coinjar_affiliate_link) setCoinjarAffiliateLink(data.coinjar_affiliate_link);
+        if (data.swyftx_affiliate_link) setSwyftxAffiliateLink(data.swyftx_affiliate_link);
+        if (data.ledger_affiliate_link) setLedgerAffiliateLink(data.ledger_affiliate_link);
+        if (data.trezor_affiliate_link) setTrezorAffiliateLink(data.trezor_affiliate_link);
       })
       .catch(err => console.error('Error fetching public settings:', err));
   }, []);
@@ -52,6 +50,15 @@ export default function CryptoGuide() {
       title: "Buy Bitcoin (BTC)",
       desc: "Once your AUD arrives, search for BTC and click 'Buy'.",
       icon: <div className="w-6 h-6 flex items-center justify-center font-bold text-orange-500">₿</div>
+    },
+    {
+      title: "Move to Secure Storage (CRITICAL)",
+      desc: "NEVER leave large amounts of Bitcoin on an exchange. Move it to a wallet you control.",
+      icon: <ShieldCheck className="w-6 h-6 text-red-600" />,
+      options: [
+        { name: "Ledger", url: ledgerAffiliateLink, benefit: "Most popular hardware wallet" },
+        { name: "Trezor", url: trezorAffiliateLink, benefit: "Open-source security leader" }
+      ]
     }
   ];
 
@@ -98,19 +105,53 @@ export default function CryptoGuide() {
           ))}
         </div>
 
-        <div className="mt-20 p-8 rounded-3xl bg-zinc-900 text-white">
-          <h3 className="text-2xl font-bold mb-4">Why use Bitcoin?</h3>
-          <p className="text-zinc-400 leading-relaxed mb-8">
-            Bitcoin allows for global, instant, and low-fee payments. By using Bitcoin, you maintain full control over your funds, and our affiliates get paid faster without the delays of traditional banking.
-          </p>
+        <div className="mt-20 p-8 rounded-3xl bg-zinc-900 text-white space-y-8">
+          <div>
+            <h3 className="text-2xl font-bold mb-4">The Golden Rule: Not Your Keys, Not Your Bitcoin</h3>
+            <p className="text-zinc-400 leading-relaxed">
+              When you keep Bitcoin on an exchange (like Binance or CoinJar), the exchange actually owns the "keys" to that Bitcoin. If the exchange gets hacked or goes out of business, your Bitcoin could be lost forever.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-zinc-800">
+            <div className="space-y-4">
+              <h4 className="text-lg font-bold text-red-500">1. Use a Private Wallet</h4>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                For small amounts, use a mobile wallet. For large amounts, <strong>always</strong> use a hardware wallet like <a href={ledgerAffiliateLink} className="text-white underline">Ledger</a> or <a href={trezorAffiliateLink} className="text-white underline">Trezor</a>. These devices keep your keys offline and safe from hackers.
+              </p>
+            </div>
+            <div className="space-y-4">
+              <h4 className="text-lg font-bold text-emerald-500">2. Write Down Your Seed Phrase</h4>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Your "Seed Phrase" (12 or 24 words) is the master key to your Bitcoin. <strong>Write it down on paper</strong> and hide it in a safe place. Never store it on your phone or computer. If you lose this phrase, you lose your Bitcoin.
+              </p>
+            </div>
+          </div>
+
           <div className="pt-8 border-t border-zinc-800">
-            <h4 className="text-lg font-bold mb-2">Need a more detailed walkthrough?</h4>
-            <p className="text-zinc-500 text-sm mb-4">If you're new to computers or phones, we have a special beginner's guide that explains everything from how to click a mouse to how to safely copy and paste your Bitcoin address.</p>
+            <h3 className="text-2xl font-bold mb-4 text-orange-500 flex items-center gap-2">
+              <Zap className="w-6 h-6" /> Lightning Fast Daily Payouts
+            </h3>
+            <p className="text-zinc-400 leading-relaxed mb-6">
+              Traditional banks take 3-5 business days to send your money. With Bitcoin, we pay you <strong>EVERY SINGLE DAY</strong>. Because we use the Bitcoin network, we can bypass the slow banking system and put your earnings directly into your wallet within 24 hours of your request.
+            </p>
+            <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-2xl">
+              <p className="text-sm text-orange-200 italic">
+                "Our goal is to eventually lower payout times to as little as 15 minutes. Bitcoin makes this possible."
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-zinc-800">
+            <h4 className="text-lg font-bold mb-2">Your Dashboard Payout Address</h4>
+            <p className="text-zinc-500 text-sm mb-4">
+              In your account settings, you'll see a field for your <strong>Bitcoin Payout Address</strong>. This is where we send your affiliate commissions. Make sure you copy this address from your private wallet (like Ledger or Trezor) and paste it into your settings so you always have full control over your earnings.
+            </p>
             <button 
-              onClick={() => navigate('/dashboard/guides')}
+              onClick={() => navigate('/dashboard/settings')}
               className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all"
             >
-              View Beginner's Guide
+              Update Payout Address
             </button>
           </div>
         </div>

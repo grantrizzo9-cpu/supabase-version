@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft, BookOpen, ShieldCheck } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { validateBitcoinAddress } from '../../utils/bitcoinValidator';
 
@@ -147,7 +147,28 @@ export default function Settings() {
           {activeTab === 'profile' && (
             <form onSubmit={handleSave} className="space-y-8">
               <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
-                <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Payout Information</h3>
+                <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900 flex items-center justify-between">
+                  Payout Information
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider animate-pulse">Daily Payouts Active</span>
+                    <button 
+                      type="button"
+                      onClick={() => navigate('/crypto-guide')}
+                      className="text-[10px] font-bold text-red-600 hover:underline uppercase tracking-widest flex items-center gap-1"
+                    >
+                      <BookOpen className="w-3 h-3" /> Security Guide
+                    </button>
+                  </div>
+                </h3>
+                
+                <div className="p-4 bg-red-50 border border-red-100 rounded-2xl space-y-2">
+                  <div className="flex items-center gap-2 text-red-700 font-bold text-xs uppercase tracking-wider">
+                    <ShieldCheck className="w-4 h-4" /> Critical: Secure Your Payouts
+                  </div>
+                  <p className="text-[11px] text-red-800 leading-relaxed">
+                    The Bitcoin address below is where your commissions will be sent. <strong>Never</strong> use an exchange address for long-term storage. We strongly recommend using a private wallet like <a href="https://shop.ledger.com/?referral_id=TODO" target="_blank" rel="noopener noreferrer" className="underline font-bold">Ledger</a> or <a href="https://trezor.io/?offer_id=TODO" target="_blank" rel="noopener noreferrer" className="underline font-bold">Trezor</a>.
+                  </p>
+                </div>
                 
                 <div className="space-y-2">
                   <label htmlFor="btc-wallet" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Bitcoin Wallet Address</label>
@@ -331,7 +352,7 @@ export default function Settings() {
                         >
                           Clear
                         </button>
-                        <a href="https://base44.ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                        <a href="https://app.base44.com/register?ref=1IICOEA8015IEESB" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
                       </div>
                     </div>
                     <input
@@ -356,7 +377,7 @@ export default function Settings() {
                         >
                           Clear
                         </button>
-                        <a href="https://replit.com/ai" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
+                        <a href="https://replit.com/stripe-checkout-by-price/core_1mo_20usd_monthly_feb_26?coupon=AGENT4973A1AF708C9" target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">Get Key</a>
                       </div>
                     </div>
                     <input

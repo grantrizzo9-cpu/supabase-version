@@ -1,4 +1,4 @@
-import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Rocket, Sparkles, Globe, Settings, ArrowRight, DollarSign, BookOpen, ShieldCheck, ArrowLeft, Zap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
@@ -60,10 +60,16 @@ export default function GettingStarted() {
           <div>
             <h2 className="text-xl font-bold text-zinc-900">Why a Domain Name Matters</h2>
             <p className="text-zinc-600 mt-1">
-              A domain name (like `yourname.com`) is your permanent address on the internet. It's how people find you. It is very important to "put your hand in your pocket" and buy one. It makes you look professional and trustworthy.
+              A domain name (like `yourname.com`) is your permanent address on the internet. It's how people find you. It makes you look professional and trustworthy.
             </p>
+            <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-center gap-3">
+              <Zap className="w-5 h-5 text-blue-600" />
+              <p className="text-xs text-blue-800 leading-relaxed">
+                <strong>Beginner Tip:</strong> If you don't want to buy a domain yet, you can use a <strong>Free Subdomain</strong> (like `yourname.rizzosai.com`) for any website you build. It's instant and requires zero setup!
+              </p>
+            </div>
             <p className="text-zinc-800 font-medium mt-2">
-              We've done the research for you! We recommend <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="text-red-600 font-bold hover:underline">NameSilo</a> as the cheapest and most reliable option for registering your domain.
+              Ready for your own brand? We recommend <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="text-red-600 font-bold hover:underline">NameSilo</a> as the cheapest and most reliable option.
             </p>
           </div>
         </div>

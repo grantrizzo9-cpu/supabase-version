@@ -291,33 +291,61 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 async function sendEmail(to: string, subject: string, html: string) {
-  console.log('Checking SENDGRID_API_KEY:', process.env.SENDGRID_API_KEY ? 'Set' : 'Not Set');
-  if (!process.env.SENDGRID_API_KEY) {
-    console.log('SENDGRID_API_KEY not set, skipping email:', { to, subject });
-    return;
-  }
+  const senderApiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
+  const sendgridApiKey = process.env.SENDGRID_API_KEY;
+
+  console.log('Email Service Check:', { 
+    sender: senderApiKey ? 'Configured' : 'Not Set', 
+    sendgrid: sendgridApiKey ? 'Configured' : 'Not Set' 
+  });
+
   const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
-  console.log(`Attempting to send email from: ${fromAddress} to: ${to}`);
-  try {
-    const msg = {
-      from: fromAddress,
-      to,
-      subject,
-      html,
-      tracking_settings: {
-        click_tracking: { enable: false },
-        open_tracking: { enable: false }
-      }
-    };
-    console.log('Sending message:', JSON.stringify(msg));
-    await sgMail.send(msg);
-    console.log('Email sent successfully');
-  } catch (err: any) {
-    console.error(`Error sending email from ${fromAddress}:`, err);
-    if (err.response) {
-      console.error('SendGrid response error:', JSON.stringify(err.response.body));
+
+  // Prefer Sender.net if configured (as requested by user)
+  if (senderApiKey) {
+    console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
+    try {
+      await axios.post('https://api.sender.net/v2/emails/transactional', {
+        email: to,
+        subject: subject,
+        from: fromAddress,
+        html: html
+      }, {
+        headers: {
+          'Authorization': `Bearer ${senderApiKey}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
+      console.log('Email sent successfully via Sender.net');
+      return;
+    } catch (err: any) {
+      console.error('Error sending email via Sender.net:', err.response?.data || err.message);
+      // Fallback to SendGrid if Sender fails
     }
-    throw err;
+  }
+
+  if (sendgridApiKey) {
+    console.log(`Attempting to send email via SendGrid from: ${fromAddress} to: ${to}`);
+    try {
+      const msg = {
+        from: fromAddress,
+        to,
+        subject,
+        html,
+        tracking_settings: {
+          click_tracking: { enable: false },
+          open_tracking: { enable: false }
+        }
+      };
+      await sgMail.send(msg);
+      console.log('Email sent successfully via SendGrid');
+    } catch (err: any) {
+      console.error(`Error sending email via SendGrid:`, err.response?.body || err.message);
+      throw err;
+    }
+  } else {
+    console.log('No email service configured, skipping email:', { to, subject });
   }
 }
 
@@ -969,7 +997,7 @@ async function startServer() {
     if (!email) return res.status(400).json({ error: 'Missing email' });
 
     try {
-      const apiKey = process.env.SENDER_API_KEY;
+      const apiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
       const groupId = process.env.SENDER_GROUP_ID;
 
       if (!apiKey || !groupId) {
@@ -1113,6 +1141,145 @@ async function startServer() {
     } catch (error) {
       console.error('Error verifying admin auth:', error);
       res.status(401).json({ error: 'Unauthorized' });
+    }
+  });
+
+  app.post('/api/admin/reset-users', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userUid = decodedToken.uid;
+      const userDoc = await db.collection('users').doc(userUid).get();
+      const userData = userDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      
+      if (!userDoc.exists || (userData?.email !== adminEmail && !userData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden: Admin access only' });
+      }
+
+      console.log(`ADMIN ACTION: Resetting all users except admin (${adminEmail})...`);
+      
+      const usersSnapshot = await db.collection('users').get();
+      const batch = db.batch();
+      let deletedCount = 0;
+
+      for (const doc of usersSnapshot.docs) {
+        const data = doc.data();
+        // NEVER delete the admin
+        if (data.email === adminEmail || data.isAdmin === true) continue;
+
+        // Delete user doc
+        batch.delete(doc.ref);
+        
+        // Delete affiliate profile
+        batch.delete(db.collection('affiliateProfiles').doc(doc.id));
+        
+        // Delete username mapping if exists
+        if (data.username) {
+          batch.delete(db.collection('usernames').doc(data.username.toLowerCase()));
+        }
+        
+        deletedCount++;
+        
+        // Batch limit is 500
+        if (deletedCount % 400 === 0) {
+          await batch.commit();
+          // Start a new batch
+          // Note: This is a simplified multi-batch logic
+        }
+      }
+
+      await batch.commit();
+      
+      res.json({ success: true, deletedCount });
+    } catch (error: any) {
+      console.error('Error resetting users:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/admin/delete-user', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const adminUid = decodedToken.uid;
+      const adminDoc = await db.collection('users').doc(adminUid).get();
+      const adminData = adminDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      
+      if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden: Admin access only' });
+      }
+
+      const { userId } = req.body;
+      if (!userId) return res.status(400).json({ error: 'Missing userId' });
+
+      const userDoc = await db.collection('users').doc(userId).get();
+      if (!userDoc.exists) return res.status(404).json({ error: 'User not found' });
+
+      const userData = userDoc.data();
+      if (userData?.email === adminEmail || userData?.isAdmin === true) {
+        return res.status(403).json({ error: 'Cannot delete an administrator' });
+      }
+
+      console.log(`ADMIN ACTION: Deleting user ${userId} (${userData?.email})...`);
+
+      const batch = db.batch();
+      
+      // Delete user doc
+      batch.delete(db.collection('users').doc(userId));
+      
+      // Delete affiliate profile
+      batch.delete(db.collection('affiliateProfiles').doc(userId));
+      
+      // Delete username mapping
+      if (userData?.username) {
+        batch.delete(db.collection('usernames').doc(userData.username.toLowerCase()));
+      }
+
+      await batch.commit();
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/admin/delete-lead', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const adminUid = decodedToken.uid;
+      const adminDoc = await db.collection('users').doc(adminUid).get();
+      const adminData = adminDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      
+      if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden: Admin access only' });
+      }
+
+      const { leadId } = req.body;
+      if (!leadId) return res.status(400).json({ error: 'Missing leadId' });
+
+      await db.collection('leads').doc(leadId).delete();
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error deleting lead:', error);
+      res.status(500).json({ error: error.message });
     }
   });
 

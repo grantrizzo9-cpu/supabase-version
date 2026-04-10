@@ -315,7 +315,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
             Rizzo's AI Domain & Hosting Setup
           </h1>
           <p className="text-zinc-500 text-sm lg:text-base">
-            Connect your custom domain to our secure Google Cloud infrastructure.
+            Connect your custom domain or use a free subdomain on our secure infrastructure.
           </p>
         </div>
         <button 
@@ -325,6 +325,25 @@ export default function DomainManagement({ user }: DomainManagementProps) {
           <HelpCircle className="w-4 h-4" /> Hosting Assistant
         </button>
       </section>
+
+      {/* Subdomain Alert */}
+      <div className="bg-blue-600 text-white p-6 rounded-3xl shadow-xl shadow-blue-600/20 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <div className="p-3 bg-white/10 rounded-2xl">
+            <Zap className="w-6 h-6 text-blue-200" />
+          </div>
+          <div>
+            <h3 className="font-bold text-lg">Don't want to buy a domain?</h3>
+            <p className="text-blue-100 text-sm">Use a free subdomain and skip the IP whitelisting and DNS setup entirely!</p>
+          </div>
+        </div>
+        <button 
+          onClick={() => navigate('/dashboard/my-websites')}
+          className="px-6 py-3 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-all whitespace-nowrap"
+        >
+          Use Subdomain Instead
+        </button>
+      </div>
         
         {configStatus && (
           <div className="mt-4 flex gap-4">
