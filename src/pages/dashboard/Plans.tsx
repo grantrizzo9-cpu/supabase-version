@@ -246,10 +246,23 @@ export default function Plans() {
             key={plan.name}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-8 rounded-3xl bg-zinc-50 border border-zinc-100 hover:border-red-600 transition-all group"
+            className={cn(
+              "p-8 rounded-3xl bg-zinc-50 border transition-all group relative",
+              plan.name === 'Franchise' 
+                ? "border-blue-500 shadow-xl shadow-blue-500/10 bg-gradient-to-b from-blue-50/50 to-white" 
+                : "border-zinc-100 hover:border-red-600 shadow-sm hover:shadow-md"
+            )}
           >
+            {plan.name === 'Franchise' && (
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-blue-600 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg z-10">
+                Ultimate Tier
+              </div>
+            )}
             <div className="mb-8">
-              <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
+              <h3 className={cn(
+                "text-xl font-bold mb-2",
+                plan.name === 'Franchise' ? "text-blue-900" : "text-zinc-900"
+              )}>{plan.name}</h3>
               <div className="flex items-baseline gap-1 mb-4">
                 <span className="text-3xl font-bold">${plan.displayPrice}</span>
                 <span className="text-zinc-500 text-sm">/{billingCycle}</span>
@@ -273,11 +286,28 @@ export default function Plans() {
 
             <button
               onClick={() => handlePlanSelect(plan)}
-              className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-red-600 transition-all flex items-center justify-center gap-2 group"
+              className={cn(
+                "w-full py-4 font-bold rounded-xl transition-all flex items-center justify-center gap-2 group",
+                plan.name === 'Franchise' 
+                  ? "bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-600/20" 
+                  : "bg-zinc-900 text-white hover:bg-red-600"
+              )}
             >
               {PLAN_QUOTAS[baseUserPlan as PlanType]?.level < plan.level ? 'Upgrade Now' : 'Downgrade Now'}
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
+
+            {plan.name === 'Franchise' && (
+              <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl space-y-2">
+                <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                  <Star className="w-3 h-3 fill-blue-600" />
+                  Franchise Advantage
+                </p>
+                <p className="text-[11px] text-blue-800 leading-relaxed">
+                  Keep <strong>90% of every sale</strong>. Receive every second referral from your entire downline. Full agency white-labeling included.
+                </p>
+              </div>
+            )}
 
             {plan.name === 'Elite' && (
               <div className="mt-6 p-4 bg-red-50 border border-red-100 rounded-2xl space-y-2">

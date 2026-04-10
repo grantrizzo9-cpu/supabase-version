@@ -1,4 +1,4 @@
-import { Settings, Zap, LogOut, Home, CreditCard, Lock } from 'lucide-react';
+import { Settings, Zap, LogOut, Home, CreditCard, Lock, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { clsx, type ClassValue } from 'clsx';
@@ -109,6 +109,24 @@ export default function Sidebar({ navItems, user, userPlan, isAdmin, handleLogou
           Logout
         </button>
       </div>
+      
+      {userPlan !== 'Franchise' && (
+        <div className="p-4 bg-gradient-to-br from-blue-600 to-indigo-700 m-4 rounded-2xl shadow-lg border border-blue-500/30">
+          <div className="flex items-center gap-2 mb-2">
+            <Star className="w-4 h-4 text-white fill-white" />
+            <span className="text-[10px] font-black text-white uppercase tracking-widest">Franchise Level</span>
+          </div>
+          <p className="text-[10px] text-blue-100 leading-tight mb-3">
+            Unlock 90% commissions and full agency tools.
+          </p>
+          <Link 
+            to="/dashboard/plans"
+            className="block w-full py-2 bg-white text-blue-700 text-center text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-blue-50 transition-all shadow-sm"
+          >
+            Upgrade Now
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }
