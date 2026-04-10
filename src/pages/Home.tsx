@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target } from 'lucide-react';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target, ShieldCheck, Bitcoin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -256,6 +256,15 @@ export default function Home() {
                     <Check size={14} className="text-red-500" />
                   </div>
                   <div>
+                    <p className="font-bold">85% Affiliate Commission</p>
+                    <p className="text-sm text-zinc-400">Unlock a massive 85% cut of every sale you generate, significantly higher than lower tiers.</p>
+                  </div>
+                </li>
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-red-500" />
+                  </div>
+                  <div>
                     <p className="font-bold">Multi-Level Placement</p>
                     <p className="text-sm text-zinc-400">Instantly placed into the $5, $19, $99, and $249 systems simultaneously.</p>
                   </div>
@@ -287,6 +296,15 @@ export default function Home() {
               </div>
               <h3 className="text-3xl font-bold mb-6">Franchise Tier ($999)</h3>
               <ul className="space-y-6">
+                <li className="flex gap-4">
+                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
+                    <Check size={14} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="font-bold">90% Affiliate Commission</p>
+                    <p className="text-sm text-blue-100">The absolute maximum. Keep 90% of every sale. You are the owner of your own empire.</p>
+                  </div>
+                </li>
                 <li className="flex gap-4">
                   <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
                     <Check size={14} className="text-white" />
@@ -373,6 +391,57 @@ export default function Home() {
                 <div className="text-sm text-zinc-500">{t.role}</div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Trust & Guarantee Section */}
+      <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold uppercase tracking-widest mb-6">
+                <ShieldCheck size={16} />
+                <span>Zero Risk. Total Confidence.</span>
+              </div>
+              <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-6">
+                Our 14-Day <br />
+                <span className="text-emerald-600">Money Back Guarantee.</span>
+              </h2>
+              <p className="text-lg text-zinc-600 leading-relaxed mb-8">
+                We are so confident in the power of our AI infrastructure and automated referral system that we offer a full refund if you're not happy. 
+                My system is built to succeed—I've removed the risk so you can focus on building your empire. 
+                We don't expect any complaints because the system is designed to be fail-proof.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Link to={pricingLink} className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-red-600 transition-all">
+                  Get Started Risk-Free
+                </Link>
+              </div>
+            </div>
+            <div className="bg-white p-10 rounded-[40px] border border-zinc-200 shadow-xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-10">
+                <Bitcoin size={120} className="text-orange-500" />
+              </div>
+              <h3 className="text-2xl font-bold mb-4">New to Bitcoin?</h3>
+              <p className="text-zinc-500 leading-relaxed mb-6">
+                Don't worry, it's not scary! Bitcoin is the future of global payments, and we make it incredibly simple. 
+                Once you sign up for a free account, you'll get our <strong>exclusive beginner's guide</strong> that shows you exactly how to buy and use Bitcoin in minutes.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  "Step-by-step video tutorials",
+                  "Trusted exchange recommendations",
+                  "Zero-fee buying strategies",
+                  "Instant daily payout setup"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-center gap-3 text-sm font-bold text-zinc-700">
+                    <CheckCircle2 size={18} className="text-emerald-500" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </section>

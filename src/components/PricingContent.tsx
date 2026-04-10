@@ -64,12 +64,12 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
   }, []);
 
   const baseDailyRates = [
-    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
-    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
-    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts', 'Daily Bitcoin Payouts'] },
-    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
-    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['Multi-level Placement ($5, $19, $99, $249)', 'Automated First 3 Referrals (All Levels)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
-    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
+    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['70% Affiliate Commission', '1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
+    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['75% Affiliate Commission', '3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
+    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['77.5% Affiliate Commission', '25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts', 'Daily Bitcoin Payouts'] },
+    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['80% Affiliate Commission', '100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
+    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['85% Affiliate Commission', 'Multi-level Placement ($5, $19, $99, $249)', 'Automated First 3 Referrals (All Levels)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
+    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['90% Affiliate Commission', 'Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
   ];
 
   const getMultiplier = (cycle: string) => {
@@ -158,12 +158,20 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
             <Shield size={14} /> Showing plans authorized by your referrer
           </div>
         )}
-        <div className="mt-8 flex flex-col items-center justify-center gap-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
-            <Shield size={16} />
-            <span className="text-xs font-bold uppercase tracking-widest">14-Day Money Back Guarantee</span>
+        <div className="mt-8 flex flex-col items-center justify-center gap-6">
+          <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="flex items-center gap-2 px-6 py-3 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 shadow-sm">
+              <Shield size={18} />
+              <span className="text-sm font-bold uppercase tracking-widest">14-Day Money Back Guarantee</span>
+            </div>
+            <div className="flex items-center gap-2 px-6 py-3 bg-orange-50 text-orange-600 rounded-full border border-orange-100 shadow-sm">
+              <Coins size={18} />
+              <span className="text-sm font-bold uppercase tracking-widest">Free Bitcoin Setup Guide Included</span>
+            </div>
           </div>
-          <span className="text-sm font-bold text-zinc-900">Prepaid Credits & Diamond Plans</span>
+          <p className="text-sm text-zinc-500 max-w-xl italic">
+            "We're so confident in our system that if you're not satisfied with the results, we'll give you a full refund. No complaints, just results."
+          </p>
         </div>
       </div>
 
@@ -204,6 +212,20 @@ export default function PricingContent({ onBack }: { onBack?: () => void }) {
                 </li>
               ))}
             </ul>
+
+            {plan.level === 6 && (
+              <div className="mb-8 p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-wider mb-2">
+                  <Star className="w-4 h-4" />
+                  Franchise Advantage
+                </div>
+                <p className="text-[11px] text-blue-600 leading-relaxed text-left">
+                  As a Franchise member, you keep <strong>90% of every sale</strong>. 
+                  Plus, you receive <strong>every second referral</strong> from your entire downline, 
+                  just like the platform owner. The system also gets you your first 3 referrals at every level.
+                </p>
+              </div>
+            )}
 
             <button 
               onClick={() => {

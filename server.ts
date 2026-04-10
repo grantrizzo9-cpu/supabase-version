@@ -425,6 +425,80 @@ function getPlanLevel(planName: string): number {
   return 0;
 }
 
+// Helper to activate user plan and handle rotator/queue logic
+async function activateUserPlan(userId: string, planName: string) {
+  const planLevel = getPlanLevel(planName);
+  const userRef = db.collection('users').doc(userId);
+  
+  // 1. Update User Plan and Level
+  await userRef.update({
+    plan: planName,
+    level: planLevel,
+    isPaid: true,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  await db.collection('affiliateProfiles').doc(userId).update({ 
+    plan: planName,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  }).catch(() => {});
+
+  // 2. Handle Rotator and Queue Logic
+  if (planLevel >= 1) {
+    console.log(`Adding user ${userId} to rotator for level ${planLevel}`);
+    
+    // Check if already in rotator for this level to avoid duplicates
+    const existingRotator = await db.collection('rotator')
+      .where('userId', '==', userId)
+      .where('level', '==', planLevel)
+      .get();
+    
+    if (existingRotator.empty) {
+      await db.collection('rotator').add({
+        userId,
+        level: planLevel,
+        referralCount: 0,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    // Elite/Franchise Logic (Placement in lower levels)
+    if (planLevel >= 5) {
+      console.log(`Elite/Franchise detected for ${userId}. Adding to lower level rotators.`);
+      const levelsBelow = planLevel === 6 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
+      for (const l of levelsBelow) {
+        const existingLower = await db.collection('rotator')
+          .where('userId', '==', userId)
+          .where('level', '==', l)
+          .get();
+        
+        if (existingLower.empty) {
+          await db.collection('rotator').add({
+            userId,
+            level: l,
+            referralCount: 0,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+        }
+      }
+
+      // Add to Upgrade Queue for current level
+      const existingQueue = await db.collection('upgradeQueue')
+        .where('userId', '==', userId)
+        .where('level', '==', planLevel)
+        .get();
+      
+      if (existingQueue.empty) {
+        await db.collection('upgradeQueue').add({
+          userId,
+          level: planLevel,
+          joinedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+  }
+}
+
 // BTCPay API
 app.post('/api/btcpay/create-invoice', async (req, res) => {
   const { amount, basePrice, discountAmount, currency, userId, email, planName, redirectUrl } = req.body;
@@ -524,9 +598,21 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const affDoc = actualReferrerId ? await db.collection('affiliateProfiles').doc(actualReferrerId).get() : null;
     const referrerData = affDoc?.exists ? affDoc.data() : null;
     
-    let affiliateRate = 0.70;
-    if (referrerData && referrerData.totalReferralsCount >= 10) {
-      affiliateRate = 0.75;
+    let affiliateRate = 0.70; // Default for Starter (Level 1)
+    
+    if (actualReferrerId === adminUid) {
+      affiliateRate = 0; // Admin takes 100%
+    } else if (actualReferrerId) {
+      const referrerUserDoc = await db.collection('users').doc(actualReferrerId).get();
+      const referrerLevel = referrerUserDoc.data()?.level || 0;
+      
+      // Tiered Commission Rates
+      if (referrerLevel >= 6) affiliateRate = 0.90;      // Franchise
+      else if (referrerLevel === 5) affiliateRate = 0.85; // Elite
+      else if (referrerLevel === 4) affiliateRate = 0.80; // Diamond
+      else if (referrerLevel === 3) affiliateRate = 0.775; // Pro
+      else if (referrerLevel === 2) affiliateRate = 0.75; // Basic
+      else affiliateRate = 0.70;                          // Starter
     }
 
     const adminRate = 1 - affiliateRate;
@@ -639,70 +725,39 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             affiliateAmount: affiliateAmount || 0
           });
 
-          // 1. Update User Plan and Level
-          const userRef = db.collection('users').doc(userId);
-          await userRef.update({
-            plan: planName,
-            level: planLevel || 0,
-            isPaid: true,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          });
-
-          // 2. Handle Elite/Franchise Logic (Placement and Rotator)
-          const level = Number(planLevel);
-          if (level >= 5) {
-            console.log(`Elite/Franchise detected for ${userId}. Adding to rotator and queue.`);
-            
-            // Add to Rotator for all levels below
-            const levelsBelow = level === 6 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
-            for (const l of levelsBelow) {
-              await db.collection('rotator').add({
-                userId,
-                level: l,
-                referralCount: 0,
-                createdAt: admin.firestore.FieldValue.serverTimestamp()
-              });
-            }
-
-            // Add to Upgrade Queue for current level
-            await db.collection('upgradeQueue').add({
-              userId,
-              level: level,
-              joinedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-          }
-
-          // 3. Handle Rotator/Queue Cleanup
-          if (isQueueReferral && referrerId && planLevel) {
-            // Remove user from queue as they just got paid
-            const queueSnapshot = await db.collection('upgradeQueue')
-              .where('userId', '==', referrerId)
-              .where('level', '==', planLevel)
-              .get();
-            
-            for (const doc of queueSnapshot.docs) {
-              await doc.ref.delete();
-            }
-          }
-
-          if (isRotatorReferral && referrerId && planLevel) {
-            // Increment rotator count
-            const rotatorSnapshot = await db.collection('rotator')
-              .where('userId', '==', referrerId)
-              .where('level', '==', planLevel)
-              .get();
-            
-            for (const doc of rotatorSnapshot.docs) {
-              const newCount = (doc.data().referralCount || 0) + 1;
-              if (newCount >= 3) {
+          // 1. Handle Rotator/Queue Cleanup (Triggered when the referrer gets their part)
+          if ((paymentType === 'full_payment' || paymentType === 'affiliate_commission') && referrerId && planLevel) {
+            if (isQueueReferral) {
+              // Remove user from queue as they just got paid
+              const queueSnapshot = await db.collection('upgradeQueue')
+                .where('userId', '==', referrerId)
+                .where('level', '==', planLevel)
+                .get();
+              
+              for (const doc of queueSnapshot.docs) {
                 await doc.ref.delete();
-              } else {
-                await doc.ref.update({ referralCount: newCount });
+              }
+            }
+
+            if (isRotatorReferral) {
+              // Increment rotator count
+              const rotatorSnapshot = await db.collection('rotator')
+                .where('userId', '==', referrerId)
+                .where('level', '==', planLevel)
+                .get();
+              
+              for (const doc of rotatorSnapshot.docs) {
+                const newCount = (doc.data().referralCount || 0) + 1;
+                if (newCount >= 3) {
+                  await doc.ref.delete();
+                } else {
+                  await doc.ref.update({ referralCount: newCount });
+                }
               }
             }
           }
 
-          // 4. Handle Profit Mode
+          // 2. Handle Profit Mode
           if (referrerId && affiliateAmount > 0) {
             const affRef = db.collection('affiliateProfiles').doc(referrerId);
             await affRef.update({
@@ -802,14 +857,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           }
 
           if (shouldUpgrade) {
-            console.log(`Upgrading user ${userId} to ${planName}`);
-            const updateData = {
-              plan: planName,
-              isPaid: true,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            };
-            await db.collection('users').doc(userId).update(updateData);
-            await db.collection('affiliateProfiles').doc(userId).update({ plan: planName }).catch(() => {});
+            console.log(`Upgrading user ${userId} to ${planName} via Webhook`);
+            await activateUserPlan(userId, planName);
           }
           
           res.status(200).send('OK');
@@ -945,6 +994,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         const paymentRef = db.collection('payments').doc(inv.id);
         const paymentDoc = await paymentRef.get();
         
+        const { referrerId, planLevel, isRotatorReferral, isQueueReferral } = inv.metadata || {};
+
         if (!paymentDoc.exists) {
           await paymentRef.set({
             userId,
@@ -953,10 +1004,38 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             amount: inv.amount,
             status: inv.status,
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            invoiceId: inv.id
+            invoiceId: inv.id,
+            referrerId: referrerId || null,
+            isRotatorReferral: isRotatorReferral || false,
+            isQueueReferral: isQueueReferral || false
           });
         } else {
           await paymentRef.update({ status: inv.status });
+        }
+
+        // Handle Rotator/Queue Cleanup on Sync
+        if (['Settled', 'Complete', 'Processing'].includes(inv.status)) {
+          if ((paymentType === 'full_payment' || paymentType === 'affiliate_commission') && referrerId && planLevel) {
+            if (isQueueReferral) {
+              const queueSnapshot = await db.collection('upgradeQueue')
+                .where('userId', '==', referrerId)
+                .where('level', '==', Number(planLevel))
+                .get();
+              for (const doc of queueSnapshot.docs) await doc.ref.delete();
+            }
+
+            if (isRotatorReferral) {
+              const rotatorSnapshot = await db.collection('rotator')
+                .where('userId', '==', referrerId)
+                .where('level', '==', Number(planLevel))
+                .get();
+              for (const doc of rotatorSnapshot.docs) {
+                const newCount = (doc.data().referralCount || 0) + 1;
+                if (newCount >= 3) await doc.ref.delete();
+                else await doc.ref.update({ referralCount: newCount });
+              }
+            }
+          }
         }
 
         // Check upgrade
@@ -986,13 +1065,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
         if (shouldUpgrade) {
           upgradePlan = planName;
-          const updateData = {
-            plan: planName,
-            isPaid: true,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          };
-          await db.collection('users').doc(userId).update(updateData);
-          await db.collection('affiliateProfiles').doc(userId).update({ plan: planName }).catch(() => {});
+          console.log(`Upgrading user ${userId} to ${planName} via Sync`);
+          await activateUserPlan(userId, planName);
           upgraded = true;
         }
       }

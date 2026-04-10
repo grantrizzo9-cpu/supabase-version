@@ -1,42 +1,30 @@
 export const FAQS = [
   {
-    q: "What makes [DOMAIN] different from other providers?",
-    a: "We focus on two things: extreme performance and AI-powered workflow automation. Our entire infrastructure is built on enterprise-grade NVMe storage, which is significantly faster than traditional SSD hosting. We pair this with a suite of AI tools designed to help you dominate your niche and scale faster than ever before."
+    q: "What makes Rizzos AI different from other hosting providers?",
+    a: "We combine enterprise-grade NVMe edge hosting with a powerful AI ecosystem. Unlike traditional hosts, we don't just give you space; we give you the tools to dominate. Our infrastructure is optimized for speed, and our integrated AI handles everything from content generation to full website deployment."
   },
   {
-    q: "Do I need to be a technical expert to use [DOMAIN]?",
-    a: "Not at all. Our platform is built for entrepreneurs, not just engineers. Our AI Website Builder can launch a complete, high-performance site for you in minutes, while our dashboard keeps management simple. You focus on the strategy; we handle the infrastructure."
+    q: "How does the Affiliate Program work?",
+    a: "Our affiliate program is built on a tiered commission structure that rewards growth. Depending on your package, you can earn between 70% and 90% commission on every sale. Plus, our automated rotator system works to get every active member their first 3 referrals at every level they own."
   },
   {
-    q: "What is Rizzos AI Content?",
-    a: "It's your unfair advantage. A suite of integrated tools that use artificial intelligence to generate high-converting blog posts, SEO-optimized articles, and even full niche websites from a single prompt. It's designed to give you the content velocity needed to outpace any competitor."
+    q: "What are the benefits of the Franchise Package?",
+    a: "The $999 Franchise package is our ultimate tier. It places you into every lower level ($5 to $499) simultaneously, gives you a massive 90% commission rate, and grants you 'Owner-Level' pass-ups, meaning you receive every second referral from your entire downline."
   },
   {
-    q: "Can I move my existing website to [DOMAIN]?",
-    a: "Yes. Migrating to our high-speed NVMe infrastructure is a smart move for any serious affiliate. We provide the tools and support to ensure your transition is seamless and your performance gains are immediate."
+    q: "How do the automated referrals work?",
+    a: "We use a global rotator system. When new users join without a referrer, the system automatically assigns them to active members who haven't yet reached their first 3 referrals. High-tier members (Elite and Franchise) get priority placement across multiple levels."
   },
   {
-    q: "Do you offer an affiliate program?",
-    a: "Yes, and it's one of the most competitive in the industry. We believe in building long-term partnerships with those who help us grow. You can find more information by clicking the 'Affiliate Program' link in our footer."
+    q: "Why do you use Bitcoin for payouts?",
+    a: "Bitcoin allows us to offer zero-restriction, global, and near-instant payouts. By cutting out traditional banks, we eliminate 'pending' periods and frozen accounts. Your earnings are delivered straight to your wallet as soon as they are settled."
   },
   {
-    q: "How much can I earn as an affiliate?",
-    a: "Our commission structure is designed to reward high performers. While we don't guarantee specific income, our partners build significant recurring revenue by providing their audience with the best affiliate infrastructure on the market."
+    q: "Do I need technical skills to build a website?",
+    a: "No. Our AI Website Builder is designed for speed and simplicity. You can go from a single prompt to a fully deployed, SEO-optimized niche site in minutes. We handle the DNS, SSL certificates, and server configuration automatically."
   },
   {
-    q: "Is there a limit to how many websites I can build?",
-    a: "Your plan determines your capacity. Our infrastructure is built to scale with you, allowing you to manage a massive portfolio of niche sites from a single, high-performance dashboard."
-  },
-  {
-    q: "Do you provide training for new affiliate marketers?",
-    a: "Absolutely. We provide the guides, resources, and technical foundation you need to succeed. Our goal is to empower you to build a profitable online business using our AI-powered ecosystem."
-  },
-  {
-    q: "What kind of support do you offer?",
-    a: "We offer 24/7 expert support. Whether it's a technical question about your hosting or a strategy for your AI content, our team is here to ensure your infrastructure never skips a beat."
-  },
-  {
-    q: "Can I use my own domain name?",
-    a: "Yes. You can connect your own custom domains or use our subdomains to launch instantly. We handle all the DNS, SSL, and security configurations automatically."
+    q: "What happens if I stop my daily payments?",
+    a: "To keep the ecosystem fair and profitable for everyone, only active (paid) members benefit from the automated rotator and pass-up system. If your membership expires, you'll be temporarily skipped in the rotation until you reactivate your plan."
   }
 ];

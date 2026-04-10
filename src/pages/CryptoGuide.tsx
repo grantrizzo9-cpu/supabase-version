@@ -1,4 +1,4 @@
-import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink, Zap } from 'lucide-react';
+import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink, Zap, Bitcoin, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
@@ -26,7 +26,7 @@ export default function CryptoGuide() {
   const steps = [
     {
       title: "Choose a Reliable Exchange",
-      desc: "Reputable exchanges with low to zero fees for buying Bitcoin.",
+      desc: "Don't worry, these are trusted platforms used by millions. Buying Bitcoin is as simple as using any other app.",
       icon: <ShieldCheck className="w-6 h-6 text-emerald-500" />,
       options: [
         { name: "Binance", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
@@ -38,27 +38,18 @@ export default function CryptoGuide() {
     },
     {
       title: "Verify Your Identity",
-      desc: "Complete the KYC (Know Your Customer) process. You'll need your Driver's License or Passport.",
+      desc: "Just like opening a bank account, you'll need a Driver's License or Passport. It's standard and very secure.",
       icon: <Smartphone className="w-6 h-6 text-blue-500" />
     },
     {
-      title: "Deposit AUD via PayID",
-      desc: "Use your bank's app to send money to the exchange's PayID. It's usually instant.",
+      title: "Deposit Funds",
+      desc: "Use your bank's app to send money to the exchange. It's usually instant and works just like a regular transfer.",
       icon: <CreditCard className="w-6 h-6 text-red-500" />
     },
     {
       title: "Buy Bitcoin (BTC)",
-      desc: "Once your AUD arrives, search for BTC and click 'Buy'.",
+      desc: "Once your funds arrive, search for BTC and click 'Buy'. You don't have to buy a whole Bitcoin—you can start with just $10!",
       icon: <div className="w-6 h-6 flex items-center justify-center font-bold text-orange-500">₿</div>
-    },
-    {
-      title: "Move to Secure Storage (CRITICAL)",
-      desc: "NEVER leave large amounts of Bitcoin on an exchange. Move it to a wallet you control.",
-      icon: <ShieldCheck className="w-6 h-6 text-red-600" />,
-      options: [
-        { name: "Ledger", url: ledgerAffiliateLink, benefit: "Most popular hardware wallet" },
-        { name: "Trezor", url: trezorAffiliateLink, benefit: "Open-source security leader" }
-      ]
     }
   ];
 
@@ -69,8 +60,20 @@ export default function CryptoGuide() {
           <ArrowLeft className="w-5 h-5" /> Back
         </button>
 
-        <h1 className="text-4xl md:text-6xl font-bold mb-6">How to Buy Bitcoin</h1>
-        <p className="text-xl text-zinc-600 mb-12">Follow this simple guide to get Bitcoin with zero fees and instant access.</p>
+        <h1 className="text-4xl md:text-6xl font-bold mb-6">Bitcoin is Simple. <span className="text-orange-500">Don't Let It Scare You.</span></h1>
+        <p className="text-xl text-zinc-600 mb-12">We use Bitcoin because it gives you total financial freedom—no banks, no delays, and instant global payouts. Follow this simple guide to get started in under 10 minutes.</p>
+
+        <div className="grid gap-8 mb-16">
+          <div className="p-8 bg-orange-50 rounded-[32px] border border-orange-100">
+            <h2 className="text-2xl font-bold text-orange-900 mb-4 flex items-center gap-3">
+              <Shield className="w-6 h-6" />
+              Our 14-Day Money Back Guarantee
+            </h2>
+            <p className="text-orange-800 leading-relaxed font-medium">
+              We are so confident in our system that we offer a <strong>100% No-Questions-Asked Refund</strong> if you are not satisfied within your first 14 days. My system is built to succeed—I've removed the risk so you can focus on the results.
+            </p>
+          </div>
+        </div>
 
         <div className="space-y-12">
           {steps.map((step, index) => (

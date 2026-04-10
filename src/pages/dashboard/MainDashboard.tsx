@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -414,7 +414,120 @@ export default function MainDashboard() {
         )}
       </section>
 
-        {/* Growth Score & Financial Overview */}
+      {/* 48-Hour Fast Start Checklist (For New/Free Users) */}
+      {userData?.plan === 'Free' && (
+        <section className="bg-gradient-to-r from-red-600 to-blue-600 rounded-3xl p-8 text-white shadow-xl">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="space-y-2">
+              <h3 className="text-2xl font-bold flex items-center gap-2">
+                <Rocket className="w-6 h-6" />
+                The 48-Hour Fast Start
+              </h3>
+              <p className="text-white/80 text-sm max-w-lg">
+                Follow these 3 simple steps to get your infrastructure live and start receiving automated referrals.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full md:w-auto">
+              {[
+                { step: 1, label: 'Buy Bitcoin', link: '/dashboard/guides?id=buying-bitcoin-beginner', icon: <Coins className="w-4 h-4" /> },
+                { step: 2, label: 'Activate Plan', link: '/dashboard/plans', icon: <Zap className="w-4 h-4" /> },
+                { step: 3, label: 'Launch AI Site', link: '/dashboard/my-websites', icon: <Globe className="w-4 h-4" /> }
+              ].map((item) => (
+                <Link 
+                  key={item.step}
+                  to={item.link}
+                  className="flex items-center gap-3 p-4 bg-white/10 hover:bg-white/20 rounded-2xl border border-white/10 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-full bg-white text-red-600 flex items-center justify-center font-bold text-xs shrink-0">
+                    {item.step}
+                  </div>
+                  <div className="text-left">
+                    <p className="text-[10px] uppercase tracking-widest font-bold opacity-60">Step {item.step}</p>
+                    <p className="text-sm font-bold flex items-center gap-1">
+                      {item.label}
+                      <ArrowUpRight className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Franchise Exclusive: Director's Channel */}
+      {userData?.plan === 'Franchise' && (
+        <section className="bg-blue-600 rounded-3xl p-8 text-white shadow-xl overflow-hidden relative">
+          <div className="absolute top-0 right-0 p-8 opacity-10">
+            <Star size={120} />
+          </div>
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                <Lock className="w-3 h-3" /> Franchise Exclusive
+              </div>
+              <h3 className="text-2xl font-bold">Director's Discord Channel</h3>
+              <p className="text-blue-100 text-sm max-w-lg">
+                Welcome to the inner circle. Access the private Discord for monthly group Q&A, direct strategy sessions, and exclusive networking with the founder.
+              </p>
+            </div>
+            <a 
+              href="https://discord.gg/your-invite-link" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="px-8 py-4 bg-white text-blue-600 font-bold rounded-2xl hover:bg-blue-50 transition-all shadow-lg flex items-center gap-2"
+            >
+              <Users className="w-5 h-5" />
+              Join Director's Channel
+            </a>
+          </div>
+        </section>
+      )}
+
+      {/* Community Wins / Success Stories Feed */}
+      <section className="bg-zinc-50 rounded-3xl p-6 border border-zinc-100 overflow-hidden">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Live Community Wins</h4>
+        </div>
+        <div className="flex gap-8 animate-marquee whitespace-nowrap">
+          {[
+            { user: "Alex J.", win: "Upgraded to Franchise", time: "2m ago" },
+            { user: "Sarah L.", win: "Received 1st Referral", time: "15m ago" },
+            { user: "David C.", win: "Earned $449.10 Commission", time: "1h ago" },
+            { user: "Mike R.", win: "Launched 5th AI Site", time: "3h ago" },
+            { user: "Emma W.", win: "Reached Profit Mode", time: "5h ago" },
+            { user: "Chris K.", win: "Upgraded to Elite", time: "8h ago" },
+            { user: "Jessica M.", win: "Received 3rd Referral", time: "12h ago" }
+          ].map((win, i) => (
+            <div key={i} className="flex items-center gap-3 text-sm">
+              <span className="font-bold text-zinc-900">{win.user}</span>
+              <span className="text-zinc-500">{win.win}</span>
+              <span className="text-[10px] font-bold text-emerald-500 uppercase">{win.time}</span>
+              <div className="w-1 h-1 rounded-full bg-zinc-200 mx-2" />
+            </div>
+          ))}
+          {/* Duplicate for seamless loop */}
+          {[
+            { user: "Alex J.", win: "Upgraded to Franchise", time: "2m ago" },
+            { user: "Sarah L.", win: "Received 1st Referral", time: "15m ago" },
+            { user: "David C.", win: "Earned $449.10 Commission", time: "1h ago" },
+            { user: "Mike R.", win: "Launched 5th AI Site", time: "3h ago" },
+            { user: "Emma W.", win: "Reached Profit Mode", time: "5h ago" },
+            { user: "Chris K.", win: "Upgraded to Elite", time: "8h ago" },
+            { user: "Jessica M.", win: "Received 3rd Referral", time: "12h ago" }
+          ].map((win, i) => (
+            <div key={`dup-${i}`} className="flex items-center gap-3 text-sm">
+              <span className="font-bold text-zinc-900">{win.user}</span>
+              <span className="text-zinc-500">{win.win}</span>
+              <span className="text-[10px] font-bold text-emerald-500 uppercase">{win.time}</span>
+              <div className="w-1 h-1 rounded-full bg-zinc-200 mx-2" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Growth Score & Financial Overview */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1 space-y-8">
             <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm flex flex-col items-center justify-center text-center">

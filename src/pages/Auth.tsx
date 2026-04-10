@@ -13,7 +13,7 @@ import { auth, db } from '../firebase';
 import { ADMIN_EMAIL } from '../constants';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut, Bitcoin, ShieldCheck } from 'lucide-react';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Auth() {
@@ -553,6 +553,33 @@ export default function Auth() {
                 {isLogin ? 'Sign Up' : 'Sign In'}
               </button>
             </p>
+
+            {!isLogin && (
+              <div className="mt-8 p-6 bg-zinc-50 rounded-2xl border border-zinc-100 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0">
+                    <Bitcoin className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">New to Bitcoin?</h4>
+                    <p className="text-xs text-zinc-500 leading-relaxed mt-1">
+                      Don't worry, it's not scary! Once you sign up, you'll get a step-by-step guide that makes buying Bitcoin as easy as ordering a pizza.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">14-Day Guarantee</h4>
+                    <p className="text-xs text-zinc-500 leading-relaxed mt-1">
+                      If you're not 100% satisfied with the results, we'll give you a full refund. No questions asked. We're that confident.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </motion.div>
