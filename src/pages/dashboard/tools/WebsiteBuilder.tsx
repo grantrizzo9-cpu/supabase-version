@@ -14,6 +14,7 @@ import { twMerge } from 'tailwind-merge';
 import { THEMES } from '../../../constants/themes';
 import { PLAN_QUOTAS, PlanType, BASE_URL, getBasePlan } from '../../../constants';
 import { trackInteraction } from '../../../services/interactionTracker';
+import PricingContent from '../../../components/PricingContent';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -756,15 +757,14 @@ export default function WebsiteBuilder() {
                 )}
               </div>
             ) : (
-              <div className="p-8 rounded-3xl bg-zinc-900 text-white space-y-4 opacity-70">
-                <h3 className="text-xl font-bold">Unlock Pro & Diamond Features</h3>
-                <p className="text-zinc-400 text-sm">Upgrade to Pro or Diamond to access advanced AI keyword selection, custom keywords, and Google Search Console verification.</p>
-                <Link 
-                  to="/pricing" 
-                  className="inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all"
-                >
-                  Upgrade Now
-                </Link>
+              <div className="p-8 rounded-3xl bg-zinc-900 text-white space-y-8">
+                <div className="space-y-4">
+                  <h3 className="text-xl font-bold">Unlock Pro & Diamond Features</h3>
+                  <p className="text-zinc-400 text-sm">Upgrade to Pro or Diamond to access advanced AI keyword selection, custom keywords, and Google Search Console verification.</p>
+                </div>
+                <div className="bg-white rounded-2xl p-6">
+                  <PricingContent forcedReferrer={referrer} />
+                </div>
               </div>
             )}
           </div>

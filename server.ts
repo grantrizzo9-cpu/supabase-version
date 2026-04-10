@@ -3149,6 +3149,16 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
+  app.get('/api/server-ip', async (req, res) => {
+    try {
+      const ipRes = await axios.get('https://api.ipify.org');
+      res.json({ ip: ipRes.data });
+    } catch (error) {
+      console.error('Error fetching server IP:', error);
+      res.status(500).json({ error: 'Failed to fetch server IP' });
+    }
+  });
+
   app.post('/api/domains/configure', async (req, res) => {
     const { userId, domain, registrar } = req.body;
     if (!userId || !domain || !registrar) return res.status(400).json({ error: 'Missing required fields' });

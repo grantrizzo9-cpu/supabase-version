@@ -6,6 +6,7 @@ import { User } from 'firebase/auth';
 import DNSInstructions from '../../components/DNSInstructions';
 import DNSUpdateForm from '../../components/DNSUpdateForm';
 import DomainConnector from '../../components/DomainConnector';
+import PricingContent from '../../components/PricingContent';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import HostingAssistant from '../../components/HostingAssistant';
 
@@ -45,6 +46,8 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [userReferrer, setUserReferrer] = useState<string>('');
+  const [serverIp, setServerIp] = useState<string>('');
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
 
@@ -168,6 +171,34 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       setVerifying(false);
     }
   };
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (!user) return;
+      try {
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        if (userDoc.exists()) {
+          setUserReferrer(userDoc.data().referrer || '');
+        }
+      } catch (err) {
+        console.error('Error fetching user data:', err);
+      }
+    };
+    fetchUserData();
+  }, [user]);
+
+  useEffect(() => {
+    const fetchServerIp = async () => {
+      try {
+        const response = await fetch('/api/server-ip');
+        const data = await response.json();
+        if (data.ip) setServerIp(data.ip);
+      } catch (err) {
+        console.error('Error fetching server IP:', err);
+      }
+    };
+    fetchServerIp();
+  }, []);
 
   useEffect(() => {
     const fetchWebsites = async () => {
@@ -648,12 +679,36 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               {/* Step 1 */}
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">1</div>
-                <div className="space-y-3 pt-1">
+                <div className="space-y-3 pt-1 w-full">
                   <h3 className="text-lg font-bold text-zinc-900">Log into your Registrar & Find DNS Settings</h3>
                   <p className="text-zinc-600">
                     Log into your domain registrar account (where you bought your domain), and go to the <strong>Domain List</strong>. 
                     Click the "Manage" button next to your domain, then find the "DNS" or "Advanced DNS" settings.
                   </p>
+                  
+                  {serverIp && (
+                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl space-y-2">
+                      <div className="flex items-center gap-2 text-blue-700">
+                        <ShieldCheck className="w-4 h-4" />
+                        <span className="text-sm font-bold uppercase tracking-wider">Registrar API Whitelisting</span>
+                      </div>
+                      <p className="text-xs text-blue-600 leading-relaxed">
+                        If you are using <strong>Namecheap</strong> or <strong>NameSilo</strong> API, you must whitelist our server's IP address in your registrar's security settings to allow automatic connection.
+                      </p>
+                      <div className="flex items-center justify-between bg-white p-3 rounded-lg border border-blue-200">
+                        <code className="text-sm font-mono font-bold text-blue-900">{serverIp}</code>
+                        <button 
+                          onClick={() => {
+                            navigator.clipboard.writeText(serverIp);
+                            alert('IP Address copied to clipboard!');
+                          }}
+                          className="text-[10px] font-bold text-blue-600 hover:text-blue-700 uppercase"
+                        >
+                          Copy IP
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -758,6 +813,25 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     <div className="flex flex-col gap-3">
                       <button
                         type="button"
+                        onClick={() => handleVerify(false)}
+                        disabled={verifying}
+                        className="w-full px-6 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2 shadow-lg"
+                      >
+                        {verifying ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            Deploying...
+                          </>
+                        ) : (
+                          <>
+                            <Rocket className="w-5 h-5" />
+                            1. Deploy Website (Required First)
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
@@ -775,7 +849,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                         ) : (
                           <>
                             <Rocket className="w-5 h-5" />
-                            Connect Domain Automatically
+                            2. Connect Domain Automatically
                           </>
                         )}
                       </button>
@@ -830,26 +904,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                         ) : (
                           <>
                             <ShieldCheck className="w-5 h-5" />
-                            Check DNS Propagation
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleVerify(false)}
-                        disabled={verifying}
-                        className="w-full px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2"
-                      >
-                        {verifying ? (
-                          <>
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                            Deploying...
-                          </>
-                        ) : (
-                          <>
-                            <Rocket className="w-5 h-5" />
-                            Deploy Website
+                            3. Check DNS Propagation
                           </>
                         )}
                       </button>
@@ -950,6 +1005,14 @@ export default function DomainManagement({ user }: DomainManagementProps) {
           </div>
         </div>
       )}
+      {/* Plan Upgrades */}
+      <div className="mt-20 pt-20 border-t border-zinc-100">
+        <div className="text-center mb-10">
+          <h2 className="text-2xl font-bold text-zinc-900 mb-2">Need more power?</h2>
+          <p className="text-zinc-500">Upgrade your plan to unlock more websites, AI credits, and advanced hosting features.</p>
+        </div>
+        <PricingContent forcedReferrer={userReferrer} />
+      </div>
     </div>
     <HostingAssistant 
       isOpen={isAssistantOpen} 
