@@ -2679,8 +2679,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const userSettings = await getRegistrarSettings(userId);
       
       // Use provided credentials or fall back to saved settings
-      const apiKey = credentials?.apiKey || (registrar === 'namecheap' ? userSettings?.namecheap_api_key : registrar === 'opensrs' ? userSettings?.opensrs_api_key : userSettings?.namesilo_api_key);
-      const username = credentials?.username || (registrar === 'namecheap' ? userSettings?.namecheap_username : registrar === 'opensrs' ? userSettings?.opensrs_username : null);
+      const apiKey = (credentials?.apiKey || (registrar === 'namecheap' ? userSettings?.namecheap_api_key : registrar === 'opensrs' ? userSettings?.opensrs_api_key : userSettings?.namesilo_api_key))?.trim();
+      const username = (credentials?.username || (registrar === 'namecheap' ? userSettings?.namecheap_username : registrar === 'opensrs' ? userSettings?.opensrs_username : null))?.trim();
       const isSandbox = credentials?.sandbox !== undefined ? credentials.sandbox : (registrar === 'namecheap' ? userSettings?.namecheap_sandbox : registrar === 'opensrs' ? userSettings?.opensrs_sandbox : userSettings?.namesilo_sandbox);
 
       // Fetch public IP for registrar whitelisting
@@ -2739,7 +2739,10 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
 <!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
 <OPS_envelope>
-<header><version>0.9</version></header>
+<header>
+    <version>0.9</version>
+    <msg_id>${Date.now()}</msg_id>
+</header>
 <body>
 <data_block>
     <dt_assoc>
@@ -2760,7 +2763,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           headers: {
             'Content-Type': 'text/xml',
             'X-Signature': finalSignature,
-            'X-Username': username
+            'X-Username': username,
+            'X-Remote-Addr': publicIp
           }
         });
 
@@ -3416,7 +3420,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           headers: {
             'Content-Type': 'text/xml',
             'X-Username': opensrsUsername,
-            'X-Signature': finalSignature
+            'X-Signature': finalSignature,
+            'X-Remote-Addr': publicIp
           }
         });
         // Log the full response data as a string to ensure we see all XML tags
