@@ -27,6 +27,7 @@ export default function Home() {
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
 
   const authLink = useAffiliateLink('/auth');
+  const signupLink = useAffiliateLink('/signup');
   const pricingLink = useAffiliateLink('/pricing');
   const contactLink = useAffiliateLink('/contact');
 
@@ -120,7 +121,7 @@ export default function Home() {
         </p>
         <div className="flex gap-4 justify-center">
           <Link 
-            to={pricingLink}
+            to={signupLink}
             className="inline-block px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-zinc-800 transition-all"
           >
             Get Started
@@ -351,7 +352,7 @@ export default function Home() {
           <div>
             <h2 className="text-4xl font-bold mb-6">Rizzos AI: Your Unfair Advantage</h2>
             <p className="text-zinc-500 mb-8 leading-relaxed">Content velocity is your competitive edge. Rizzos AI isn't just a tool; it's your secret weapon. Generate high-converting blog posts, captivating ad copy, and even video scripts in minutes. Create entire niche websites with a few clicks. Stop writing, start scaling.</p>
-            <Link to={authLink} className="text-red-600 font-bold hover:text-red-700">Experience Rizzos AI →</Link>
+            <Link to={signupLink} className="text-red-600 font-bold hover:text-red-700">Experience Rizzos AI →</Link>
           </div>
         </div>
       </section>
@@ -414,7 +415,7 @@ export default function Home() {
                 We don't expect any complaints because the system is designed to be fail-proof.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link to={pricingLink} className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-red-600 transition-all">
+                <Link to={signupLink} className="px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-red-600 transition-all">
                   Get Started Risk-Free
                 </Link>
               </div>
@@ -492,7 +493,7 @@ export default function Home() {
             if (auth.currentUser) {
               navigate('/pricing');
             } else {
-              navigate(authLink + (authLink.includes('?') ? '&' : '?') + 'mode=signup&redirect=/pricing');
+              navigate(signupLink);
             }
           }}
           className="px-10 py-5 bg-zinc-900 text-white font-bold rounded-full hover:bg-red-600 transition-all"

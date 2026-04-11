@@ -256,10 +256,9 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
                   billingCycle: billingCycle
                 }));
                 // Always route through auth to satisfy "Join Up" requirement
-                const redirectPath = `/onboarding?redirect=/payment`;
                 const authUrl = authLink.includes('?') 
-                  ? `${authLink}&mode=signup&redirect=${encodeURIComponent(redirectPath)}`
-                  : `${authLink}?mode=signup&redirect=${encodeURIComponent(redirectPath)}`;
+                  ? `${authLink}&mode=signup`
+                  : `${authLink}?mode=signup`;
                 navigate(authUrl);
               }}
               className="block w-full py-4 text-center font-bold rounded-xl transition-all bg-red-600 text-white hover:bg-red-700"

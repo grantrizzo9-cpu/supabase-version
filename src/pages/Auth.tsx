@@ -226,7 +226,7 @@ export default function Auth() {
         });
 
         // Redirect to requested path or onboarding after signup
-        const redirect = searchParams.get('redirect') || '/onboarding';
+        const redirect = searchParams.get('redirect') || '/crypto-guide';
         navigate(redirect);
       }
     } catch (err: any) {
@@ -322,7 +322,7 @@ export default function Auth() {
       
       // Redirect to requested path or onboarding after sign-in if new user, else dashboard
       if (!userDoc.exists()) {
-        const redirect = searchParams.get('redirect') || '/onboarding';
+        const redirect = searchParams.get('redirect') || '/crypto-guide';
         navigate(redirect);
       } else {
         const redirect = searchParams.get('redirect') || '/dashboard';
