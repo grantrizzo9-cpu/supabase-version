@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { auth } from '../firebase';
-import { ADMIN_EMAIL } from '../constants';
+import { ADMIN_EMAILS } from '../constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -87,7 +87,7 @@ export default function ChatBot() {
       console.log('DEBUG: auth.currentUser:', auth.currentUser);
       console.log('DEBUG: auth.currentUser?.email:', auth.currentUser?.email);
       
-      if (auth.currentUser?.email === ADMIN_EMAIL) {
+      if (auth.currentUser?.email && ADMIN_EMAILS.includes(auth.currentUser.email)) {
         setIsAdminMode(true);
         setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: 'Admin Mode Activated. What is your command?' }]);
       } else {

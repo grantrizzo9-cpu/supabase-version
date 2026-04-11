@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../../firebase';
-import { ADMIN_EMAIL } from '../../../constants';
+import { ADMIN_EMAILS } from '../../../constants';
 import { collection, query, where, orderBy, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
 import { Mail, Clock, Download, Search, Users, UserPlus, Globe, Trash2, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -26,7 +26,7 @@ export default function Leads() {
   useEffect(() => {
     if (!auth.currentUser) return;
 
-    const adminStatus = auth.currentUser.email === ADMIN_EMAIL;
+    const adminStatus = auth.currentUser.email ? ADMIN_EMAILS.includes(auth.currentUser.email) : false;
     setIsAdmin(adminStatus);
 
     if (adminStatus) {

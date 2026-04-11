@@ -1,6 +1,6 @@
 import { db, auth } from '../firebase';
 import { doc, getDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
-import { PLAN_QUOTAS, PlanType, ADMIN_EMAIL, getBasePlan } from '../constants';
+import { PLAN_QUOTAS, PlanType, ADMIN_EMAILS, getBasePlan } from '../constants';
 
 export type UsageType = 'blogs' | 'keywords' | 'ads' | 'videos' | 'websites';
 
@@ -8,7 +8,7 @@ export async function checkQuota(type: UsageType): Promise<{ allowed: boolean; r
   if (!auth.currentUser?.uid) return { allowed: false, remaining: 0 };
 
   // Admin bypass
-  if (auth.currentUser.email === ADMIN_EMAIL) {
+  if (auth.currentUser.email && ADMIN_EMAILS.includes(auth.currentUser.email)) {
     return { allowed: true, remaining: 999999 };
   }
 

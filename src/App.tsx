@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 // Git sync nudge
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { ADMIN_EMAIL } from './constants';
+import { ADMIN_EMAILS } from './constants';
 import { auth, db } from './firebase';
 import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
 import ScrollToTop from './components/ScrollToTop';
@@ -92,7 +92,7 @@ export default function App() {
         if (currentUser) {
           console.log('App.tsx: User logged in, updating state');
           setUser(currentUser);
-          const adminStatus = currentUser.email === ADMIN_EMAIL;
+          const adminStatus = currentUser.email ? ADMIN_EMAILS.includes(currentUser.email) : false;
           setIsAdmin(adminStatus);
           console.log('App.tsx: User doc fetched', { isAdmin: adminStatus });
         } else {

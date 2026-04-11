@@ -2,7 +2,8 @@ export const COMPANY_NAME = 'Rizzosai';
 export const SITE_URL = 'rizzosai.com';
 export const BASE_URL = SITE_URL;
 export const SUPPORT_EMAIL = 'admin@rizzosai.com';
-export const ADMIN_EMAIL = 'admin@rizzosai.com';
+export const ADMIN_EMAIL = 'admin@rizzosai.com'; // Keeping for backwards compatibility
+export const ADMIN_EMAILS = ['admin@rizzosai.com', 'rentapog@gmail.com'];
 export const LEGAL_COMPANY_NAME = 'Rizzosai Infrastructure LLC'; // Or your legal entity name
 
 export const PLAN_QUOTAS = {

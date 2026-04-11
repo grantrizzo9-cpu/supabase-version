@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
-import { ADMIN_EMAIL, getBasePlan, PLAN_QUOTAS, PlanType } from '../../constants';
+import { ADMIN_EMAIL, ADMIN_EMAILS, getBasePlan, PLAN_QUOTAS, PlanType } from '../../constants';
 import { collection, query, getDocs, orderBy, updateDoc, doc } from 'firebase/firestore';
 import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
@@ -178,7 +178,7 @@ export default function AdminDashboard() {
     if (selectedUserIds.length === filteredUsers.length) {
       setSelectedUserIds([]);
     } else {
-      setSelectedUserIds(filteredUsers.filter(u => u.email !== ADMIN_EMAIL).map(u => u.id));
+      setSelectedUserIds(filteredUsers.filter(u => !ADMIN_EMAILS.includes(u.email)).map(u => u.id));
     }
   };
 
@@ -571,7 +571,7 @@ export default function AdminDashboard() {
                   <th className="py-5 px-6 w-10">
                     <input 
                       type="checkbox"
-                      checked={selectedUserIds.length === filteredUsers.filter(u => u.email !== ADMIN_EMAIL).length && filteredUsers.length > 0}
+                      checked={selectedUserIds.length === filteredUsers.filter(u => !ADMIN_EMAILS.includes(u.email)).length && filteredUsers.length > 0}
                       onChange={toggleAllUsers}
                       className="rounded border-zinc-300 text-red-600 focus:ring-red-500"
                     />
@@ -587,7 +587,7 @@ export default function AdminDashboard() {
                 {filteredUsers.map((user) => (
                   <tr key={user.id} className={cn("hover:bg-zinc-50 transition-colors", selectedUserIds.includes(user.id) && "bg-red-50/50")}>
                     <td className="py-5 px-6">
-                      {user.email !== ADMIN_EMAIL && (
+                      {!ADMIN_EMAILS.includes(user.email) && (
                         <input 
                           type="checkbox"
                           checked={selectedUserIds.includes(user.id)}
@@ -637,12 +637,12 @@ export default function AdminDashboard() {
                     </td>
                     <td className="py-5 px-6 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {user.email === ADMIN_EMAIL && (
+                        {ADMIN_EMAILS.includes(user.email) && (
                           <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600" title="System Administrator">
                             <Star className="w-4 h-4" fill="currentColor" />
                           </div>
                         )}
-                        {user.email !== ADMIN_EMAIL && (
+                        {!ADMIN_EMAILS.includes(user.email) && (
                           <button 
                             onClick={() => verifyUser(user.id)}
                             className="p-2 bg-zinc-100 text-zinc-400 hover:text-emerald-600 rounded-lg transition-colors"
@@ -651,7 +651,7 @@ export default function AdminDashboard() {
                             <ShieldCheck className="w-4 h-4" />
                           </button>
                         )}
-                        {user.email !== ADMIN_EMAIL && (
+                        {!ADMIN_EMAILS.includes(user.email) && (
                           <button 
                             onClick={() => deleteUser(user.id, user.email)}
                             className="p-2 bg-zinc-100 text-zinc-400 hover:text-red-600 rounded-lg transition-colors"
@@ -719,11 +719,11 @@ export default function AdminDashboard() {
       ) : activeTab === 'commissions' ? (
         <div className="space-y-6">
           {/* Admin Platform Earnings Card */}
-          {affiliates.find(a => users.find(u => u.id === a.id)?.email === ADMIN_EMAIL) && (
+          {affiliates.find(a => users.find(u => u.id === a.id)?.email && ADMIN_EMAILS.includes(users.find(u => u.id === a.id)!.email)) && (
             <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg">
               <div className="text-blue-100 text-sm mb-2">Admin Platform Earnings (30% Cut)</div>
               <div className="text-4xl font-bold">
-                ${(affiliates.find(a => users.find(u => u.id === a.id)?.email === ADMIN_EMAIL)?.totalEarningsAud || 0).toFixed(2)}
+                ${(affiliates.find(a => users.find(u => u.id === a.id)?.email && ADMIN_EMAILS.includes(users.find(u => u.id === a.id)!.email))?.totalEarningsAud || 0).toFixed(2)}
               </div>
               <div className="text-sm text-blue-200 mt-2">Total earnings from platform commissions.</div>
             </div>

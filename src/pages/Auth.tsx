@@ -10,7 +10,7 @@ import {
   signOut
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
-import { ADMIN_EMAIL } from '../constants';
+import { ADMIN_EMAILS } from '../constants';
 import { doc, setDoc, getDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Github, ArrowLeft, LogOut, Bitcoin, ShieldCheck } from 'lucide-react';
@@ -193,7 +193,7 @@ export default function Auth() {
         }
 
         // Create user document
-        const isAdminUser = user.email === ADMIN_EMAIL;
+        const isAdminUser = user.email ? ADMIN_EMAILS.includes(user.email) : false;
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
           email: user.email,
@@ -290,7 +290,7 @@ export default function Auth() {
           referrer = 'admin';
         }
 
-        const isAdminUser = user.email === ADMIN_EMAIL;
+        const isAdminUser = user.email ? ADMIN_EMAILS.includes(user.email) : false;
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
           email: user.email,

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { ADMIN_EMAIL, PLAN_QUOTAS, getBasePlan } from '../../constants';
+import { ADMIN_EMAILS, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -30,8 +30,7 @@ export default function Referrals() {
     if (!auth.currentUser?.uid) return;
 
     const userEmail = auth.currentUser.email?.toLowerCase();
-    const adminEmail = ADMIN_EMAIL.toLowerCase();
-    setIsAdmin(userEmail === adminEmail);
+    setIsAdmin(userEmail ? ADMIN_EMAILS.map(e => e.toLowerCase()).includes(userEmail) : false);
 
     // User data snapshot
     const unsubUser = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snapshot) => {
