@@ -2764,10 +2764,22 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           }
         });
 
+        console.log('OpenSRS Test Response:', response.data);
+
         if (response.data.includes('<item key="is_success">1</item>')) {
           return res.json({ success: true });
         } else {
-          return res.json({ success: false, error: 'OpenSRS API Error (Check credentials and IP whitelist)' });
+          let errorMsg = 'OpenSRS API Error';
+          if (response.data.includes('Authentication Failed')) {
+            errorMsg = 'Authentication Failed: Please check your OpenSRS Username and API Key.';
+          } else if (response.data.includes('invalid ip address') || response.data.includes('Access denied')) {
+            errorMsg = 'Access Denied: Your IP is not whitelisted in OpenSRS.';
+          } else {
+            // Try to extract the response_text if available
+            const match = response.data.match(/<item key="response_text">([^<]+)<\/item>/);
+            if (match) errorMsg = `OpenSRS Error: ${match[1]}`;
+          }
+          return res.json({ success: false, error: errorMsg });
         }
       }
 

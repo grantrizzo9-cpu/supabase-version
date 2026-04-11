@@ -343,8 +343,9 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             value={settings.opensrs_username}
             onChange={e => setSettings({...settings, opensrs_username: e.target.value})}
             className="w-full p-2 border rounded"
-            placeholder="Your OpenSRS Username"
+            placeholder="Your OpenSRS Reseller Username"
           />
+          <p className="text-[10px] text-zinc-500 mt-1">Tip: This is usually your reseller username (e.g. "rizzosai"), not your email address.</p>
         </div>
         <div>
           <div className="flex justify-between items-center">
