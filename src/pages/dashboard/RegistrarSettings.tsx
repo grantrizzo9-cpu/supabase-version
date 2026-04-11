@@ -42,6 +42,7 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [serverIp, setServerIp] = useState<string | null>(null);
 
@@ -109,25 +110,34 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
 
   const handleTestConnection = async (registrar: 'namecheap' | 'opensrs' | 'namesilo') => {
     setTesting(registrar);
+    setTestResult(null);
     setMessage(null);
     try {
       const token = await user.getIdToken();
+      
+      // Prepare credentials from current state
+      const credentials = {
+        apiKey: registrar === 'namecheap' ? settings.namecheap_api_key : registrar === 'opensrs' ? settings.opensrs_api_key : settings.namesilo_api_key,
+        username: registrar === 'namecheap' ? settings.namecheap_username : registrar === 'opensrs' ? settings.opensrs_username : undefined,
+        sandbox: registrar === 'namecheap' ? settings.namecheap_sandbox : registrar === 'opensrs' ? settings.opensrs_sandbox : settings.namesilo_sandbox
+      };
+
       const response = await fetch('/api/registrar/test', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ userId: user.uid, registrar })
+        body: JSON.stringify({ userId: user.uid, registrar, credentials })
       });
       const data = await response.json();
       if (data.success) {
-        setMessage(`Connection to ${registrar} successful!`);
+        setTestResult({ success: true, message: `Connection to ${registrar} successful!` });
       } else {
-        setMessage(`Connection to ${registrar} failed: ${data.error}`);
+        setTestResult({ success: false, message: `Connection to ${registrar} failed: ${data.error}` });
       }
     } catch (err) {
-      setMessage(`Error testing ${registrar} connection.`);
+      setTestResult({ success: false, message: `Error testing ${registrar} connection.` });
     } finally {
       setTesting(null);
     }
@@ -210,8 +220,10 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
           We've done the research for you! We recommend <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="text-blue-900 font-bold hover:underline">NameSilo</a> as the cheapest and most reliable option for registering your domain.
         </p>
         <p className="text-sm text-blue-800 mb-4 leading-relaxed">
-          Most registrars (OpenSRS, Namecheap, NameSilo) require you to whitelist your server's IP address to allow API access. 
-          <strong> Without whitelisting this IP, your domain connections will fail.</strong>
+          Most registrars (OpenSRS, Namecheap) require you to whitelist your server's IP address to allow API access. <strong>NameSilo usually does not require this.</strong>
+          <strong> Without whitelisting this IP (for OpenSRS/Namecheap), your domain connections will fail.</strong>
+          <br /><br />
+          <em>Tip: If you get an "Access Denied" error when connecting a domain, please whitelist the specific IP address mentioned in that error message.</em>
         </p>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex-1">
@@ -639,7 +651,21 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
           {saving ? <Loader2 className="animate-spin" /> : <Save size={16} />}
           Save Settings
         </button>
-        {message && <p className="text-sm mt-2">{message}</p>}
+        {testResult && (
+          <div className={cn(
+            "p-4 rounded-xl flex items-center gap-3 text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-300",
+            testResult.success ? "bg-green-50 text-green-700 border border-green-100" : "bg-red-50 text-red-700 border border-red-100"
+          )}>
+            {testResult.success ? <ShieldCheck className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+            {testResult.message}
+          </div>
+        )}
+
+        {message && (
+          <div className="p-4 bg-blue-50 text-blue-700 border border-blue-100 rounded-xl text-sm font-bold">
+            {message}
+          </div>
+        )}
       </div>
     </div>
   );

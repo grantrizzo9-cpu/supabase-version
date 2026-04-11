@@ -1,4 +1,4 @@
-import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search, ArrowLeft } from 'lucide-react';
+import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -61,11 +61,29 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [loadingWebsites, setLoadingWebsites] = useState(true);
   const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
+  const [registrarSettings, setRegistrarSettings] = useState<any>(null);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [userReferrer, setUserReferrer] = useState<string>('');
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      if (!user) return;
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch(`/api/registrar/settings/${user.uid}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        setRegistrarSettings(data);
+      } catch (err) {
+        console.error('Error fetching registrar settings:', err);
+      }
+    };
+    fetchSettings();
+  }, [user]);
 
   const handleSearch = async () => {
     if (!searchQuery) return;
@@ -419,12 +437,12 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     </ul>
                   </div>
                   <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
-                    <p className="font-bold text-sm mb-2">NameSilo</p>
+                    <p className="font-bold text-sm mb-2">OpenSRS</p>
                     <ul className="text-xs text-zinc-500 space-y-1 list-disc list-inside">
-                      <li>Log in to NameSilo</li>
-                      <li>"my account" &gt; "API Manager"</li>
-                      <li>Generate a new API key</li>
-                      <li>Copy your API Key</li>
+                      <li>Log in to OpenSRS Reseller Control Panel</li>
+                      <li>Account Settings &gt; API Settings</li>
+                      <li>Copy your API Key (Private Key)</li>
+                      <li>Whitelist the IP shown below</li>
                     </ul>
                   </div>
                 </div>
@@ -437,7 +455,8 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 </h3>
                 <p className="text-sm text-zinc-600 leading-relaxed">
                   Registrars require you to whitelist the IP address that will be calling their API. 
-                  If you don't do this, the "Connect Automatically" button will fail.
+                  <strong>Note:</strong> If the "Connect Automatically" button fails with an "Access Denied" error, 
+                  please whitelist the specific IP address mentioned in that error message.
                 </p>
                 <div className="flex items-center justify-between bg-blue-50 p-4 rounded-xl border border-blue-100">
                   <code className="text-sm font-mono font-bold text-blue-900">{serverIp || 'Fetching...'}</code>
@@ -850,7 +869,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                         </button>
                       </div>
                       <p className="text-xs text-blue-600 leading-relaxed">
-                        If you are using <strong>Namecheap</strong> or <strong>NameSilo</strong> API, you must whitelist our server's IP address in your registrar's security settings to allow automatic connection.
+                        If you are using <strong>Namecheap</strong> or <strong>OpenSRS</strong> API, you must whitelist our server's IP address in your registrar's security settings to allow automatic connection. <strong>NameSilo</strong> usually does not require this.
                       </p>
                       <div className="flex items-center justify-between bg-white p-3 rounded-lg border border-blue-200">
                         <code className="text-sm font-mono font-bold text-blue-900">{serverIp}</code>
@@ -880,12 +899,12 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                             </ol>
                           </div>
                           <div className="space-y-2">
-                            <p className="text-[10px] font-bold text-blue-800">NameSilo:</p>
+                            <p className="text-[10px] font-bold text-blue-800">OpenSRS:</p>
                             <ol className="text-[10px] text-blue-700 list-decimal list-inside space-y-1">
-                              <li>Go to "my account" &gt; "API Manager".</li>
-                              <li>Generate a new API key.</li>
-                              <li>Add the IP above to the whitelist field.</li>
-                              <li><a href="https://www.namesilo.com/support/v2/articles/api/api-manager" target="_blank" className="underline">Full Guide</a></li>
+                              <li>Log in to your OpenSRS Reseller Web Interface.</li>
+                              <li>Go to Account Settings &gt; API Settings.</li>
+                              <li>Add the IP above to the "API IP Whitelist".</li>
+                              <li><a href="https://kb.opensrs.com/hc/en-us/articles/204201348-API-IP-whitelisting" target="_blank" className="underline">Full Guide</a></li>
                             </ol>
                           </div>
                         </div>
@@ -962,7 +981,36 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-zinc-400 uppercase">Registrar</label>
+                      <div className="flex justify-between items-center">
+                        <label className="text-xs font-bold text-zinc-400 uppercase">Registrar</label>
+                        {registrarSettings && (
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                              registrarSettings[`${registrar}_sandbox`] ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+                            }`}>
+                              {registrarSettings[`${registrar}_sandbox`] ? 'Sandbox Mode' : 'Production Mode'}
+                            </span>
+                            <button 
+                              onClick={() => {
+                                const fetchSettings = async () => {
+                                  if (!user) return;
+                                  const token = await user.getIdToken();
+                                  const res = await fetch(`/api/registrar/settings/${user.uid}`, {
+                                    headers: { 'Authorization': `Bearer ${token}` }
+                                  });
+                                  const data = await res.json();
+                                  setRegistrarSettings(data);
+                                };
+                                fetchSettings();
+                              }}
+                              className="p-1 hover:bg-zinc-100 rounded-full transition-colors"
+                              title="Refresh Settings"
+                            >
+                              <RefreshCw className="w-3 h-3 text-zinc-400" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <div className="relative">
                         <select
                           value={registrar}

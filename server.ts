@@ -2672,12 +2672,16 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
   // Registrar API Test Endpoint
   app.post('/api/registrar/test', async (req, res) => {
-    const { userId, registrar } = req.body;
+    const { userId, registrar, credentials } = req.body;
     if (!userId || !registrar) return res.status(400).json({ error: 'Missing userId or registrar' });
 
     try {
       const userSettings = await getRegistrarSettings(userId);
-      if (!userSettings) return res.status(404).json({ error: 'Settings not found' });
+      
+      // Use provided credentials or fall back to saved settings
+      const apiKey = credentials?.apiKey || (registrar === 'namecheap' ? userSettings?.namecheap_api_key : registrar === 'opensrs' ? userSettings?.opensrs_api_key : userSettings?.namesilo_api_key);
+      const username = credentials?.username || (registrar === 'namecheap' ? userSettings?.namecheap_username : registrar === 'opensrs' ? userSettings?.opensrs_username : null);
+      const isSandbox = credentials?.sandbox !== undefined ? credentials.sandbox : (registrar === 'namecheap' ? userSettings?.namecheap_sandbox : registrar === 'opensrs' ? userSettings?.opensrs_sandbox : userSettings?.namesilo_sandbox);
 
       // Fetch public IP for registrar whitelisting
       let publicIp = '127.0.0.1';
@@ -2689,11 +2693,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       }
 
       if (registrar === 'namecheap') {
-        const apiKey = userSettings.namecheap_api_key || process.env.NAMECHEAP_API_KEY;
-        const username = userSettings.namecheap_username || process.env.NAMECHEAP_USERNAME;
         if (!apiKey || !username) return res.status(400).json({ error: 'Credentials missing' });
 
-        const isSandbox = userSettings.namecheap_sandbox;
         const baseUrl = isSandbox ? 'https://api.sandbox.namecheap.com/xml.response' : 'https://api.namecheap.com/xml.response';
         
         const params = new URLSearchParams({
@@ -2718,10 +2719,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         return res.json({ success: true });
 
       } else if (registrar === 'namesilo') {
-        const apiKey = userSettings.namesilo_api_key || process.env.NAMESILO_API_KEY;
         if (!apiKey) return res.status(400).json({ error: 'API Key missing' });
 
-        const isSandbox = userSettings.namesilo_sandbox;
         const baseUrl = isSandbox ? 'https://www.namesilo.com/api/listDomains' : 'https://www.namesilo.com/api/listDomains';
         
         const response = await axios.get(`${baseUrl}?version=1&type=xml&key=${apiKey}`);
@@ -2734,8 +2733,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         return res.json({ success: false, error: 'Unknown response from NameSilo' });
 
       } else if (registrar === 'opensrs') {
-        const apiKey = userSettings.opensrs_api_key || process.env.OPENSRS_API_KEY;
-        const username = userSettings.opensrs_username || process.env.OPENSRS_USERNAME;
         if (!apiKey || !username) return res.status(400).json({ error: 'Credentials missing' });
 
         // Try a simple balance check
@@ -2754,7 +2751,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 </body>
 </OPS_envelope>`;
 
-        const isSandbox = userSettings.opensrs_sandbox;
         const host = isSandbox ? 'https://horizon.opensrs.net:55443' : 'https://rr-n1-tor.opensrs.net:55443';
         
         const signature = crypto.createHash('md5').update(xml + apiKey).digest('hex');
@@ -3326,6 +3322,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       } else if (registrar === 'opensrs') {
         if (!opensrsApiKey || !opensrsUsername) return res.status(400).json({ error: 'OpenSRS credentials missing' });
         const isSandbox = userSettings.opensrs_sandbox;
+        const envName = isSandbox ? 'Sandbox' : 'Production';
         const host = isSandbox ? 'https://horizon.opensrs.net:55443' : 'https://rr-n1-tor.opensrs.net:55443';
         
         const aRecords = instructions?.aRecords || ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
@@ -3394,7 +3391,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         const signature = crypto.createHash('md5').update(xml + opensrsApiKey).digest('hex');
         const finalSignature = crypto.createHash('md5').update(signature + opensrsApiKey).digest('hex');
         
-        console.log(`Calling OpenSRS API: ${host}`);
+        console.log(`Calling OpenSRS API (${envName}): ${host}`);
         console.log(`OpenSRS Username: ${userSettings.opensrs_username}`);
         console.log(`OpenSRS Domain: ${domain}`);
         console.log(`OpenSRS XML Request: ${xml}`);
@@ -3416,9 +3413,9 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             // Try to extract the IP from the response if it's there
             const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i) || response.data.match(/IP address\s+([0-9.]+)/i);
             const detectedIp = ipMatch ? ipMatch[1] : publicIp;
-            errorMsg = `OpenSRS API Access Denied: Your server IP (${detectedIp}) is not whitelisted in your OpenSRS Reseller Control Panel. Please go to your OpenSRS dashboard and whitelist this IP.`;
+            errorMsg = `OpenSRS API Access Denied (${envName}): Your server IP (${detectedIp}) is not whitelisted in your OpenSRS ${envName} Control Panel. Please go to your OpenSRS ${envName} dashboard and whitelist this IP.`;
           } else if (response.data.includes('Authentication Failed')) {
-            errorMsg = 'OpenSRS Authentication Failed: Please check your OpenSRS Username and API Key (Private Key). Ensure you are using the correct credentials for the selected environment (Sandbox or Production).';
+            errorMsg = `OpenSRS Authentication Failed (${envName}): Please check your OpenSRS Username and API Key (Private Key). Ensure you are using the correct credentials for the ${envName} environment.`;
           }
           throw new Error(errorMsg);
         }
