@@ -26,9 +26,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     namecheap_sandbox: false,
     opensrs_sandbox: false,
     namesilo_sandbox: false,
-    cloudflare_api_token: '',
-    cloudflare_zone_id: '',
-    cloudflare_account_id: '',
     bitcoin_affiliate_link: '',
     coinjar_affiliate_link: '',
     swyftx_affiliate_link: '',
@@ -190,6 +187,7 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             <div>
               <p className="text-sm font-bold mb-1">Generate API Key</p>
               <p className="text-xs text-zinc-400">Log in to your registrar (NameSilo, Namecheap, etc.) and generate an API key in your account settings.</p>
+              <p className="text-[10px] text-zinc-500 mt-1">For OpenSRS: Go to Account Settings &gt; API Settings and generate a "Private Key".</p>
             </div>
           </div>
           <div className="flex gap-4">
@@ -197,6 +195,7 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             <div>
               <p className="text-sm font-bold mb-1">Whitelist Server IP</p>
               <p className="text-xs text-zinc-400">Copy the "Your Server IP" shown below and add it to your registrar's IP whitelist. This is required for the connection to work.</p>
+              <p className="text-[10px] text-zinc-500 mt-1">Note: OpenSRS can take up to 10 minutes to activate a new whitelisted IP.</p>
             </div>
           </div>
           <div className="flex gap-4">
@@ -405,62 +404,8 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
         {isAdmin && (
           <>
             <div className="pt-6 pb-4 border-t border-zinc-100">
-              <h2 className="text-lg font-bold text-zinc-900">Admin Hosting Settings (Cloudflare)</h2>
-              <p className="text-sm text-zinc-500">These settings control the platform's hosting infrastructure. All customer sites are hosted on this account.</p>
-            </div>
-            <div>
-              <div className="flex justify-between items-center">
-                <label className="block text-sm font-medium">Cloudflare API Token</label>
-                <button 
-                  type="button"
-                  onClick={() => setSettings({...settings, cloudflare_api_token: ''})}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  Clear
-                </button>
-              </div>
-              <input 
-                type="password" 
-                value={settings.cloudflare_api_token}
-                onChange={e => setSettings({...settings, cloudflare_api_token: e.target.value})}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between items-center">
-                <label className="block text-sm font-medium">Cloudflare Zone ID</label>
-                <button 
-                  type="button"
-                  onClick={() => setSettings({...settings, cloudflare_zone_id: ''})}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  Clear
-                </button>
-              </div>
-              <input 
-                type="text" 
-                value={settings.cloudflare_zone_id}
-                onChange={e => setSettings({...settings, cloudflare_zone_id: e.target.value})}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between items-center">
-                <label className="block text-sm font-medium">Cloudflare Account ID</label>
-                <button 
-                  type="button"
-                  onClick={() => setSettings({...settings, cloudflare_account_id: ''})}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  Clear
-                </button>
-              </div>
-              <input 
-                type="text" 
-                value={settings.cloudflare_account_id}
-                onChange={e => setSettings({...settings, cloudflare_account_id: e.target.value})}
-                className="w-full p-2 border rounded"
-              />
+              <h2 className="text-lg font-bold text-zinc-900">Admin Affiliate Settings</h2>
+              <p className="text-sm text-zinc-500">These settings control the affiliate links shown to users across the platform.</p>
             </div>
             <div>
               <div className="flex justify-between items-center">

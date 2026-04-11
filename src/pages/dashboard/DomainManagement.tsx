@@ -1105,7 +1105,14 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                             if (dnsData.aRecordValid || dnsData.cnameRecordValid || dnsData.txtRecordValid || dnsData.acmeRecordValid) {
                               setVerificationResult(`DNS records for ${domainToConnect} are propagated correctly!`);
                             } else {
-                              let errorMsg = `DNS not found yet. We checked ${domainToConnect} (A), www.${domainToConnect} (CNAME), _acme-challenge.${domainToConnect} (CNAME), and ${domainToConnect} (TXT). `;
+                              let errorMsg = `DNS not found yet. We checked ${domainToConnect} (A), www.${domainToConnect} (CNAME), and ${domainToConnect} (TXT). `;
+                              
+                              if (dnsData.nameservers?.length > 0) {
+                                errorMsg += `Detected Nameservers: [${dnsData.nameservers.join(', ')}]. `;
+                              } else {
+                                errorMsg += `No nameservers detected. `;
+                              }
+
                               if (dnsData.foundARecords?.length > 0) {
                                 errorMsg += `Found A records: [${dnsData.foundARecords.join(', ')}]. `;
                               } else {

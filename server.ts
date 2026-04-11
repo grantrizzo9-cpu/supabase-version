@@ -2567,6 +2567,22 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     try {
       const dns = await import('dns/promises');
       
+      // Fetch expected records from database
+      const configDoc = await db.collection('domain_configs').doc(domain.toLowerCase()).get();
+      const configData = configDoc.exists ? configDoc.data() : null;
+      const instructions = configData?.instructions;
+      const expectedTxt = instructions?.txtRecord;
+      const expectedAcmeCname = instructions?.acmeCname;
+      const expectedAcmeTarget = instructions?.acmeTarget;
+
+      // Check Nameservers
+      let nameservers: string[] = [];
+      try {
+        nameservers = await dns.resolveNs(domain);
+      } catch (e) {
+        console.warn(`NS record check failed for ${domain}:`, e);
+      }
+
       // Standard Firebase App Hosting IPs and Cloud Run Domain Mapping IPs
       const FIREBASE_IPS = ['35.219.200.203', '34.170.109.5'];
       const CLOUD_RUN_IPS = ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'];
@@ -2588,10 +2604,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       try {
         foundTxtRecords = await dns.resolveTxt(domain);
         
-        // Fetch expected TXT record from database
-        const configDoc = await db.collection('domain_configs').doc(domain.toLowerCase()).get();
-        const expectedTxt = configDoc.exists ? configDoc.data()?.instructions?.txtRecord : null;
-
         txtRecordValid = foundTxtRecords.some(records => 
           records.some(record => 
             (expectedTxt && record.includes(expectedTxt)) ||
@@ -2604,17 +2616,21 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         console.warn(`TXT record check failed for ${domain}:`, e);
       }
 
-      // Check CNAME record on _acme-challenge subdomain
+      // Check CNAME record on ACME challenge subdomain
       let acmeRecordValid = false;
       let foundAcmeRecords: string[] = [];
+      const acmeSubdomain = expectedAcmeCname || `_acme-challenge`;
+      const acmeHost = acmeSubdomain.includes(domain) ? acmeSubdomain : `${acmeSubdomain}.${domain}`;
+      
       try {
-        foundAcmeRecords = await dns.resolveCname(`_acme-challenge.${domain}`);
+        foundAcmeRecords = await dns.resolveCname(acmeHost);
         acmeRecordValid = foundAcmeRecords.some(target => 
-          target.includes('certificatemanager.goog')
+          target.includes('certificatemanager.goog') ||
+          (expectedAcmeTarget && target.includes(expectedAcmeTarget.replace(/\.$/, '')))
         );
       } catch (e: any) {
         if (e.code !== 'ENOTFOUND' && e.code !== 'ENODATA') {
-          console.warn(`ACME record check failed for _acme-challenge.${domain}:`, e);
+          console.warn(`ACME record check failed for ${acmeHost}:`, e);
         }
       }
 
@@ -2646,6 +2662,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         foundARecords,
         foundCnameRecords,
         foundAcmeRecords,
+        nameservers,
         recommendedARecords: ALLOWED_IPS,
         recommendedTxt: 'fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d',
         recommendedCname: 'ghs.googlehosted.com',
