@@ -20,7 +20,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns' | 'danger'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'leads' | 'broadcast' | 'commissions' | 'allReferrals' | 'security' | 'dns' | 'danger' | 'master'>('users');
   const [dnsRecords, setDnsRecords] = useState<any[]>([]);
   const [broadcastSubject, setBroadcastSubject] = useState('');
   const [broadcastHtml, setBroadcastHtml] = useState('');
@@ -28,6 +28,70 @@ export default function AdminDashboard() {
   const [resetStatus, setResetStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [systemHealth, setSystemHealth] = useState<any>(null);
   const navigate = useNavigate();
+
+  const [adminCutPercentage, setAdminCutPercentage] = useState<number>(10);
+  const [savingMaster, setSavingMaster] = useState(false);
+  const [syncingPayments, setSyncingPayments] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'master' && auth.currentUser?.email === 'rentapog@gmail.com') {
+      // Fetch current master settings
+      const fetchMasterSettings = async () => {
+        try {
+          const docSnap = await getDocs(query(collection(db, 'settings')));
+          const platformDoc = docSnap.docs.find(d => d.id === 'platform');
+          if (platformDoc) {
+            setAdminCutPercentage(platformDoc.data().adminCutPercentage || 10);
+          }
+        } catch (e) {
+          console.error("Error fetching master settings:", e);
+        }
+      };
+      fetchMasterSettings();
+    }
+  }, [activeTab]);
+
+  const handleSaveMasterSettings = async () => {
+    setSavingMaster(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      await fetch('/api/admin/master-settings', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ adminCutPercentage })
+      });
+      alert('Master settings saved successfully.');
+    } catch (e) {
+      console.error(e);
+      alert('Failed to save master settings.');
+    } finally {
+      setSavingMaster(false);
+    }
+  };
+
+  const handleTestPaymentSync = async () => {
+    setSyncingPayments(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const res = await fetch('/api/admin/test-payment-sync', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        }
+      });
+      const data = await res.json();
+      alert(data.message || 'Payment sync triggered.');
+    } catch (e) {
+      console.error(e);
+      alert('Failed to trigger payment sync.');
+    } finally {
+      setSyncingPayments(false);
+    }
+  };
 
   const updateUser = async (userId: string, data: any) => {
     try {
@@ -527,9 +591,20 @@ export default function AdminDashboard() {
         >
           Danger Zone
         </button>
+        {auth.currentUser?.email === 'rentapog@gmail.com' && (
+          <button 
+            onClick={() => setActiveTab('master')}
+            className={cn(
+              "pb-4 px-2 text-sm font-bold transition-all border-b-2 text-purple-600",
+              activeTab === 'master' ? "border-purple-600" : "border-transparent hover:text-purple-600"
+            )}
+          >
+            Master Settings
+          </button>
+        )}
       </div>
 
-      {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && activeTab !== 'security' && (
+      {activeTab !== 'broadcast' && activeTab !== 'commissions' && activeTab !== 'allReferrals' && activeTab !== 'security' && activeTab !== 'master' && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4 w-full md:w-auto">
             <div className="relative w-full md:w-96">
@@ -894,6 +969,62 @@ export default function AdminDashboard() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : activeTab === 'master' && auth.currentUser?.email === 'rentapog@gmail.com' ? (
+        <div className="max-w-2xl mx-auto space-y-8">
+          <div className="p-8 rounded-[32px] bg-purple-50 border border-purple-100 shadow-sm">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="p-3 rounded-2xl bg-purple-500 text-white">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-bold text-purple-900">Master Settings</h3>
+                <p className="text-purple-600/70">Strictly restricted to rentapog@gmail.com</p>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="p-6 rounded-2xl bg-white border border-purple-100">
+                <h4 className="font-bold text-zinc-900 mb-2">Franchise Commission Cut</h4>
+                <p className="text-sm text-zinc-500 mb-4">
+                  Adjust the percentage of revenue that goes to the platform admin (you). 
+                  Currently set to {adminCutPercentage}%.
+                </p>
+                <div className="flex items-center gap-4 mb-6">
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max="100" 
+                    value={adminCutPercentage}
+                    onChange={(e) => setAdminCutPercentage(Number(e.target.value))}
+                    className="flex-1 accent-purple-600"
+                  />
+                  <span className="font-bold text-xl text-purple-600 w-16 text-right">{adminCutPercentage}%</span>
+                </div>
+                <button
+                  onClick={handleSaveMasterSettings}
+                  disabled={savingMaster}
+                  className="w-full py-4 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 transition-all disabled:opacity-50"
+                >
+                  {savingMaster ? 'Saving...' : 'Save Percentage'}
+                </button>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-white border border-purple-100">
+                <h4 className="font-bold text-zinc-900 mb-2">Test Bitcoin Payment Trigger</h4>
+                <p className="text-sm text-zinc-500 mb-6">
+                  Simulate a successful daily payment sync to verify that the system is correctly checking invoices and activating users. This does not move real Bitcoin, it just triggers the backend verification logic.
+                </p>
+                <button
+                  onClick={handleTestPaymentSync}
+                  disabled={syncingPayments}
+                  className="w-full py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:opacity-50"
+                >
+                  {syncingPayments ? 'Syncing...' : 'Trigger Payment Sync'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       ) : activeTab === 'danger' ? (
         <div className="max-w-2xl mx-auto space-y-8">

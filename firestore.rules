@@ -232,5 +232,10 @@ service cloud.firestore {
       allow read: if isFeatureAdmin();
       allow write: if false; // Only server-side should write pass-ups
     }
+
+    // STRICT MASTER SETTINGS - ONLY rentapog@gmail.com
+    match /settings/platform {
+      allow read, write: if isAuthenticated() && request.auth.token.email == "rentapog@gmail.com";
+    }
   }
 }
