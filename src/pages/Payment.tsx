@@ -72,6 +72,7 @@ export default function Payment() {
             planName={plan.name}
             userUid={auth.currentUser?.uid || ''}
             userEmail={auth.currentUser?.email}
+            billingCycle={plan.billingCycle}
           />
 
           <div className="mt-8 pt-8 border-t border-zinc-200">

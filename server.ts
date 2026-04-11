@@ -565,7 +565,7 @@ async function activateUserPlan(userId: string, planName: string) {
 
 // BTCPay API
 app.post('/api/btcpay/create-invoice', async (req, res) => {
-  const { amount, basePrice, discountAmount, currency, userId, email, planName, redirectUrl } = req.body;
+  const { amount, basePrice, discountAmount, currency, userId, email, planName, billingCycle, redirectUrl } = req.body;
   
   if (!amount || !userId || !planName) {
     return res.status(400).json({ error: 'Missing required fields' });
@@ -614,6 +614,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     let actualReferrerId = referrerId;
     let isRotatorReferral = false;
     let isQueueReferral = false;
+    let isPassUp = false;
 
     // Check Upgrade Queue for this level first
     if (currentPlanLevel > 0) {
@@ -651,7 +652,20 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // 2nd-Sale Pass-Up Rule
       if (actualReferrerId && actualReferrerId !== adminUid && paidReferralCount === 1) {
-        actualReferrerId = adminUid;
+        // Pass up to the referrer's referrer
+        const referrerUserDoc = await db.collection('users').doc(actualReferrerId).get();
+        const sponsorUsername = referrerUserDoc.data()?.referrer;
+        
+        let sponsorUid = adminUid; // Default to admin if no sponsor
+        if (sponsorUsername) {
+          const sponsorUsernameDoc = await db.collection('usernames').doc(sponsorUsername.toLowerCase()).get();
+          if (sponsorUsernameDoc.exists) {
+            sponsorUid = sponsorUsernameDoc.data().uid;
+          }
+        }
+        
+        actualReferrerId = sponsorUid;
+        isPassUp = true;
       }
 
       if (!actualReferrerId) {
@@ -709,10 +723,12 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         email,
         planName,
         planLevel: currentPlanLevel,
+        billingCycle: billingCycle || 'monthly',
         paymentType: 'full_payment',
         isSplit: false,
         referrerId: actualReferrerId,
         originalReferrerId: referrerId,
+        isPassUp,
         isRotatorReferral,
         isQueueReferral,
         affiliateAmount: affiliateAmount,
@@ -774,7 +790,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         return res.status(200).send('No metadata');
       }
 
-      const { userId, planName, planLevel, paymentType, isSplit, referrerId, originalReferrerId, isPassUp, isRotatorReferral, isQueueReferral, affiliateAmount } = metadata;
+      const { userId, planName, planLevel, paymentType, isSplit, referrerId, originalReferrerId, isPassUp, isRotatorReferral, isQueueReferral, affiliateAmount, adminAmount } = metadata;
       const split = isSplit === true || isSplit === 'true';
       
       if (userId && planName && db) {
@@ -796,8 +812,31 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             isPassUp: isPassUp || false,
             isRotatorReferral: isRotatorReferral || false,
             isQueueReferral: isQueueReferral || false,
-            affiliateAmount: affiliateAmount || 0
+            affiliateAmount: affiliateAmount || 0,
+            adminAmount: adminAmount || 0
           });
+
+          // Record Admin Earnings
+          if (adminAmount > 0) {
+            const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
+            const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
+            if (adminUid) {
+              const adminAffRef = db.collection('affiliateProfiles').doc(adminUid);
+              await adminAffRef.update({
+                totalEarningsAud: admin.firestore.FieldValue.increment(Number(adminAmount))
+              }).catch(async (err) => {
+                if (err.code === 5 || err.message.includes('NOT_FOUND')) {
+                  await adminAffRef.set({
+                    totalEarningsAud: Number(adminAmount),
+                    pendingPayouts: 0,
+                    totalReferralsCount: 0,
+                    activeReferralsCount: 0,
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                  });
+                }
+              });
+            }
+          }
 
           // 1. Handle Rotator/Queue Cleanup (Triggered when the referrer gets their part)
           if ((paymentType === 'full_payment' || paymentType === 'affiliate_commission') && referrerId && planLevel) {
@@ -835,15 +874,13 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           if (referrerId && affiliateAmount > 0) {
             const affRef = db.collection('affiliateProfiles').doc(referrerId);
             await affRef.update({
-              profitMode: true, // Trigger profit mode on first sale
-              totalEarningsAud: admin.firestore.FieldValue.increment(Number(affiliateAmount)),
-              pendingPayouts: admin.firestore.FieldValue.increment(Number(affiliateAmount))
+              profitMode: true // Trigger profit mode on first sale
             }).catch(async (err) => {
               if (err.code === 5 || err.message.includes('NOT_FOUND')) {
                 await affRef.set({
                   profitMode: true,
-                  totalEarningsAud: Number(affiliateAmount),
-                  pendingPayouts: Number(affiliateAmount),
+                  totalEarningsAud: 0,
+                  pendingPayouts: 0,
                   totalReferralsCount: 0,
                   activeReferralsCount: 0,
                   updatedAt: admin.firestore.FieldValue.serverTimestamp()

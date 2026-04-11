@@ -9,9 +9,10 @@ interface BitcoinPaymentProps {
   planName: string;
   userUid: string;
   userEmail?: string | null;
+  billingCycle?: string;
 }
 
-export default function BitcoinPayment({ amount, basePrice, discountAmount, planName, userUid, userEmail }: BitcoinPaymentProps) {
+export default function BitcoinPayment({ amount, basePrice, discountAmount, planName, userUid, userEmail, billingCycle }: BitcoinPaymentProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -49,6 +50,7 @@ export default function BitcoinPayment({ amount, basePrice, discountAmount, plan
           userId: userUid,
           email: userEmail,
           planName,
+          billingCycle,
           redirectUrl: `${window.location.origin}/dashboard?payment=success`
         }),
       });
