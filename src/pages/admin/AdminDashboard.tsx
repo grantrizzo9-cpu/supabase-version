@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
-import { ADMIN_EMAIL } from '../../constants';
+import { ADMIN_EMAIL, getBasePlan, PLAN_QUOTAS, PlanType } from '../../constants';
 import { collection, query, getDocs, orderBy, updateDoc, doc } from 'firebase/firestore';
 import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
@@ -557,10 +557,19 @@ export default function AdminDashboard() {
                         </button>
                         <select
                           value={user.plan || 'Free'}
-                          onChange={(e) => updateUser(user.id, { plan: e.target.value })}
+                          onChange={(e) => {
+                            const newPlan = e.target.value;
+                            const basePlan = getBasePlan(newPlan);
+                            const planData = PLAN_QUOTAS[basePlan as PlanType];
+                            updateUser(user.id, { 
+                              plan: newPlan,
+                              level: planData?.level || 0,
+                              isPaid: newPlan !== 'Free'
+                            });
+                          }}
                           className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
                         >
-                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Basic Daily', 'Basic Weekly', 'Basic Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Franchise Daily', 'Franchise Weekly', 'Franchise Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
                             <option key={plan} value={plan}>{plan}</option>
                           ))}
                         </select>
