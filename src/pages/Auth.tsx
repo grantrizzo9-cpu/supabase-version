@@ -84,8 +84,39 @@ export default function Auth() {
       if (isLogin) {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         if (!userCredential.user.emailVerified) {
+          const user = userCredential.user;
           await auth.signOut();
-          throw new Error('Please verify your email before logging in. Check your inbox for the verification link.');
+          setError(
+            <div className="space-y-2">
+              <p>Please verify your email before logging in. Check your inbox (and spam) for the verification link.</p>
+              <button 
+                onClick={async (e) => {
+                  e.preventDefault();
+                  try {
+                    // We need to sign in again briefly to send verification if we just signed out
+                    // But Firebase allows sending verification to the current user.
+                    // Since we just signed out, we might need to re-auth or use a different approach.
+                    // Actually, it's better to tell them to check spam or try signing up again if they never got it.
+                    // Or we can provide a dedicated "Resend" button that takes email/password.
+                    setLoading(true);
+                    const resendCred = await signInWithEmailAndPassword(auth, email, password);
+                    await sendEmailVerification(resendCred.user);
+                    await auth.signOut();
+                    setSuccess('Verification email resent! Please check your inbox.');
+                    setError('');
+                  } catch (err: any) {
+                    setError('Failed to resend verification: ' + err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                className="text-white bg-red-600 px-4 py-2 rounded-lg text-xs font-bold hover:bg-red-700 transition-colors"
+              >
+                Resend Verification Email
+              </button>
+            </div> as any
+          );
+          return;
         }
         const redirect = searchParams.get('redirect') || '/dashboard';
         navigate(redirect);
@@ -112,7 +143,14 @@ export default function Auth() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        // Use custom verification email to avoid long links and spam filters
+        // 1. Always send standard Firebase verification link (required for login check)
+        try {
+          await sendEmailVerification(user);
+        } catch (e) {
+          console.error('Firebase verification failed:', e);
+        }
+
+        // 2. Also send custom "welcome" email with code (optional bonus)
         try {
           await fetch('/api/auth/send-verification', {
             method: 'POST',
@@ -120,9 +158,7 @@ export default function Auth() {
             body: JSON.stringify({ email: user.email, uid: user.uid })
           });
         } catch (e) {
-          console.error('Failed to send custom verification:', e);
-          // Fallback to firebase if custom fails
-          await sendEmailVerification(user);
+          console.error('Custom welcome email failed:', e);
         }
 
         // Referral logic

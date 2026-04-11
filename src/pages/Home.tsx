@@ -63,6 +63,10 @@ export default function Home() {
       setSubmitted(true);
       setEmail('');
       setName('');
+      // Redirect to the guide after a short delay or immediately
+      setTimeout(() => {
+        navigate('/crypto-guide');
+      }, 1500);
     } catch (err) {
       console.error("Error submitting lead:", err);
       alert("Failed to subscribe. Please try again.");
@@ -171,11 +175,44 @@ export default function Home() {
           </div>
           <div className="bg-white p-8 rounded-3xl text-zinc-900">
             <h3 className="text-2xl font-bold mb-6">Get The Free Guide</h3>
-            <form className="space-y-4">
-              <input type="text" placeholder="First Name" className="w-full px-4 py-3 rounded-lg border border-zinc-200" />
-              <input type="email" placeholder="Email Address" className="w-full px-4 py-3 rounded-lg border border-zinc-200" />
-              <button className="w-full py-4 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-all">Download Now</button>
-            </form>
+            {submitted ? (
+              <div className="text-center py-8 space-y-4">
+                <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                  <Check size={32} />
+                </div>
+                <h4 className="text-xl font-bold">Success!</h4>
+                <p className="text-zinc-500">Redirecting you to the guide...</p>
+                <Link to="/crypto-guide" className="inline-block text-red-600 font-bold hover:underline">
+                  Click here if not redirected
+                </Link>
+              </div>
+            ) : (
+              <form className="space-y-4" onSubmit={handleLeadSubmit}>
+                <input 
+                  type="text" 
+                  placeholder="First Name" 
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-lg border border-zinc-200 focus:outline-none focus:border-red-500" 
+                />
+                <input 
+                  type="email" 
+                  placeholder="Email Address" 
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-4 py-3 rounded-lg border border-zinc-200 focus:outline-none focus:border-red-500" 
+                />
+                <button 
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-4 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-all disabled:opacity-50"
+                >
+                  {submitting ? 'Processing...' : 'Download Now'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </section>
