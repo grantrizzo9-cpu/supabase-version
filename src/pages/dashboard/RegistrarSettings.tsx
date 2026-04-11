@@ -41,6 +41,7 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [serverIp, setServerIp] = useState<string | null>(null);
 
@@ -103,6 +104,32 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
       setMessage('Error saving settings.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestConnection = async (registrar: 'namecheap' | 'opensrs' | 'namesilo') => {
+    setTesting(registrar);
+    setMessage(null);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/registrar/test', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ userId: user.uid, registrar })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setMessage(`Connection to ${registrar} successful!`);
+      } else {
+        setMessage(`Connection to ${registrar} failed: ${data.error}`);
+      }
+    } catch (err) {
+      setMessage(`Error testing ${registrar} connection.`);
+    } finally {
+      setTesting(null);
     }
   };
 
@@ -279,6 +306,14 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             className="w-full p-2 border rounded"
             placeholder="Your Namecheap API Key"
           />
+          <button 
+            onClick={() => handleTestConnection('namecheap')}
+            disabled={!!testing || !settings.namecheap_api_key}
+            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
+          >
+            {testing === 'namecheap' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+            Test Namecheap Connection
+          </button>
         </div>
         <div>
           <div className="flex justify-between items-center">
@@ -317,6 +352,14 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             className="w-full p-2 border rounded"
             placeholder="Your OpenSRS API Key"
           />
+          <button 
+            onClick={() => handleTestConnection('opensrs')}
+            disabled={!!testing || !settings.opensrs_api_key}
+            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
+          >
+            {testing === 'opensrs' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+            Test OpenSRS Connection
+          </button>
         </div>
         <div>
           <div className="flex justify-between items-center">
@@ -336,6 +379,14 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             className="w-full p-2 border rounded"
             placeholder="Your NameSilo API Key"
           />
+          <button 
+            onClick={() => handleTestConnection('namesilo')}
+            disabled={!!testing || !settings.namesilo_api_key}
+            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
+          >
+            {testing === 'namesilo' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+            Test NameSilo Connection
+          </button>
         </div>
 
         {isAdmin && (

@@ -62,6 +62,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [configStatus, setConfigStatus] = useState<{hasFirebase: boolean, projectId?: string, provider: string} | null>(null);
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [userReferrer, setUserReferrer] = useState<string>('');
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
@@ -129,9 +130,31 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       return;
     }
 
+    // Check if website is deployed first
+    const site = websites.find(s => s.id === selectedSiteId);
+    if (!site) {
+      setVerificationResult('Please select a valid website.');
+      return;
+    }
+
     setVerifying(true);
     setVerificationResult(null);
     try {
+      // Ensure the domain is added to our system first to generate instructions
+      const addRes = await fetch('/api/domains/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          domain: domainToConnect,
+          siteId: selectedSiteId,
+          userId: user?.uid
+        })
+      });
+      const addData = await addRes.json();
+      if (!addData.success) {
+        throw new Error(addData.error || 'Failed to initialize domain configuration');
+      }
+
       const token = await user.getIdToken();
       const response = await fetch('/api/domains/configure', {
         method: 'POST',
@@ -358,6 +381,102 @@ export default function DomainManagement({ user }: DomainManagementProps) {
 
   return (
     <>
+      {/* Help Modal */}
+      {isHelpModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8 space-y-6 relative">
+            <button 
+              onClick={() => setIsHelpModalOpen(false)}
+              className="absolute right-6 top-6 p-2 hover:bg-zinc-100 rounded-full transition-colors"
+            >
+              <Trash2 className="w-5 h-5 text-zinc-400 rotate-45" />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
+                <HelpCircle className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-zinc-900">Domain Setup Guide</h2>
+                <p className="text-zinc-500">How to automate your DNS settings.</p>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              <section className="space-y-4">
+                <h3 className="font-bold text-zinc-900 flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">1</div>
+                  Get Your API Keys
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
+                    <p className="font-bold text-sm mb-2">Namecheap</p>
+                    <ul className="text-xs text-zinc-500 space-y-1 list-disc list-inside">
+                      <li>Log in to Namecheap</li>
+                      <li>Profile &gt; Tools &gt; Namecheap API</li>
+                      <li>Enable API Access</li>
+                      <li>Copy your API Key</li>
+                    </ul>
+                  </div>
+                  <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
+                    <p className="font-bold text-sm mb-2">NameSilo</p>
+                    <ul className="text-xs text-zinc-500 space-y-1 list-disc list-inside">
+                      <li>Log in to NameSilo</li>
+                      <li>"my account" &gt; "API Manager"</li>
+                      <li>Generate a new API key</li>
+                      <li>Copy your API Key</li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-4">
+                <h3 className="font-bold text-zinc-900 flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">2</div>
+                  Whitelist Our Server IP
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">
+                  Registrars require you to whitelist the IP address that will be calling their API. 
+                  If you don't do this, the "Connect Automatically" button will fail.
+                </p>
+                <div className="flex items-center justify-between bg-blue-50 p-4 rounded-xl border border-blue-100">
+                  <code className="text-sm font-mono font-bold text-blue-900">{serverIp || 'Fetching...'}</code>
+                  <button 
+                    onClick={() => {
+                      if (serverIp) {
+                        navigator.clipboard.writeText(serverIp);
+                        alert('IP Address copied!');
+                      }
+                    }}
+                    className="text-xs font-bold text-blue-600 hover:underline"
+                  >
+                    Copy IP
+                  </button>
+                </div>
+              </section>
+
+              <section className="space-y-4">
+                <h3 className="font-bold text-zinc-900 flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">3</div>
+                  Save Keys & Connect
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">
+                  Go to your <button onClick={() => navigate('/dashboard/registrar-settings')} className="text-blue-600 font-bold underline">Registrar Settings</button> and paste your keys. 
+                  Then return here, select your website, and click <strong>"Connect Domain Automatically"</strong>.
+                </p>
+              </section>
+            </div>
+
+            <button 
+              onClick={() => setIsHelpModalOpen(false)}
+              className="w-full py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all"
+            >
+              Got it, thanks!
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4 max-w-5xl mx-auto pb-6">
       <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back
@@ -371,12 +490,20 @@ export default function DomainManagement({ user }: DomainManagementProps) {
             Connect your custom domain or use a free subdomain on our secure infrastructure.
           </p>
         </div>
-        <button 
-          onClick={() => setIsAssistantOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-xs font-bold rounded-lg hover:bg-zinc-800 transition-all"
-        >
-          <HelpCircle className="w-4 h-4" /> Hosting Assistant
-        </button>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setIsAssistantOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-xs font-bold rounded-lg hover:bg-zinc-800 transition-all"
+          >
+            <HelpCircle className="w-4 h-4" /> Hosting Assistant
+          </button>
+          <button 
+            onClick={() => setIsHelpModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all"
+          >
+            <Info className="w-4 h-4" /> Setup Guide
+          </button>
+        </div>
       </section>
 
       {/* Subdomain Alert */}
@@ -709,10 +836,18 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                   </p>
                   
                   {serverIp && (
-                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl space-y-2">
-                      <div className="flex items-center gap-2 text-blue-700">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span className="text-sm font-bold uppercase tracking-wider">Registrar API Whitelisting</span>
+                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-blue-700">
+                          <ShieldCheck className="w-4 h-4" />
+                          <span className="text-sm font-bold uppercase tracking-wider">Registrar API Whitelisting</span>
+                        </div>
+                        <button 
+                          onClick={() => navigate('/dashboard/registrar-settings')}
+                          className="text-[10px] font-bold text-blue-600 hover:text-blue-700 underline flex items-center gap-1"
+                        >
+                          <Settings className="w-3 h-3" /> Edit API Keys
+                        </button>
                       </div>
                       <p className="text-xs text-blue-600 leading-relaxed">
                         If you are using <strong>Namecheap</strong> or <strong>NameSilo</strong> API, you must whitelist our server's IP address in your registrar's security settings to allow automatic connection.
@@ -728,6 +863,37 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                         >
                           Copy IP
                         </button>
+                      </div>
+
+                      <div className="bg-white/50 p-4 rounded-xl border border-blue-100 space-y-3">
+                        <h4 className="text-xs font-bold text-blue-900 flex items-center gap-2">
+                          <Info className="w-3 h-3" /> How to Whitelist & Get API Keys:
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-bold text-blue-800">Namecheap:</p>
+                            <ol className="text-[10px] text-blue-700 list-decimal list-inside space-y-1">
+                              <li>Go to Profile &gt; Tools &gt; Namecheap API.</li>
+                              <li>Enable API access and copy your Key.</li>
+                              <li>Add the IP above to "Whitelisted IPs".</li>
+                              <li><a href="https://www.namecheap.com/support/knowledgebase/article.aspx/9739/2203/how-to-whitelist-ip-address-for-api/" target="_blank" className="underline">Full Guide</a></li>
+                            </ol>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-bold text-blue-800">NameSilo:</p>
+                            <ol className="text-[10px] text-blue-700 list-decimal list-inside space-y-1">
+                              <li>Go to "my account" &gt; "API Manager".</li>
+                              <li>Generate a new API key.</li>
+                              <li>Add the IP above to the whitelist field.</li>
+                              <li><a href="https://www.namesilo.com/support/v2/articles/api/api-manager" target="_blank" className="underline">Full Guide</a></li>
+                            </ol>
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-blue-100">
+                          <p className="text-[10px] text-blue-600 italic">
+                            Once whitelisted, go to your <button onClick={() => navigate('/dashboard/registrar-settings')} className="font-bold underline">Registrar Settings</button> to save your keys.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   )}

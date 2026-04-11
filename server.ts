@@ -2670,6 +2670,118 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     });
   });
 
+  // Registrar API Test Endpoint
+  app.post('/api/registrar/test', async (req, res) => {
+    const { userId, registrar } = req.body;
+    if (!userId || !registrar) return res.status(400).json({ error: 'Missing userId or registrar' });
+
+    try {
+      const userSettings = await getRegistrarSettings(userId);
+      if (!userSettings) return res.status(404).json({ error: 'Settings not found' });
+
+      // Fetch public IP for registrar whitelisting
+      let publicIp = '127.0.0.1';
+      try {
+        const ipRes = await axios.get('https://api.ipify.org');
+        publicIp = ipRes.data;
+      } catch (e) {
+        console.warn('Failed to fetch public IP for registrar test');
+      }
+
+      if (registrar === 'namecheap') {
+        const apiKey = userSettings.namecheap_api_key || process.env.NAMECHEAP_API_KEY;
+        const username = userSettings.namecheap_username || process.env.NAMECHEAP_USERNAME;
+        if (!apiKey || !username) return res.status(400).json({ error: 'Credentials missing' });
+
+        const isSandbox = userSettings.namecheap_sandbox;
+        const baseUrl = isSandbox ? 'https://api.sandbox.namecheap.com/xml.response' : 'https://api.namecheap.com/xml.response';
+        
+        const params = new URLSearchParams({
+          ApiUser: username,
+          ApiKey: apiKey,
+          UserName: username,
+          Command: 'namecheap.domains.getList',
+          ClientIp: publicIp,
+          PageSize: '1'
+        });
+
+        const response = await axios.get(`${baseUrl}?${params.toString()}`);
+        if (response.data.includes('Status="Error"')) {
+          let errorMsg = response.data;
+          if (response.data.includes('invalid ip address') || response.data.includes('Access denied')) {
+            const ipMatch = response.data.match(/invalid ip address\s+([0-9.]+)/i) || response.data.match(/IP address\s+([0-9.]+)/i);
+            const detectedIp = ipMatch ? ipMatch[1] : publicIp;
+            errorMsg = `Access Denied: Your server IP (${detectedIp}) is not whitelisted in your Namecheap API settings.`;
+          }
+          return res.json({ success: false, error: errorMsg });
+        }
+        return res.json({ success: true });
+
+      } else if (registrar === 'namesilo') {
+        const apiKey = userSettings.namesilo_api_key || process.env.NAMESILO_API_KEY;
+        if (!apiKey) return res.status(400).json({ error: 'API Key missing' });
+
+        const isSandbox = userSettings.namesilo_sandbox;
+        const baseUrl = isSandbox ? 'https://www.namesilo.com/api/listDomains' : 'https://www.namesilo.com/api/listDomains';
+        
+        const response = await axios.get(`${baseUrl}?version=1&type=xml&key=${apiKey}`);
+        if (response.data.includes('<code>280</code>') || response.data.includes('Invalid API Key')) {
+          return res.json({ success: false, error: 'Invalid API Key or Access Denied' });
+        }
+        if (response.data.includes('<code>210</code>') || response.data.includes('<reply>')) {
+          return res.json({ success: true });
+        }
+        return res.json({ success: false, error: 'Unknown response from NameSilo' });
+
+      } else if (registrar === 'opensrs') {
+        const apiKey = userSettings.opensrs_api_key || process.env.OPENSRS_API_KEY;
+        const username = userSettings.opensrs_username || process.env.OPENSRS_USERNAME;
+        if (!apiKey || !username) return res.status(400).json({ error: 'Credentials missing' });
+
+        // Try a simple balance check
+        const xml = `<?xml version='1.0' encoding='UTF-8' standalone='no' ?>
+<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>
+<OPS_envelope>
+<header><version>0.9</version></header>
+<body>
+<data_block>
+    <dt_assoc>
+        <item key="protocol">XCP</item>
+        <item key="action">GET_BALANCE</item>
+        <item key="object">USER</item>
+    </dt_assoc>
+</data_block>
+</body>
+</OPS_envelope>`;
+
+        const isSandbox = userSettings.opensrs_sandbox;
+        const host = isSandbox ? 'https://horizon.opensrs.net:55443' : 'https://rr-n1-tor.opensrs.net:55443';
+        
+        const signature = crypto.createHash('md5').update(xml + apiKey).digest('hex');
+        const finalSignature = crypto.createHash('md5').update(signature + apiKey).digest('hex');
+
+        const response = await axios.post(host, xml, {
+          headers: {
+            'Content-Type': 'text/xml',
+            'X-Signature': finalSignature,
+            'X-Username': username
+          }
+        });
+
+        if (response.data.includes('<item key="is_success">1</item>')) {
+          return res.json({ success: true });
+        } else {
+          return res.json({ success: false, error: 'OpenSRS API Error (Check credentials and IP whitelist)' });
+        }
+      }
+
+      res.status(400).json({ error: 'Unsupported registrar' });
+    } catch (err: any) {
+      console.error('Registrar Test Error:', err.message);
+      res.status(500).json({ error: err.message });
+    }
+  });
+  
   // Firebase Hosting Domain Management
   app.post('/api/domains/add', async (req, res) => {
     const { domain, userId, siteId } = req.body;
