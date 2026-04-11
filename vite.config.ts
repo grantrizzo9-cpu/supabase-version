@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
       allowedHosts: [
         'rizzosai-342562463719.us-west1.run.app',
         'rizzosai.com',
+        'rizzosai.app',
         'karrotsai.com',
         '.run.app',
         '.web.app',

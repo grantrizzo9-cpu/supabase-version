@@ -21,6 +21,22 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [activeTab, setActiveTab] = useState<'buy' | 'connect' | 'simple'>('simple');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
+  const [serverIp, setServerIp] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchIp = async () => {
+      try {
+        const response = await fetch('/api/get-my-ip');
+        const data = await response.json();
+        if (data.publicIp) {
+          setServerIp(data.publicIp);
+        }
+      } catch (err) {
+        console.error('Error fetching server IP:', err);
+      }
+    };
+    fetchIp();
+  }, []);
   const [domainToConnect, setDomainToConnect] = useState('rizzosai.com');
   const [registrar, setRegistrar] = useState<'namecheap' | 'opensrs' | 'namesilo'>('namecheap');
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,7 +63,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [dnsInstructions, setDnsInstructions] = useState<any>(null);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [userReferrer, setUserReferrer] = useState<string>('');
-  const [serverIp, setServerIp] = useState<string>('');
   const [searchParams] = useSearchParams();
   const siteIdFromUrl = searchParams.get('siteId');
 
@@ -130,12 +145,19 @@ export default function DomainManagement({ user }: DomainManagementProps) {
           registrar: registrar
         })
       });
-      const data = await response.json();
-
-      if (data.success) {
-        setVerificationResult(`Success! Your domain ${domainToConnect} is being configured via ${registrar}.`);
+      
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const data = await response.json();
+        if (data.success) {
+          setVerificationResult(`Success! Your domain ${domainToConnect} is being configured via ${registrar}.`);
+        } else {
+          setVerificationResult(`Error: ${data.error || 'Failed to configure domain'}.`);
+        }
       } else {
-        setVerificationResult(`Error: ${data.error || 'Failed to configure domain'}.`);
+        const text = await response.text();
+        console.error('Non-JSON response from server:', text);
+        setVerificationResult('The server returned an unexpected response. This usually means the API is temporarily unavailable or there is a configuration issue. Please try again in a few minutes.');
       }
     } catch (err) {
       console.error('Error configuring domain:', err);

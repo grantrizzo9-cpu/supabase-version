@@ -356,6 +356,15 @@ async function sendEmail(to: string, subject: string, html: string) {
 async function startServer() {
   const BASE_DOMAIN = 'rizzosai-342562463719.us-west1.run.app';
   const app = express();
+  
+  // Request Logging Middleware
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    }
+    next();
+  });
+
   console.log('--- Server Startup Environment Check ---');
   console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
   console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
@@ -1833,126 +1842,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
-  // DNS Configuration Route
-  app.post('/api/domains/configure', async (req, res) => {
-    const { userId, registrar, domain, records } = req.body;
-    
-    try {
-      // 1. Fetch and decrypt credentials
-      const userDoc = await db.collection('registrar_settings').doc(userId).get();
-      if (!userDoc.exists) return res.status(404).json({ error: 'Registrar settings not found' });
-      
-      const settings = userDoc.data();
-      let apiKey = '';
-      let username = '';
-
-      if (registrar === 'namesilo') {
-        apiKey = decrypt(settings.namesilo_api_key);
-      } else if (registrar === 'namecheap') {
-        apiKey = decrypt(settings.namecheap_api_key);
-        username = decrypt(settings.namecheap_username);
-      } else if (registrar === 'opensrs') {
-        apiKey = decrypt(settings.opensrs_api_key);
-        username = decrypt(settings.opensrs_username);
-      }
-
-      // 2. Call registrar API
-      let result;
-      if (registrar === 'namesilo') {
-        // NameSilo DNS record addition
-        for (const record of records) {
-          const response = await callNameSilo('dnsAddRecord', {
-            domain,
-            rrtype: record.type,
-            rrhost: record.host,
-            rrvalue: record.value
-          }, { apiKey });
-          
-          if (response.reply.code !== '300') {
-            throw new Error(`NameSilo Error: ${response.reply.detail}`);
-          }
-        }
-        result = { success: true };
-      } else if (registrar === 'namecheap') {
-        // 1. Fetch existing records
-        const listResponseRaw = await callNamecheap('namecheap.domains.dns.getList', {
-          DomainName: domain,
-          SLD: domain.split('.')[0],
-          TLD: domain.split('.').slice(1).join('.')
-        }, { apiKey, username });
-
-        const parser = new xml2js.Parser({ explicitArray: false });
-        const listResponse = await parser.parseStringPromise(listResponseRaw);
-
-        if (!listResponse || !listResponse.ApiResponse) {
-          console.error('Unexpected Namecheap List Response:', JSON.stringify(listResponse));
-          throw new Error('Invalid response from Namecheap API');
-        }
-
-        if (listResponse.ApiResponse.Status === 'ERROR') {
-          const errorMsg = listResponse.ApiResponse.Errors?.Error?._ || listResponse.ApiResponse.Errors?.Error || 'Unknown error';
-          throw new Error(`Namecheap List Error: ${errorMsg}`);
-        }
-
-        // 2. Merge records (This is a simplified merge)
-        const existingRecords = listResponse.ApiResponse.CommandResponse.DomainDNSGetListResult?.Host || [];
-        const params: any = {
-          DomainName: domain,
-          SLD: domain.split('.')[0],
-          TLD: domain.split('.').slice(1).join('.')
-        };
-        
-        // Add existing
-        const existingRecordsArray = Array.isArray(existingRecords) ? existingRecords : [existingRecords];
-        existingRecordsArray.forEach((r: any, index: number) => {
-          params[`HostName${index + 1}`] = r.$.Name;
-          params[`RecordType${index + 1}`] = r.$.Type;
-          params[`Address${index + 1}`] = r.$.Address;
-        });
-        
-        // Add new
-        records.forEach((record, index) => {
-          params[`HostName${existingRecordsArray.length + index + 1}`] = record.host;
-          params[`RecordType${existingRecordsArray.length + index + 1}`] = record.type;
-          params[`Address${existingRecordsArray.length + index + 1}`] = record.value;
-        });
-
-        // 3. Set hosts
-        const setResponseRaw = await callNamecheap('namecheap.domains.dns.setHosts', params, { apiKey, username });
-        const setResponse = await parser.parseStringPromise(setResponseRaw);
-        if (!setResponse || !setResponse.ApiResponse) {
-          console.error('Unexpected Namecheap Set Response:', JSON.stringify(setResponse));
-          throw new Error('Invalid response from Namecheap API');
-        }
-        if (setResponse.ApiResponse.Status === 'ERROR') {
-          const errorMsg = setResponse.ApiResponse.Errors?.Error?._ || setResponse.ApiResponse.Errors?.Error || 'Unknown error';
-          throw new Error(`Namecheap Set Error: ${errorMsg}`);
-        }
-        result = { success: true };
-      } else if (registrar === 'opensrs') {
-        // OpenSRS DNS record addition
-        const response = await callOpenSRS('modify_dns_zone', 'dns_zone', {
-          domain,
-          records: records.map(r => ({
-            type: r.type,
-            name: r.host,
-            value: r.value
-          }))
-        }, { apiKey, username });
-        
-        if (response.body.data_block.dt_assoc.item.find((i: any) => i.$.key === 'is_success')._ !== '1') {
-          throw new Error(`OpenSRS Error: ${response.body.data_block.dt_assoc.item.find((i: any) => i.$.key === 'response_text')._}`);
-        }
-        result = { success: true };
-      }
-      
-      res.json(result);
-    } catch (error) {
-      console.error("DNS Configuration Error:", error);
-      res.status(500).json({ error: "Failed to configure DNS" });
-    }
-  });
-
   // Domain Management Routes
   app.post('/api/domains/check', async (req, res) => {
     try {
@@ -2646,8 +2535,14 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       let foundTxtRecords: string[][] = [];
       try {
         foundTxtRecords = await dns.resolveTxt(domain);
+        
+        // Fetch expected TXT record from database
+        const configDoc = await db.collection('domain_configs').doc(domain.toLowerCase()).get();
+        const expectedTxt = configDoc.exists ? configDoc.data()?.instructions?.txtRecord : null;
+
         txtRecordValid = foundTxtRecords.some(records => 
           records.some(record => 
+            (expectedTxt && record.includes(expectedTxt)) ||
             record.includes('fah-claim=023-02-44689643-9db8-4bbf-b6ed-c1f539c8972d') ||
             record.includes('fah-claim=023-02-a661b900-d5b3-488a-8678-adf03e1838be') ||
             record.includes('fah-claim=401xrtletwx')
@@ -3207,8 +3102,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           UserName: namecheapUsername,
           Command: 'namecheap.domains.dns.setHosts',
           ClientIp: publicIp,
-          SLD: domain.split('.')[0],
-          TLD: domain.split('.')[1],
+          SLD: domain.split('.').slice(0, -1).join('.'),
+          TLD: domain.split('.').pop(),
           'HostName1': '@',
           'RecordType1': 'A',
           'Address1': instructions?.aRecords?.[0] || '216.239.32.21',
@@ -4160,9 +4055,22 @@ This app is designed to run on Cloud Run or any Node.js environment.
     }
   });
 
-  app.get('/api/*', (req, res) => {
-    console.log('API route not found:', req.path);
-    res.status(404).json({ error: 'Not found' });
+  app.all('/api/*', (req, res) => {
+    console.log('API route not found:', req.method, req.path);
+    res.status(404).json({ error: `API route ${req.method} ${req.path} not found` });
+  });
+
+  // Global Error Handler
+  app.use((err: any, req: any, res: any, next: any) => {
+    console.error('Unhandled Server Error:', err);
+    if (res.headersSent) {
+      return next(err);
+    }
+    res.status(500).json({ 
+      error: 'Internal server error', 
+      message: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
   });
 
   if (vite) {
