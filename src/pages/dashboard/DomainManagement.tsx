@@ -18,7 +18,7 @@ interface DomainManagementProps {
 
 export default function DomainManagement({ user }: DomainManagementProps) {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'buy' | 'connect' | 'simple'>('simple');
+  const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('connect');
   const [verifying, setVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
   const [serverIp, setServerIp] = useState<string | null>(null);
@@ -560,16 +560,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       {/* Tabs */}
       <div className="flex space-x-1 bg-zinc-100/50 p-1 rounded-xl w-fit">
         <button
-          onClick={() => setActiveTab('simple')}
-          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
-            activeTab === 'simple'
-              ? 'bg-white text-green-600 shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-          }`}
-        >
-          1. Simple Setup (Recommended)
-        </button>
-        <button
           onClick={() => setActiveTab('buy')}
           className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
             activeTab === 'buy'
@@ -577,7 +567,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
           }`}
         >
-          2. Buy a Domain
+          1. Buy a Domain
         </button>
         <button
           onClick={() => setActiveTab('connect')}
@@ -587,93 +577,11 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
           }`}
         >
-          3. Advanced Connection
+          2. Connect Your Domain
         </button>
       </div>
 
-      {activeTab === 'simple' && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div 
-            onClick={() => {
-              console.log('Banner clicked');
-              setActiveTab('connect');
-            }}
-            className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-6 lg:p-8 cursor-pointer hover:border-green-200 transition-colors"
-          >
-            <div className="flex flex-col lg:flex-row gap-8 items-start">
-              <div className="flex-1 space-y-6">
-                <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold uppercase tracking-wider">
-                  <Zap className="w-3 h-3" /> Easiest Option
-                </div>
-                <h2 className="text-2xl font-bold text-zinc-900">
-                  Automated Cloudflare Connection
-                </h2>
-                <p className="text-zinc-600 text-sm leading-relaxed">
-                  Don't want to deal with complex DNS records? Use our managed Cloudflare bridge. 
-                  You only need to add <strong>one</strong> record to your domain, and we handle the rest—including SSL, security, and global speed optimization.
-                </p>
-
-                <div className="bg-white/80 backdrop-blur-sm border border-green-200 rounded-xl p-6 space-y-4">
-                  <h3 className="font-bold text-zinc-900 text-sm">How to Connect Your Domain:</h3>
-                  <ol className="text-sm text-zinc-600 leading-relaxed list-decimal list-inside space-y-2">
-                    <li>Select your website from the dropdown below.</li>
-                    <li>Enter your domain name in the "Your Domain Name" field.</li>
-                    <li>Click <strong>"Connect Domain Automatically"</strong> to generate your unique DNS records.</li>
-                    <li>Add these records to your DNS provider (e.g., Cloudflare).</li>
-                    <li>Click <strong>"Verify"</strong> to finalize the connection.</li>
-                  </ol>
-                </div>
-
-                  <div className="flex flex-wrap gap-4">
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCloudflareSetup();
-                      }}
-                      disabled={verifying}
-                      className="px-6 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20 flex items-center gap-2 disabled:opacity-50"
-                    >
-                      {verifying ? <Loader2 className="w-5 h-5 animate-spin" /> : <Rocket className="w-5 h-5" />}
-                      One-Click Cloudflare Setup
-                    </button>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        window.open('https://developers.cloudflare.com/dns/manage-dns-records/how-to/managing-dns-records/', '_blank');
-                      }}
-                      className="px-6 py-3 bg-white border border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-50 transition-all"
-                    >
-                      View Setup Guide
-                    </button>
-                  </div>
-              </div>
-              
-              <div className="w-full lg:w-1/3 space-y-4">
-                <div className="bg-white p-6 rounded-2xl border border-green-100 shadow-sm">
-                  <h4 className="font-bold text-zinc-900 text-sm mb-4">Why use Cloudflare?</h4>
-                  <ul className="space-y-3">
-                    {[
-                      { title: 'One-Click SSL', desc: 'Automatic HTTPS for your domain.' },
-                      { title: 'DDoS Protection', desc: 'Keep your site safe from attacks.' },
-                      { title: 'Global CDN', desc: 'Your site loads instantly everywhere.' },
-                      { title: 'Simple DNS', desc: 'No more messing with 5+ records.' }
-                    ].map((item, i) => (
-                      <li key={i} className="flex gap-3">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-xs font-bold text-zinc-900">{item.title}</p>
-                          <p className="text-[10px] text-zinc-500">{item.desc}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <DomainConnector />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Simple Setup tab removed as requested */}
 
       {activeTab === 'buy' && (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
