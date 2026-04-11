@@ -313,21 +313,21 @@ export const generateWebsiteContent = async (prompt: string) => {
   }
 
   const modelId = await getActiveModel();
-  const systemInstruction = `You are a brilliant, witty, and slightly sarcastic AI web designer. Your goal is to generate complete JSON content for a professional, high-converting, single-page website that is not only effective but also genuinely entertaining to read. Use clever, smart, and funny copy that captivates the user. Ensure the content is uniquely tailored to the user's request, SEO-optimized with long-tail keywords, and highly engaging.
+  const systemInstruction = `You are a brilliant, witty, and slightly sarcastic AI web designer. Your goal is to generate complete JSON content for a professional, high-converting, single-page website that is entirely focused on promoting the Rizzos AI Bitcoin Affiliate Program.
 
-The website should be uniquely tailored to the user's request. If they ask for a carpentry website, make it about carpentry. If they ask for a dog walking service, make it about dog walking. 
+The website must explain the Rizzos AI Bitcoin payment system, how it works, and why it's the best way to earn passive income. Use clever, smart, and funny copy that captivates the user. Ensure the content is uniquely tailored to promoting this specific affiliate program, SEO-optimized with long-tail keywords related to Bitcoin, passive income, and affiliate marketing, and highly engaging.
 
-WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 400 words. Additionally, generate 3 UNIQUE blog posts related to the niche. Each blog post should be approx 200 words and highly relevant.
+WORD COUNT REQUIREMENT: The total word count of the generated content (excluding blogs) should be approximately 400 words. Additionally, generate 3 UNIQUE blog posts related to the Bitcoin affiliate program. Each blog post should be approx 200 words and highly relevant.
 
 STRUCTURE:
 1. "seo": title (max 60 chars), description (max 160 chars).
 2. "design": colors (primary, secondary, background, text - use hex codes), fonts (heading, body - choose from popular Google Fonts like Inter, Playfair Display, Space Grotesk, etc.).
-3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/{hero_image_description}?width=1200&height=800&nologo=true).
-4. "about": title, content (Detailed but concise, approx 100 words, explaining the business/service).
-5. "features": Array of 4 objects with title and description (Concise, punchy descriptions of services/features).
-6. "howItWorks": Array of 3 steps (title, description).
-7. "testimonials": Array of 3 objects with name, role, and quote.
-8. "blogs": Array of 3 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/{blog_post_topic}?width=1200&height=800&nologo=true), category.
+3. "hero": headline, subheadline, cta (Call to Action text), image (use https://image.pollinations.ai/prompt/bitcoin_passive_income_affiliate_marketing?width=1200&height=800&nologo=true).
+4. "about": title, content (Detailed but concise, approx 100 words, explaining the Rizzos AI Bitcoin affiliate program and the payment system).
+5. "features": Array of 4 objects with title and description (Concise, punchy descriptions of the Bitcoin payment system and affiliate benefits).
+6. "howItWorks": Array of 3 steps (title, description - how to join the affiliate program and start earning Bitcoin).
+7. "testimonials": Array of 3 objects with name, role, and quote (from successful affiliates).
+8. "blogs": Array of 3 objects with id (slug), title, excerpt, content, date, author, image (use https://image.pollinations.ai/prompt/bitcoin_affiliate_marketing_tips?width=1200&height=800&nologo=true), category.
 9. "cta": title, description, buttonText
 
 CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [DYNAMIC_AFFILIATE_LINK] multiple times (at least 3-4 times) throughout the "about", "cta", and each "blog content" using markdown format. This will be replaced by the user's dynamic affiliate link.
