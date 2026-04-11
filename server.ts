@@ -45,7 +45,7 @@ function getFullUrl(path: string) {
 async function getAdminRegistrarSettings() {
   if (!db) return null;
   try {
-    const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+    const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
     const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
     if (!adminUid) return null;
 
@@ -290,7 +290,7 @@ if (db) {
 
 // Helper to get and rotate the next referrer from the rotator
 async function getAndRotateReferrer() {
-  if (!db) return 'rentapog';
+  if (!db) return 'admin';
   try {
     const rotatorSnapshot = await db.collection('rotator')
       .orderBy('createdAt', 'asc')
@@ -310,13 +310,13 @@ async function getAndRotateReferrer() {
       // Get the username for this user
       const userDoc = await db.collection('users').doc(userId).get();
       if (userDoc.exists) {
-        return userDoc.data().username || 'rentapog';
+        return userDoc.data().username || 'admin';
       }
     }
-    return 'rentapog';
+    return 'admin';
   } catch (err) {
     console.error('Error in getAndRotateReferrer:', err);
-    return 'rentapog';
+    return 'admin';
   }
 }
 
@@ -347,25 +347,36 @@ async function sendEmail(to: string, subject: string, html: string) {
     sendgrid: sendgridApiKey ? 'Configured' : 'Not Set' 
   });
 
-  const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
+  const fromAddress = process.env.EMAIL_FROM || 'admin@rizzosai.com';
 
   // Prefer Sender.net if configured (as requested by user)
   if (senderApiKey) {
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
-      await axios.post('https://api.sender.net/v2/emails', {
-        from: fromAddress,
-        to: to,
+      // Sender.net v2 API expects specific structure
+      const payload = {
+        from: {
+          email: fromAddress,
+          name: 'Rizzos AI'
+        },
+        to: [
+          {
+            email: to,
+            name: to.split('@')[0]
+          }
+        ],
         subject: subject,
         html: html
-      }, {
+      };
+
+      const response = await axios.post('https://api.sender.net/v2/emails', payload, {
         headers: {
           'Authorization': `Bearer ${senderApiKey}`,
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         }
       });
-      console.log('Email sent successfully via Sender.net');
+      console.log('Email sent successfully via Sender.net:', response.data);
       return;
     } catch (err: any) {
       console.error('Error sending email via Sender.net:', err.response?.data || err.message);
@@ -588,7 +599,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const userData = userDoc.data();
     const referrerUsername = userData?.referrer;
     
-    const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+    const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
     const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
 
     let referrerId = null;
@@ -1143,6 +1154,68 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
+  // Manual Verify User API
+  app.post('/api/admin/verify-user', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
+      
+      if (!userDoc.exists || (userData?.email !== adminEmail && !userData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const { userId } = req.body;
+      if (!userId) return res.status(400).json({ error: 'userId is required' });
+
+      await admin.auth().updateUser(userId, {
+        emailVerified: true
+      });
+
+      res.json({ success: true, message: `User ${userId} verified successfully` });
+    } catch (error: any) {
+      console.error('Verify user error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Test Email API
+  app.post('/api/admin/test-email', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
+      
+      if (!userDoc.exists || (userData?.email !== adminEmail && !userData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const { to, subject, message } = req.body;
+      if (!to) return res.status(400).json({ error: 'Recipient email is required' });
+
+      await sendEmail(
+        to,
+        subject || 'Rizzos AI Test Email',
+        message || '<p>This is a test email from your Rizzos AI server configuration.</p>'
+      );
+
+      res.json({ success: true, message: `Test email sent to ${to}` });
+    } catch (error: any) {
+      console.error('Test email error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Contact Form API
   app.post('/api/contact', async (req, res) => {
     const { name, email, subject, message } = req.body;
@@ -1154,7 +1227,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     try {
       // 1. Send email to Admin
       await sendEmail(
-        process.env.ADMIN_EMAIL || 'rentapog@gmail.com',
+        process.env.ADMIN_EMAIL || 'admin@rizzosai.com',
         `New Contact Form Submission: ${subject}`,
         `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
@@ -1300,7 +1373,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       }
 
       // Send welcome email via Sender.net
-      const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
+      const fromAddress = process.env.EMAIL_FROM || 'admin@rizzosai.com';
       await axios.post('https://api.sender.net/v2/emails', {
         from: fromAddress,
         to: email,
@@ -1385,7 +1458,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       // Send email alert
       try {
         await sendEmail(
-          process.env.ADMIN_EMAIL || 'rentapog@gmail.com',
+          process.env.ADMIN_EMAIL || 'admin@rizzosai.com',
           'SECURITY ALERT: Unauthorized Admin Access Attempt',
           `<p>An unauthorized access attempt was blocked for your Admin Panel.</p>
            <p><strong>IP Address:</strong> ${clientIp}</p>
@@ -1440,7 +1513,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const userUid = decodedToken.uid;
       const userDoc = await db.collection('users').doc(userUid).get();
       const userData = userDoc.data();
-      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
       
       if (!userDoc.exists || (userData?.email !== adminEmail && !userData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden: Admin access only' });
@@ -1514,7 +1587,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const adminUid = decodedToken.uid;
       const adminDoc = await db.collection('users').doc(adminUid).get();
       const adminData = adminDoc.data();
-      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
       
       if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden: Admin access only' });
@@ -1583,7 +1656,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const adminUid = decodedToken.uid;
       const adminDoc = await db.collection('users').doc(adminUid).get();
       const adminData = adminDoc.data();
-      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
       
       if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden: Admin access only' });
@@ -1643,7 +1716,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const adminUid = decodedToken.uid;
       const adminDoc = await db.collection('users').doc(adminUid).get();
       const adminData = adminDoc.data();
-      const adminEmail = process.env.ADMIN_EMAIL || 'rentapog@gmail.com';
+      const adminEmail = process.env.ADMIN_EMAIL || 'admin@rizzosai.com';
       
       if (!adminDoc.exists || (adminData?.email !== adminEmail && !adminData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden: Admin access only' });
@@ -1897,7 +1970,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
   app.post('/api/domains/check', async (req, res) => {
     try {
       const { domain, registrar = 'namesilo', userId } = req.body;
-      const settings = await getRegistrarSettings(userId || 'rentapog');
+      const settings = await getRegistrarSettings(userId || 'admin');
       let result;
 
       if (registrar === 'namesilo') {
@@ -1929,7 +2002,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
   app.post('/api/domains/purchase', async (req, res) => {
     try {
       const { domain, registrar = 'opensrs', contactInfo, userId } = req.body;
-      const settings = await getRegistrarSettings(userId || 'rentapog');
+      const settings = await getRegistrarSettings(userId || 'admin');
       let result;
 
       if (registrar === 'opensrs') {
@@ -1991,7 +2064,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'admin@rizzosai.com'))) {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
@@ -2277,7 +2350,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'admin@rizzosai.com'))) {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
@@ -2299,7 +2372,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com'))) {
+      if (!userData || (!userData.isAdmin && userData.email !== (process.env.ADMIN_EMAIL || 'admin@rizzosai.com'))) {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
@@ -2838,7 +2911,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const plan = getBasePlan(userData.plan || 'Free') as PlanType;
       const quota = PLAN_QUOTAS[plan] || PLAN_QUOTAS.Free;
       const maxSites = quota.websites;
-      const isAdmin = userData.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
+      const isAdmin = userData.email === (process.env.ADMIN_EMAIL || 'admin@rizzosai.com');
 
       // Count current sites
       const currentSitesSnapshot = await db.collection('domain_mappings')
@@ -2930,7 +3003,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const { command, args } = req.body;
     const userEmail = req.body.userEmail;
 
-    if (userEmail !== (process.env.ADMIN_EMAIL || 'rentapog@gmail.com')) {
+    if (userEmail !== (process.env.ADMIN_EMAIL || 'admin@rizzosai.com')) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
@@ -3057,7 +3130,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       // Try to get admin's real UID as default
       if (db) {
         try {
-          const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+          const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
           if (adminUsernameDoc.exists) {
             ownerId = adminUsernameDoc.data().uid;
           }
@@ -3146,7 +3219,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
       
-      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
+      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'admin@rizzosai.com');
       
       if (decodedToken.uid !== userId && !isAdmin) {
         return res.status(403).json({ error: 'Forbidden' });
@@ -3202,7 +3275,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
       
-      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'rentapog@gmail.com');
+      const isAdmin = userData?.isAdmin || userData?.email === (process.env.ADMIN_EMAIL || 'admin@rizzosai.com');
       
       if (decodedToken.uid !== userId && !isAdmin) {
         return res.status(403).json({ error: 'Forbidden' });
@@ -3538,7 +3611,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         price = price / 4;
       }
       
-      const adminUsernameDoc = await db.collection('usernames').doc('rentapog').get();
+      const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
       const adminUid = adminUsernameDoc.exists ? adminUsernameDoc.data().uid : null;
 
       // Handle commission for referrer
@@ -3924,7 +3997,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       let eligible = affiliates.filter((a: any) => (a.totalReferralsCount || 0) < 2);
 
       if (eligible.length === 0) {
-        return res.json({ referrer: 'rentapog' }); // Default to admin username
+        return res.json({ referrer: 'admin' }); // Default to admin username
       }
 
       // 3. Prioritize by plan (Elite > Diamond > Pro > Starter > Free)
@@ -3950,7 +4023,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       
       // Get the username for this affiliate
       const userDoc = await db.collection('users').doc(chosenAffiliate.id).get();
-      const referrerUsername = userDoc.data()?.username || 'rentapog';
+      const referrerUsername = userDoc.data()?.username || 'admin';
       const referrerEmail = userDoc.data()?.email;
 
       if (referrerEmail) {
@@ -3964,7 +4037,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       res.json({ referrer: referrerUsername });
     } catch (err) {
       console.error('Silent referral error:', err);
-      res.json({ referrer: 'rentapog' });
+      res.json({ referrer: 'admin' });
     }
   });
 

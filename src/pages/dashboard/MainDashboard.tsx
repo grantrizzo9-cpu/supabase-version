@@ -84,8 +84,8 @@ export default function MainDashboard() {
         const data = snapshot.data();
         setUserData(data);
 
-        // Self-healing admin logic: Ensure rentapog@gmail.com is super_admin and on Franchise plan
-        if (auth.currentUser?.email === 'rentapog@gmail.com') {
+        // Self-healing admin logic: Ensure admin@rizzosai.com is super_admin and on Franchise plan
+        if (auth.currentUser?.email === 'admin@rizzosai.com') {
           if (data.role !== 'super_admin' || data.plan !== 'Franchise' || !data.isPaid || data.level !== 6) {
             console.log('MainDashboard: Upgrading admin account to highest level...');
             updateDoc(doc(db, 'users', auth.currentUser.uid), {

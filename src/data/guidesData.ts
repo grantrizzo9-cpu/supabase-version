@@ -332,7 +332,7 @@ This is the most important part: **Even as the platform administrator, I cannot 
 While we maintain the highest security standards, your overall account security also depends on you.
 *   **Use a Strong Password:** Always use a unique, complex password for your Rizzos AI account.
 *   **Monitor Your Registrar:** Keep an eye on your domain registrar account for any unusual activity.
-*   **Email Us Immediately:** If you ever suspect your Rizzos AI account or your domain registrar has been compromised, please email us immediately at **support@rizzosai.com**. We will help you lock down your account and secure your assets.
+*   **Email Us Immediately:** If you ever suspect your Rizzos AI account or your domain registrar has been compromised, please email us immediately at **admin@rizzosai.com**. We will help you lock down your account and secure your assets.
 
 We are here to help you build your business safely and securely. If you have any questions about our security protocols, don't hesitate to reach out!
 `

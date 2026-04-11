@@ -15,13 +15,13 @@ service cloud.firestore {
     function isSuperAdmin() {
       return isAuthenticated() && 
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'super_admin' || 
-         (request.auth.token.email == "rentapog@gmail.com" && request.auth.token.email_verified == true));
+         (request.auth.token.email == "admin@rizzosai.com" && request.auth.token.email_verified == true));
     }
 
     function isFeatureAdmin() {
       return isAuthenticated() && 
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') in ['super_admin', 'feature_admin'] || 
-         (request.auth.token.email == "rentapog@gmail.com" && request.auth.token.email_verified == true) ||
+         (request.auth.token.email == "admin@rizzosai.com" && request.auth.token.email_verified == true) ||
          (request.auth.token.email == "admin@karrotsai.com" && request.auth.token.email_verified == true));
     }
 

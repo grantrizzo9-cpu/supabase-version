@@ -64,7 +64,7 @@ export default function Referrals() {
   const checkSpecificUsers = async () => {
     setCheckingDb(true);
     setSyncMessage('Checking database...');
-    const usersToCheck = ['hostproai', 'rentapog', 'rizzosai'];
+    const usersToCheck = ['hostproai', 'admin', 'rizzosai'];
     const results = [];
 
     try {

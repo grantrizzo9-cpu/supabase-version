@@ -167,7 +167,7 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
             <div className="px-4 py-2 bg-zinc-100 text-zinc-500 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2">
               <Shield size={14} /> Showing plans authorized by your referrer
             </div>
-            {user?.email === 'rentapog@gmail.com' && (
+            {user?.email === 'admin@rizzosai.com' && (
               <div className="text-[10px] font-mono text-zinc-400">
                 Admin Debug: Referrer Level resolved to {referrerLevel}
               </div>

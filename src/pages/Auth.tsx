@@ -189,7 +189,7 @@ export default function Auth() {
 
         // Final fallback to admin
         if (!referrer) {
-          referrer = 'rentapog';
+          referrer = 'admin';
         }
 
         // Create user document
@@ -287,7 +287,7 @@ export default function Auth() {
 
         // If no referrer, default to admin
         if (!referrer) {
-          referrer = 'rentapog';
+          referrer = 'admin';
         }
 
         const isAdminUser = user.email === ADMIN_EMAIL;

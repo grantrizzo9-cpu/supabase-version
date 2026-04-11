@@ -82,7 +82,7 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-bold text-lg mb-1">Email Support</h3>
-                    <p className="text-zinc-500">support@rizzosai.com</p>
+                    <p className="text-zinc-500">admin@rizzosai.com</p>
                     <p className="text-xs text-zinc-400 mt-1">Average response time: 2-4 hours</p>
                   </div>
                 </div>

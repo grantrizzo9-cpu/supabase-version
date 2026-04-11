@@ -160,7 +160,7 @@ export const generateText = async (
   
   const userDoc = await getDoc(doc(db, 'users', userId));
   const userData = userDoc.data();
-  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "rentapog@gmail.com";
+  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "admin@rizzosai.com";
 
   if (!isAdmin) {
     const currentCredits = await checkCredits(userId);
@@ -302,7 +302,7 @@ export const generateWebsiteContent = async (prompt: string) => {
 
   const userDoc = await getDoc(doc(db, 'users', userId));
   const userData = userDoc.data();
-  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "rentapog@gmail.com";
+  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "admin@rizzosai.com";
 
   if (!isAdmin) {
     const currentCredits = await checkCredits(userId);

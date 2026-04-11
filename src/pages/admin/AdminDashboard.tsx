@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
 import { ADMIN_EMAIL, getBasePlan, PLAN_QUOTAS, PlanType } from '../../constants';
 import { collection, query, getDocs, orderBy, updateDoc, doc } from 'firebase/firestore';
-import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X } from 'lucide-react';
+import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -36,6 +36,31 @@ export default function AdminDashboard() {
     } catch (err) {
       console.error('Error updating user:', err);
       alert('Failed to update user.');
+    }
+  };
+
+  const verifyUser = async (userId: string) => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/verify-user', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({ userId })
+      });
+
+      if (response.ok) {
+        alert('User verified successfully.');
+        window.location.reload();
+      } else {
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to verify user'}`);
+      }
+    } catch (err: any) {
+      console.error('Error verifying user:', err);
+      alert(`Error: ${err.message}`);
     }
   };
 
@@ -276,6 +301,37 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       setBroadcastStatus('error');
+    }
+  };
+
+  const handleTestEmail = async () => {
+    const testTo = window.prompt('Enter email address to send test to:', auth.currentUser?.email || '');
+    if (!testTo) return;
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch('/api/admin/test-email', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
+        body: JSON.stringify({
+          to: testTo,
+          subject: broadcastSubject || 'Rizzos AI Test Email',
+          message: broadcastHtml || '<p>This is a test email from your Rizzos AI server configuration.</p>'
+        })
+      });
+
+      if (response.ok) {
+        alert('Test email sent successfully! Check your inbox.');
+      } else {
+        const data = await response.json();
+        alert(`Error: ${data.error || 'Failed to send test email'}`);
+      }
+    } catch (err: any) {
+      console.error('Error sending test email:', err);
+      alert(`Error: ${err.message}`);
     }
   };
 
@@ -585,6 +641,15 @@ export default function AdminDashboard() {
                           <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600" title="System Administrator">
                             <Star className="w-4 h-4" fill="currentColor" />
                           </div>
+                        )}
+                        {user.email !== ADMIN_EMAIL && (
+                          <button 
+                            onClick={() => verifyUser(user.id)}
+                            className="p-2 bg-zinc-100 text-zinc-400 hover:text-emerald-600 rounded-lg transition-colors"
+                            title="Manually Verify Email"
+                          >
+                            <ShieldCheck className="w-4 h-4" />
+                          </button>
                         )}
                         {user.email !== ADMIN_EMAIL && (
                           <button 
@@ -906,30 +971,40 @@ export default function AdminDashboard() {
               />
               <p className="text-xs text-zinc-400 italic">Use {"{{name}}"} to insert the subscriber's name.</p>
             </div>
-            <button 
-              type="submit"
-              disabled={broadcastStatus === 'sending'}
-              className={cn(
-                "w-full py-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-2",
-                broadcastStatus === 'sending' ? "bg-zinc-100 text-zinc-400 cursor-not-allowed" :
-                broadcastStatus === 'success' ? "bg-emerald-500 text-white" :
-                broadcastStatus === 'error' ? "bg-red-500 text-white" :
-                "bg-zinc-900 text-white hover:bg-zinc-800"
-              )}
-            >
-              {broadcastStatus === 'sending' ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
-                  Sending to {leads.length} leads...
-                </>
-              ) : broadcastStatus === 'success' ? (
-                "Broadcast Sent Successfully!"
-              ) : broadcastStatus === 'error' ? (
-                "Error Sending Broadcast"
-              ) : (
-                "Send Broadcast Now"
-              )}
-            </button>
+            <div className="flex gap-4">
+              <button 
+                type="button"
+                onClick={handleTestEmail}
+                disabled={broadcastStatus === 'sending'}
+                className="flex-1 py-4 bg-zinc-100 text-zinc-600 font-bold rounded-2xl hover:bg-zinc-200 transition-all"
+              >
+                Send Test Email
+              </button>
+              <button 
+                type="submit"
+                disabled={broadcastStatus === 'sending'}
+                className={cn(
+                  "flex-[2] py-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-2",
+                  broadcastStatus === 'sending' ? "bg-zinc-100 text-zinc-400 cursor-not-allowed" :
+                  broadcastStatus === 'success' ? "bg-emerald-500 text-white" :
+                  broadcastStatus === 'error' ? "bg-red-500 text-white" :
+                  "bg-zinc-900 text-white hover:bg-zinc-800"
+                )}
+              >
+                {broadcastStatus === 'sending' ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+                    Sending to {leads.length} leads...
+                  </>
+                ) : broadcastStatus === 'success' ? (
+                  "Broadcast Sent Successfully!"
+                ) : broadcastStatus === 'error' ? (
+                  "Error Sending Broadcast"
+                ) : (
+                  "Send Broadcast Now"
+                )}
+              </button>
+            </div>
           </form>
         </div>
       )}

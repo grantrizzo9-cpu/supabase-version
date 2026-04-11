@@ -143,14 +143,21 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
 
   const handleResendCode = async () => {
     try {
-      await fetch('/api/auth/send-verification', {
+      const response = await fetch('/api/auth/send-verification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: user.email, uid: user.uid })
       });
-      alert('Verification code resent! Please check your inbox.');
+      
+      const data = await response.json();
+      if (response.ok) {
+        alert('Verification code resent! Please check your inbox.');
+      } else {
+        alert(`Failed to send code: ${data.error || 'Unknown error'}`);
+      }
     } catch (err) {
       console.error('Failed to resend code:', err);
+      alert('Failed to send verification code. Please check your internet connection.');
     }
   };
 
@@ -283,7 +290,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto pt-14 md:pt-0 bg-white">
-        {user && !user.emailVerified && user.providerData.some(p => p.providerId === 'password') && (
+        {user && !user.emailVerified && user.email !== 'admin@rizzosai.com' && user.providerData.some(p => p.providerId === 'password') && (
           <div className="bg-amber-500 text-white px-6 py-2 flex items-center justify-center gap-4 sticky top-0 z-40 border-b border-amber-600 shadow-sm">
             <div className="flex items-center gap-2">
               <HelpCircle className="w-4 h-4" />
