@@ -350,8 +350,12 @@ export default function Auth() {
       
       // Redirect to requested path or onboarding after sign-in if new user, else dashboard
       if (!userDoc.exists()) {
-        const redirect = searchParams.get('redirect') || '/crypto-guide';
-        navigate(redirect);
+        const redirect = searchParams.get('redirect');
+        if (redirect && redirect !== '/crypto-guide') {
+          navigate(`/crypto-guide?redirect=${encodeURIComponent(redirect)}`);
+        } else {
+          navigate('/crypto-guide');
+        }
       } else {
         const redirect = searchParams.get('redirect') || '/dashboard';
         navigate(redirect);

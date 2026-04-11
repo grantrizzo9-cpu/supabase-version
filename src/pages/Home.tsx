@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target, ShieldCheck, Bitcoin } from 'lucide-react';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target, ShieldCheck, Bitcoin, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -380,6 +380,90 @@ export default function Home() {
                   </div>
                 </li>
               </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Franchise Takeover Guide */}
+      <section className="py-24 px-8 bg-zinc-900 text-white border-t border-zinc-800">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <span className="inline-block px-4 py-1.5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-widest mb-6">
+              Franchise Owners Only
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold mb-6 uppercase tracking-tighter">
+              Own Your Own AI SaaS: <br />
+              <span className="text-blue-500">The Admin Takeover</span>
+            </h2>
+            <p className="text-zinc-400 text-lg max-w-3xl mx-auto leading-relaxed">
+              This Franchise offer is only available for one month. You take over full admin rights, and you keep 90% of all revenue generated. I take a 10% cut of everything that goes through your system. You keep the system forever, as long as you maintain your daily admin fee.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div className="space-y-8">
+              <h3 className="text-2xl font-bold mb-6">How to Take Over Admin Rights</h3>
+              
+              <div className="flex gap-6">
+                <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 font-bold text-xl">1</div>
+                <div>
+                  <h4 className="text-xl font-bold mb-2">Subscribe & Maintain</h4>
+                  <p className="text-zinc-400 leading-relaxed">Sign up for the Franchise tier. You must keep your daily payment active. This covers your daily admin fees, server costs, and AI API usage.</p>
+                </div>
+              </div>
+
+              <div className="flex gap-6">
+                <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 font-bold text-xl">2</div>
+                <div>
+                  <h4 className="text-xl font-bold mb-2">System Handover</h4>
+                  <p className="text-zinc-400 leading-relaxed">We deploy a dedicated, white-labeled instance of the entire platform to your custom domain. It is your brand, your users, your data.</p>
+                </div>
+              </div>
+
+              <div className="flex gap-6">
+                <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 font-bold text-xl">3</div>
+                <div>
+                  <h4 className="text-xl font-bold mb-2">Admin Assignment</h4>
+                  <p className="text-zinc-400 leading-relaxed">Your email address is hardcoded into the system's core environment variables. This instantly grants you full, unrestricted access to the Admin Control Center.</p>
+                </div>
+              </div>
+
+              <div className="flex gap-6">
+                <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0 font-bold text-xl">4</div>
+                <div>
+                  <h4 className="text-xl font-bold mb-2">The 90/10 Split</h4>
+                  <p className="text-zinc-400 leading-relaxed">Your payment gateway is connected. The system automatically routes 90% of all sales directly to your wallet, and 10% to the master node. No manual accounting required.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-zinc-800 p-10 rounded-[40px] border border-white/10 shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-5">
+                <ShieldCheck size={160} />
+              </div>
+              <h3 className="text-2xl font-bold mb-6 text-white">The Franchise Agreement</h3>
+              <div className="space-y-6">
+                <div className="p-6 bg-black/30 rounded-2xl border border-white/5">
+                  <div className="text-blue-400 text-sm font-bold uppercase tracking-widest mb-2">Your Cut</div>
+                  <div className="text-4xl font-black text-white">90%</div>
+                  <p className="text-zinc-500 text-sm mt-2">Of all revenue generated through your platform.</p>
+                </div>
+                <div className="p-6 bg-black/30 rounded-2xl border border-white/5">
+                  <div className="text-zinc-400 text-sm font-bold uppercase tracking-widest mb-2">Master Node Cut</div>
+                  <div className="text-4xl font-black text-white">10%</div>
+                  <p className="text-zinc-500 text-sm mt-2">Automated routing to the original creator.</p>
+                </div>
+                <div className="p-6 bg-red-500/10 rounded-2xl border border-red-500/20">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="text-red-500 flex-shrink-0 mt-1" size={20} />
+                    <div>
+                      <h4 className="font-bold text-red-500 mb-1">The Golden Rule</h4>
+                      <p className="text-sm text-red-200/70">You get to keep the system as long as you keep your one payment left on here. If your daily admin fee fails, your admin rights are temporarily suspended until paid.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

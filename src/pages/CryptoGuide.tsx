@@ -1,9 +1,11 @@
 import { ArrowLeft, CreditCard, Smartphone, ShieldCheck, ExternalLink, Zap, Bitcoin, Shield } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 export default function CryptoGuide() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect');
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
   const [coinjarAffiliateLink, setCoinjarAffiliateLink] = useState('https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343');
   const [swyftxAffiliateLink, setSwyftxAffiliateLink] = useState('https://trade.swyftx.com/register/?ref=grantrizzoli2');
@@ -151,10 +153,10 @@ export default function CryptoGuide() {
               In your account settings, you'll see a field for your <strong>Bitcoin Payout Address</strong>. This is where we send your affiliate commissions. Make sure you copy this address from your private wallet (like Ledger or Trezor) and paste it into your settings so you always have full control over your earnings.
             </p>
             <button 
-              onClick={() => navigate('/dashboard/settings')}
+              onClick={() => navigate(redirect || '/dashboard/settings')}
               className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all"
             >
-              Update Payout Address
+              {redirect ? 'Continue' : 'Update Payout Address'}
             </button>
           </div>
         </div>
