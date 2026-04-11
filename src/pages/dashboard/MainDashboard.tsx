@@ -473,7 +473,7 @@ export default function MainDashboard() {
               </p>
             </div>
             <a 
-              href="https://discord.gg/your-invite-link" 
+              href="https://discord.gg/xZ5bF3qR" 
               target="_blank" 
               rel="noopener noreferrer"
               className="px-8 py-4 bg-white text-blue-600 font-bold rounded-2xl hover:bg-blue-50 transition-all shadow-lg flex items-center gap-2"
