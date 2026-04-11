@@ -51,7 +51,7 @@ export default function ImageGenerator() {
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
-        contents: "What are the top 3 trending image prompt styles right now? Provide a brief description for each.",
+        contents: "What are the top 3 trending image prompt styles for a Bitcoin affiliate program right now? Provide a brief description for each.",
         config: {
           tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",

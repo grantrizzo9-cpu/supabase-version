@@ -115,7 +115,7 @@ export default function EmailGenerator() {
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
-        contents: "What are the top 3 trending email marketing niches right now? Provide a brief description for each.",
+        contents: "What are the top 3 trending email marketing niches for a Bitcoin affiliate program right now? Provide a brief description for each.",
         config: {
           tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",

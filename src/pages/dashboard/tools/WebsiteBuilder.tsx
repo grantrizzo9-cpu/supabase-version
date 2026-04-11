@@ -167,7 +167,7 @@ export default function WebsiteBuilder() {
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
-        contents: "What are the top 3 trending types of websites people are building on the internet right now? Provide a title, a short description, and 3 relevant keywords for each.",
+        contents: "What are the top 3 trending types of websites for a Bitcoin affiliate program right now? Provide a title, a short description, and 3 relevant keywords for each.",
         config: {
           tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",
@@ -194,7 +194,7 @@ export default function WebsiteBuilder() {
           setWebsiteTitle(topTrend.title);
           setWebsiteDescription(topTrend.description);
           setCustomKeywords(topTrend.keywords.join(', '));
-          setPrompt(`Create a professional website for a ${topTrend.title}. ${topTrend.description}`);
+          setPrompt(`Create a professional website for a Bitcoin affiliate program: ${topTrend.title}. ${topTrend.description}`);
         }
       } catch (parseErr) {
         // Fallback to cleaning if direct parse fails
@@ -210,7 +210,7 @@ export default function WebsiteBuilder() {
           setWebsiteTitle(topTrend.title);
           setWebsiteDescription(topTrend.description);
           setCustomKeywords(topTrend.keywords.join(', '));
-          setPrompt(`Create a professional website for a ${topTrend.title}. ${topTrend.description}`);
+          setPrompt(`Create a professional website for a Bitcoin affiliate program: ${topTrend.title}. ${topTrend.description}`);
         }
       }
     } catch (err: any) {

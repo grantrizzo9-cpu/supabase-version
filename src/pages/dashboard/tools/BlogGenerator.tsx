@@ -89,7 +89,7 @@ export default function BlogGenerator() {
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
-        contents: "What are the top 3 trending blog topics right now? Provide a title for each.",
+        contents: "What are the top 3 trending blog topics for a Bitcoin affiliate program right now? Provide a title for each.",
         config: {
           tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",
