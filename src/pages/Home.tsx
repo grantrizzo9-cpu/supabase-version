@@ -46,30 +46,50 @@ export default function Home() {
 
     setSubmitting(true);
     try {
-      await fetch('/api/subscribe', {
+      // 1. Call the lead subscription API (sends the niche site guide)
+      await fetch('/api/leads/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name })
+        body: JSON.stringify({ 
+          email, 
+          name,
+          referrer: activeRef
+        })
       });
 
+      // 2. Also call the Sender.net subscription API (adds to newsletter)
+      try {
+        await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, name })
+        });
+      } catch (e) {
+        console.error('Sender.net subscription failed:', e);
+      }
+
+      // 3. Store in local leads collection for redundancy
       await addDoc(collection(db, 'leads'), {
         email,
         name,
         websiteId: 'main-site',
         ownerId: 'admin',
-        source: window.location.href,
+        referrer: activeRef || 'none',
+        source: 'home_lead_magnet',
         createdAt: serverTimestamp()
       });
+
       setSubmitted(true);
       setEmail('');
       setName('');
-      // Redirect to the guide after a short delay or immediately
+      
+      // 4. Redirect to the Crypto Guide as requested
       setTimeout(() => {
         navigate('/crypto-guide');
       }, 1500);
     } catch (err) {
       console.error("Error submitting lead:", err);
-      alert("Failed to subscribe. Please try again.");
+      alert("Failed to process request. Please try again.");
     } finally {
       setSubmitting(false);
     }

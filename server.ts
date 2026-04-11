@@ -29,6 +29,18 @@ async function getSecret(secretName: string) {
 }
 // ... existing imports ...
 
+// Helper to construct full URLs safely
+function getFullUrl(path: string) {
+  const baseUrl = process.env.APP_URL || 'http://localhost:3000';
+  try {
+    // Ensure path starts with / for origin-relative resolution
+    const safePath = path.startsWith('/') ? path : `/${path}`;
+    return new URL(safePath, baseUrl).href;
+  } catch (e) {
+    return (process.env.APP_URL || '').split('?')[0].replace(/\/$/, '') + (path.startsWith('/') ? path : `/${path}`);
+  }
+}
+
 // Registrar Settings Helper
 async function getAdminRegistrarSettings() {
   if (!db) return null;
@@ -656,7 +668,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         brandName: 'Dashboard'
       },
       checkout: {
-        redirectURL: redirectUrl || `${process.env.BTCPAY_APP_URL || process.env.APP_URL}/dashboard?payment=success`,
+        redirectURL: redirectUrl || getFullUrl('/dashboard?payment=success'),
         redirectAutomatically: true
       },
       receipt: { showBuyerEmail: true },
@@ -1136,7 +1148,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             <h2 style="color: #dc2626;">Hi ${name},</h2>
             <p>Thanks for reaching out to Rizzosai! We've received your message regarding <strong>"${subject}"</strong>.</p>
             <p>Our team is currently reviewing your inquiry and will get back to you as soon as possible (usually within 2-4 hours).</p>
-            <p>In the meantime, feel free to check out our <a href="${process.env.APP_URL}/blog" style="color: #dc2626; text-decoration: none; font-weight: bold;">Marketing Guides</a> for tips on scaling your business.</p>
+            <p>In the meantime, feel free to check out our <a href="${getFullUrl('/blog')}" style="color: #dc2626; text-decoration: none; font-weight: bold;">Marketing Guides</a> for tips on scaling your business.</p>
             <br />
             <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
           </div>
@@ -1232,21 +1244,28 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const apiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
       const groupId = process.env.SENDER_GROUP_ID;
 
-      if (!apiKey || !groupId) {
-        console.error('Sender.net not configured');
+      if (!apiKey) {
+        console.error('Sender.net API Key/Token not configured');
         return res.status(500).json({ error: 'Subscription service not configured' });
       }
 
-      await axios.post('https://api.sender.net/v2/subscribers', {
-        email: email,
-        firstname: name,
-        groups: [groupId]
-      }, {
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
+      // Add to group if groupId is provided
+      if (groupId) {
+        try {
+          await axios.post('https://api.sender.net/v2/subscribers', {
+            email: email,
+            firstname: name,
+            groups: [groupId]
+          }, {
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            }
+          });
+        } catch (e: any) {
+          console.error('Error adding subscriber to group:', e.response?.data || e.message);
         }
-      });
+      }
 
       // Send welcome email via Sender.net
       const fromAddress = process.env.EMAIL_FROM || 'noreply@rizzosai.com';
@@ -1724,7 +1743,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       const websiteData = websiteDoc.data();
       const content = JSON.parse(websiteData.contentJson);
-      const domain = `${process.env.APP_URL}/site/${userId}/${websiteId}`;
+      const domain = getFullUrl(`/site/${userId}/${websiteId}`);
 
       let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';
       sitemap += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
@@ -1767,9 +1786,9 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       console.log('Redirecting lead:', leadId, 'Referrer:', referrer);
       
       // Construct affiliate link. If referrer is missing or 'none', redirect to home.
-      let affiliateLink = `${process.env.APP_URL}/`;
+      let affiliateLink = getFullUrl('/');
       if (referrer && referrer !== 'none') {
-        affiliateLink = `${process.env.APP_URL}/affiliates/${referrer}`;
+        affiliateLink = getFullUrl(`/affiliates/${referrer}`);
       }
       
       res.redirect(affiliateLink);
@@ -1787,7 +1806,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       if (!leadDoc.exists) return res.status(404).send('Lead not found');
       
       const lead = leadDoc.data()!;
-      const affiliateLink = `${process.env.APP_URL}/r/${leadId}`;
+      const affiliateLink = getFullUrl(`/r/${leadId}`);
       
       // Generate PDF
       const doc = new PDFDocument();
@@ -2003,7 +2022,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const host = req.get('host');
     
     // Check if it's a custom domain
-    if (host && host !== process.env.APP_URL?.replace(/^https?:\/\//, '')) {
+    const appHost = new URL(process.env.APP_URL || 'http://localhost:3000').host;
+    if (host && host !== appHost) {
       const mappingDoc = await db.collection('domain_mappings').doc(host).get();
       if (mappingDoc.exists) {
         const { userId, siteId } = mappingDoc.data()!;
@@ -2022,13 +2042,13 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>${process.env.APP_URL}/</loc>
+    <loc>${getFullUrl('/')}</loc>
     <lastmod>${new Date().toISOString()}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>${process.env.APP_URL}/pricing</loc>
+    <loc>${getFullUrl('/pricing')}</loc>
     <lastmod>${new Date().toISOString()}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -2890,10 +2910,11 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // 2. Send the "Free Gift" email
       const subject = 'Your Free Guide: Build a High-Traffic Niche Site';
+      const downloadUrl = getFullUrl(`/api/guides/download/${leadRef.id}`);
       const html = `
         <h1>Welcome to Rizzosai, ${name || 'Friend'}!</h1>
         <p>Thanks for requesting our guide: <strong>"The 5-Step Guide to Building a High-Traffic Niche Site"</strong>.</p>
-        <p>You can download your guide here: <a href="${process.env.APP_URL}/api/guides/download/${leadRef.id}">Download Guide</a></p>
+        <p>You can download your guide here: <a href="${downloadUrl}">Download Guide</a></p>
         <p>We're excited to help you build your online empire!</p>
         <br/>
         <p>Best regards,</p>
