@@ -174,19 +174,11 @@ export default function Auth() {
         // If no referrer, check the rotator
         if (!referrer) {
           try {
-            const { collection, query, orderBy, limit, getDocs } = await import('firebase/firestore');
-            const rotatorRef = collection(db, 'rotator');
-            const q = query(rotatorRef, orderBy('createdAt', 'asc'), limit(1));
-            const rotatorSnap = await getDocs(q);
-            
-            if (!rotatorSnap.empty) {
-              const rotatorData = rotatorSnap.docs[0].data();
-              const rotatorUserId = rotatorData.userId;
-              
-              // Get the username for this user
-              const userDoc = await getDoc(doc(db, 'users', rotatorUserId));
-              if (userDoc.exists()) {
-                referrer = userDoc.data().username;
+            const response = await fetch('/api/rotator/next');
+            if (response.ok) {
+              const data = await response.json();
+              if (data.referrer) {
+                referrer = data.referrer;
                 console.log('Auth: Assigned rotator referrer:', referrer);
               }
             }

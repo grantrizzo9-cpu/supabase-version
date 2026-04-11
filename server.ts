@@ -288,6 +288,38 @@ if (db) {
   db.settings({ preferRest: true });
 }
 
+// Helper to get and rotate the next referrer from the rotator
+async function getAndRotateReferrer() {
+  if (!db) return 'rentapog';
+  try {
+    const rotatorSnapshot = await db.collection('rotator')
+      .orderBy('createdAt', 'asc')
+      .limit(1)
+      .get();
+
+    if (!rotatorSnapshot.empty) {
+      const doc = rotatorSnapshot.docs[0];
+      const data = doc.data();
+      const userId = data.userId;
+
+      // Update createdAt to move to the back of the queue
+      await doc.ref.update({
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Get the username for this user
+      const userDoc = await db.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        return userDoc.data().username || 'rentapog';
+      }
+    }
+    return 'rentapog';
+  } catch (err) {
+    console.error('Error in getAndRotateReferrer:', err);
+    return 'rentapog';
+  }
+}
+
 import sgMail from '@sendgrid/mail';
 import { initializeApp as initializeClientApp } from 'firebase/app';
 import { 
@@ -2815,6 +2847,17 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
+  // Rotator API for next referrer
+  app.get('/api/rotator/next', async (req, res) => {
+    try {
+      const nextReferrer = await getAndRotateReferrer();
+      res.json({ referrer: nextReferrer });
+    } catch (err) {
+      console.error('Rotator API error:', err);
+      res.status(500).json({ error: 'Failed to get next rotator user' });
+    }
+  });
+
   // Namecheap API Proxy
   app.post('/api/namecheap/proxy', async (req, res) => {
     const { command, params } = req.body;
@@ -2859,7 +2902,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
   // Lead Subscription Endpoint
   app.post('/api/leads/subscribe', async (req, res) => {
-    const { name, email, referrer } = req.body;
+    const { name, email, referrer: initialReferrer } = req.body;
+    let referrer = initialReferrer;
     console.log('Received lead subscription request:', { name, email, referrer });
     if (!email) return res.status(400).json({ error: 'Email is required' });
 
@@ -2876,6 +2920,12 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         } catch (e) {
           console.error('Error fetching admin UID:', e);
         }
+      }
+
+      // If no referrer, use the rotator
+      if (!referrer && db) {
+        referrer = await getAndRotateReferrer();
+        console.log('Lead: Assigned rotator referrer:', referrer);
       }
       
       // Referral Logic: First 2 referrals go to admin

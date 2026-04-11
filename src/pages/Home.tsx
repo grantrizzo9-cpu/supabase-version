@@ -46,7 +46,7 @@ export default function Home() {
 
     setSubmitting(true);
     try {
-      // 1. Call the lead subscription API (sends the niche site guide)
+      // 1. Call the lead subscription API (sends the niche site guide and handles rotator)
       await fetch('/api/leads/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -67,17 +67,6 @@ export default function Home() {
       } catch (e) {
         console.error('Sender.net subscription failed:', e);
       }
-
-      // 3. Store in local leads collection for redundancy
-      await addDoc(collection(db, 'leads'), {
-        email,
-        name,
-        websiteId: 'main-site',
-        ownerId: 'admin',
-        referrer: activeRef || 'none',
-        source: 'home_lead_magnet',
-        createdAt: serverTimestamp()
-      });
 
       setSubmitted(true);
       setEmail('');
