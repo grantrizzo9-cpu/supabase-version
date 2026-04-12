@@ -36,6 +36,7 @@ import MyWebsites from './pages/dashboard/MyWebsites';
 import DomainManagement from './pages/dashboard/DomainManagement';
 import ScheduledPayments from './pages/dashboard/ScheduledPayments';
 import MarketingGuides from './pages/dashboard/MarketingGuides';
+import AffiliateGuide from './pages/dashboard/AffiliateGuide';
 import Referrals from './pages/dashboard/Referrals';
 import Settings from './pages/dashboard/Settings';
 import RegistrarSettings from './pages/dashboard/RegistrarSettings';
@@ -190,6 +191,7 @@ export default function App() {
                   <Route path="my-websites" element={<MyWebsites />} />
                   <Route path="scheduled-payments" element={<ScheduledPayments />} />
                   <Route path="domains" element={<DomainManagement user={user} />} />
+                  <Route path="affiliate-guide" element={<AffiliateGuide />} />
                   <Route path="guides" element={<MarketingGuides />} />
                   <Route path="referrals" element={<Referrals />} />
                   <Route path="ai-models" element={<AIModels />} />

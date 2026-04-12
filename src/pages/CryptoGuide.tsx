@@ -7,7 +7,6 @@ export default function CryptoGuide() {
   const [searchParams] = useSearchParams();
   const redirect = searchParams.get('redirect');
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
-  const [coinjarAffiliateLink, setCoinjarAffiliateLink] = useState('https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343');
   const [swyftxAffiliateLink, setSwyftxAffiliateLink] = useState('https://trade.swyftx.com/register/?ref=grantrizzoli2');
   const [ledgerAffiliateLink, setLedgerAffiliateLink] = useState('https://shop.ledger.com/?referral_id=TODO');
   const [trezorAffiliateLink, setTrezorAffiliateLink] = useState('https://trezor.io/?offer_id=TODO');
@@ -17,7 +16,6 @@ export default function CryptoGuide() {
       .then(res => res.json())
       .then(data => {
         if (data.bitcoin_affiliate_link) setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
-        if (data.coinjar_affiliate_link) setCoinjarAffiliateLink(data.coinjar_affiliate_link);
         if (data.swyftx_affiliate_link) setSwyftxAffiliateLink(data.swyftx_affiliate_link);
         if (data.ledger_affiliate_link) setLedgerAffiliateLink(data.ledger_affiliate_link);
         if (data.trezor_affiliate_link) setTrezorAffiliateLink(data.trezor_affiliate_link);
@@ -32,9 +30,7 @@ export default function CryptoGuide() {
       icon: <ShieldCheck className="w-6 h-6 text-emerald-500" />,
       options: [
         { name: "Binance", url: bitcoinAffiliateLink, benefit: "Best for international users & recurring buys" },
-        { name: "Strike", url: "https://strike.me/", benefit: "Zero fees, instant buys (US & Global)" },
-        { name: "River Financial", url: "https://river.com/", benefit: "High security, zero fee DCA" },
-        { name: "CoinJar", url: coinjarAffiliateLink, benefit: "Best for Australia (PayID)" },
+        { name: "CoinSpot", url: "https://www.coinspot.com.au/join/9N7UJI", benefit: "Best for Australia" },
         { name: "Swyftx", url: swyftxAffiliateLink, benefit: "Great mobile app (Australia)" }
       ]
     },

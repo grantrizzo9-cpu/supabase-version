@@ -24,7 +24,8 @@ import {
   Video,
   HelpCircle,
   CreditCard,
-  Clock
+  Clock,
+  Star
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import ToolGuideModal from './ToolGuideModal';
@@ -76,6 +77,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
         }
 
         setUserPlan(currentPlan);
+        console.log('DashboardLayout: User plan set to', currentPlan);
         setLoadingPlan(false);
         
         if (!data.hasCompletedOnboarding) {
@@ -163,6 +165,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
   };
 
   const isFree = userPlan === 'Free' && !isAdmin;
+  const hasPremiumPackage = (userPlan && (userPlan.startsWith('Franchise') || userPlan.startsWith('Elite'))) || isAdmin;
 
   const navItems = [
     { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket, color: 'text-red-500' },
@@ -173,6 +176,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree, color: 'text-blue-500' },
     { name: isAdmin ? 'Captured Leads' : 'Referred Leads', path: '/dashboard/leads', icon: Users, locked: isFree, color: 'text-yellow-500' },
     { name: 'Domains', path: '/dashboard/domains', icon: Globe, locked: isFree, color: 'text-green-500' },
+    { name: 'Affiliate Guide', path: '/dashboard/affiliate-guide', icon: Star, locked: !hasPremiumPackage, color: 'text-amber-500' },
     { name: 'AI Video Generator', path: '/dashboard/video-generator', icon: Video, locked: isFree, color: 'text-red-600' },
     { name: 'Download App', path: '/dashboard/download', icon: Smartphone, locked: isFree, color: 'text-blue-500' },
     { name: 'Custom Registrar Keys', path: '/dashboard/registrar', icon: Key, locked: isFree, color: 'text-zinc-500' },
@@ -385,7 +389,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
           {!location.pathname.includes('/ai-content/') && <BackButton />}
           <div className="flex-1">
             <ErrorBoundary key="dashboard-outlet">
-              <Outlet context={{ userPlan, isAdmin }} />
+              <Outlet context={{ userPlan, isAdmin, hasPremiumPackage: userPlan === 'Franchise' || isAdmin }} />
             </ErrorBoundary>
           </div>        </div>
       </main>

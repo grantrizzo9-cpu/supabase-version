@@ -447,17 +447,38 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
         payload.html = html;
       }
 
-      const response = await axios.post('https://api.sender.net/v1/emails', payload, {
-        headers: {
-          'Authorization': `Bearer ${senderApiKey}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
+      console.log('Sender.net payload:', JSON.stringify(payload, null, 2));
+      
+      let retries = 3;
+      let delay = 1000;
+      let response;
+      
+      while (retries > 0) {
+        try {
+          response = await axios.post('https://api.sender.net/v2/transactional/emails', payload, {
+            headers: {
+              'Authorization': `Bearer ${senderApiKey}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            }
+          });
+          break;
+        } catch (err: any) {
+          if (err.response?.status === 429 && retries > 1) {
+            console.warn(`Rate limited by Sender.net. Retrying in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            retries--;
+            delay *= 2;
+          } else {
+            throw err;
+          }
         }
-      });
-      console.log('Email sent successfully via Sender.net:', response.data);
+      }
+      
+      console.log('Email sent successfully via Sender.net:', response?.data);
       return;
     } catch (err: any) {
-      console.error('Error sending email via Sender.net:', err.response?.data || err.message);
+      console.error('Error sending email via Sender.net:', JSON.stringify(err.response?.data, null, 2));
       throw err;
     }
   } else {
@@ -1559,7 +1580,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // Send welcome email via Sender.net
       const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
-      await axios.post('https://api.sender.net/v2/emails', {
+      await axios.post('https://api.sender.net/v2/transactional/emails', {
         from: {
           email: fromAddress,
           name: 'Rizzos AI'

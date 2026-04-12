@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { Loader2, Save, RefreshCw, ShieldCheck, Lock, Rocket, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -16,13 +17,11 @@ interface RegistrarSettingsProps {
 }
 
 export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsProps) {
+  const { hasPremiumPackage } = useOutletContext<{ hasPremiumPackage: boolean }>();
   const navigate = useNavigate();
   const [settings, setSettings] = useState({
     namecheap_username: '',
     opensrs_username: '',
-    namecheap_api_key: '',
-    opensrs_api_key: '',
-    namesilo_api_key: '',
     cloudflare_api_token: '',
     cloudflare_zone_id: '',
     cloudflare_account_id: '',
@@ -41,8 +40,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState<string | null>(null);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [serverIp, setServerIp] = useState<string | null>(null);
 
@@ -108,42 +105,20 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     }
   };
 
-  const handleTestConnection = async (registrar: 'namecheap' | 'opensrs' | 'namesilo') => {
-    setTesting(registrar);
-    setTestResult(null);
-    setMessage(null);
-    try {
-      const token = await user.getIdToken();
-      
-      // Prepare credentials from current state
-      const credentials = {
-        apiKey: registrar === 'namecheap' ? settings.namecheap_api_key : registrar === 'opensrs' ? settings.opensrs_api_key : settings.namesilo_api_key,
-        username: registrar === 'namecheap' ? settings.namecheap_username : registrar === 'opensrs' ? settings.opensrs_username : undefined,
-        sandbox: registrar === 'namecheap' ? settings.namecheap_sandbox : registrar === 'opensrs' ? settings.opensrs_sandbox : settings.namesilo_sandbox
-      };
-
-      const response = await fetch('/api/registrar/test', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ userId: user.uid, registrar, credentials })
-      });
-      const data = await response.json();
-      if (data.success) {
-        setTestResult({ success: true, message: `Connection to ${registrar} successful!` });
-      } else {
-        setTestResult({ success: false, message: `Connection to ${registrar} failed: ${data.error}` });
-      }
-    } catch (err) {
-      setTestResult({ success: false, message: `Error testing ${registrar} connection.` });
-    } finally {
-      setTesting(null);
-    }
-  };
-
   if (loading) return <div className="p-8 flex justify-center"><Loader2 className="animate-spin" /></div>;
+
+  if (!hasPremiumPackage) {
+    return (
+      <div className="p-8 max-w-2xl">
+        <h1 className="text-2xl font-bold mb-6">Registrar Settings</h1>
+        <div className="p-6 bg-amber-50 border border-amber-100 rounded-2xl">
+          <p className="text-sm text-amber-800">
+            Registrar settings are only available for the Franchise plan ($999). Please upgrade your plan to access these settings.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 max-w-2xl">
@@ -304,33 +279,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
         </div>
         <div>
           <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">Namecheap API Key</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, namecheap_api_key: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="password" 
-            value={settings.namecheap_api_key}
-            onChange={e => setSettings({...settings, namecheap_api_key: e.target.value})}
-            className="w-full p-2 border rounded"
-            placeholder="Your Namecheap API Key"
-          />
-          <button 
-            onClick={() => handleTestConnection('namecheap')}
-            disabled={!!testing || !settings.namecheap_api_key}
-            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
-          >
-            {testing === 'namecheap' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-            Test Namecheap Connection
-          </button>
-        </div>
-        <div>
-          <div className="flex justify-between items-center">
             <label className="block text-sm font-medium">OpenSRS Username</label>
             <button 
               type="button"
@@ -348,60 +296,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             placeholder="Your OpenSRS Reseller Username"
           />
           <p className="text-[10px] text-zinc-500 mt-1">Tip: This is usually your reseller username (e.g. "rizzosai"), not your email address.</p>
-        </div>
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">OpenSRS API Key</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, opensrs_api_key: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="password" 
-            value={settings.opensrs_api_key}
-            onChange={e => setSettings({...settings, opensrs_api_key: e.target.value})}
-            className="w-full p-2 border rounded"
-            placeholder="Your OpenSRS API Key"
-          />
-          <button 
-            onClick={() => handleTestConnection('opensrs')}
-            disabled={!!testing || !settings.opensrs_api_key}
-            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
-          >
-            {testing === 'opensrs' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-            Test OpenSRS Connection
-          </button>
-        </div>
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-sm font-medium">NameSilo API Key</label>
-            <button 
-              type="button"
-              onClick={() => setSettings({...settings, namesilo_api_key: ''})}
-              className="text-xs text-red-600 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-          <input 
-            type="password" 
-            value={settings.namesilo_api_key}
-            onChange={e => setSettings({...settings, namesilo_api_key: e.target.value})}
-            className="w-full p-2 border rounded"
-            placeholder="Your NameSilo API Key"
-          />
-          <button 
-            onClick={() => handleTestConnection('namesilo')}
-            disabled={!!testing || !settings.namesilo_api_key}
-            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 disabled:opacity-50"
-          >
-            {testing === 'namesilo' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-            Test NameSilo Connection
-          </button>
         </div>
 
         <div className="pt-6 border-t border-zinc-100">
@@ -598,36 +492,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              id="namecheap_sandbox"
-              checked={settings.namecheap_sandbox}
-              onChange={e => setSettings({...settings, namecheap_sandbox: e.target.checked})}
-              className="w-4 h-4"
-            />
-            <label htmlFor="namecheap_sandbox" className="text-sm font-medium">Namecheap Sandbox</label>
-          </div>
-          <div className="flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              id="opensrs_sandbox"
-              checked={settings.opensrs_sandbox}
-              onChange={e => setSettings({...settings, opensrs_sandbox: e.target.checked})}
-              className="w-4 h-4"
-            />
-            <label htmlFor="opensrs_sandbox" className="text-sm font-medium">OpenSRS Sandbox</label>
-          </div>
-          <div className="flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              id="namesilo_sandbox"
-              checked={settings.namesilo_sandbox}
-              onChange={e => setSettings({...settings, namesilo_sandbox: e.target.checked})}
-              className="w-4 h-4"
-            />
-            <label htmlFor="namesilo_sandbox" className="text-sm font-medium">NameSilo Sandbox</label>
-          </div>
         </div>
         <button 
           onClick={handleSave}
@@ -637,15 +501,6 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
           {saving ? <Loader2 className="animate-spin" /> : <Save size={16} />}
           Save Settings
         </button>
-        {testResult && (
-          <div className={cn(
-            "p-4 rounded-xl flex items-center gap-3 text-sm font-bold animate-in fade-in slide-in-from-top-2 duration-300",
-            testResult.success ? "bg-green-50 text-green-700 border border-green-100" : "bg-red-50 text-red-700 border border-red-100"
-          )}>
-            {testResult.success ? <ShieldCheck className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-            {testResult.message}
-          </div>
-        )}
 
         {message && (
           <div className="p-4 bg-blue-50 text-blue-700 border border-blue-100 rounded-xl text-sm font-bold">

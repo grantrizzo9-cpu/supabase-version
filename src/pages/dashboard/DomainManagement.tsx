@@ -1,5 +1,6 @@
 import { Globe, ExternalLink, Info, CheckCircle2, ArrowRight, Settings, ShieldCheck, Server, HelpCircle, Loader2, Rocket, Trash2, ChevronDown, Zap, Search, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useOutletContext, useSearchParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { User } from 'firebase/auth';
@@ -7,9 +8,7 @@ import DNSInstructions from '../../components/DNSInstructions';
 import DNSUpdateForm from '../../components/DNSUpdateForm';
 import DomainConnector from '../../components/DomainConnector';
 import PricingContent from '../../components/PricingContent';
-import { useSearchParams, useNavigate } from 'react-router-dom';
 import HostingAssistant from '../../components/HostingAssistant';
-
 import { BASE_URL } from '../../constants';
 
 interface DomainManagementProps {
@@ -17,6 +16,7 @@ interface DomainManagementProps {
 }
 
 export default function DomainManagement({ user }: DomainManagementProps) {
+  const { hasPremiumPackage } = useOutletContext<{ hasPremiumPackage: boolean }>();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('connect');
   const [verifying, setVerifying] = useState(false);
@@ -415,7 +415,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   };
 
   return (
-    <>
+    <div className="space-y-4 max-w-5xl mx-auto pb-6">
       {/* Help Modal */}
       {isHelpModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-300">
@@ -520,7 +520,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
         </div>
       )}
 
-      <div className="space-y-4 max-w-5xl mx-auto pb-6">
       <button onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-zinc-500 hover:text-zinc-900 font-bold transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
@@ -582,28 +581,37 @@ export default function DomainManagement({ user }: DomainManagementProps) {
         )}
 
       {/* Tabs */}
-      <div className="flex space-x-1 bg-zinc-100/50 p-1 rounded-xl w-fit">
-        <button
-          onClick={() => setActiveTab('buy')}
-          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
-            activeTab === 'buy'
-              ? 'bg-white text-blue-600 shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-          }`}
-        >
-          1. Buy a Domain
-        </button>
-        <button
-          onClick={() => setActiveTab('connect')}
-          className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
-            activeTab === 'connect'
-              ? 'bg-white text-red-600 shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-          }`}
-        >
-          2. Connect Your Domain
-        </button>
-      </div>
+      {hasPremiumPackage && (
+        <div className="flex space-x-1 bg-zinc-100/50 p-1 rounded-xl w-fit">
+          <button
+            onClick={() => setActiveTab('buy')}
+            className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
+              activeTab === 'buy'
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+            }`}
+          >
+            1. Buy a Domain
+          </button>
+          <button
+            onClick={() => setActiveTab('connect')}
+            className={`px-4 py-2 rounded-lg font-medium text-xs transition-all ${
+              activeTab === 'connect'
+                ? 'bg-white text-red-600 shadow-sm'
+                : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+            }`}
+          >
+            2. Connect Your Domain
+          </button>
+        </div>
+      )}
+      {!hasPremiumPackage && (
+        <div className="p-6 bg-amber-50 border border-amber-100 rounded-2xl">
+          <p className="text-sm text-amber-800">
+            Domain connection is only available for the Franchise plan ($999). Please upgrade your plan to connect your own domains.
+          </p>
+        </div>
+      )}
 
       {/* Simple Setup tab removed as requested */}
 
@@ -626,13 +634,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 placeholder="yourdomain.com"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
-              />
-              <input 
-                type="text"
-                placeholder="Optional: Your NameSilo API Key"
-                value={customApiKey}
-                onChange={(e) => setCustomApiKey(e.target.value)}
                 className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
               />
               <button 
@@ -765,419 +766,27 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               <div className="flex gap-6">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">1</div>
                 <div className="space-y-3 pt-1 w-full">
-                  <h3 className="text-lg font-bold text-zinc-900">Log into your Registrar & Find DNS Settings</h3>
+                  <h3 className="text-lg font-bold text-zinc-900">Update Name Servers</h3>
                   <p className="text-zinc-600">
-                    Log into your domain registrar account (where you bought your domain), and go to the <strong>Domain List</strong>. 
-                    Click the "Manage" button next to your domain, then find the "DNS" or "Advanced DNS" settings.
+                    To connect your domain via Cloudflare, log into your domain registrar (where you bought your domain) and locate the <strong>Name Server</strong> settings.
                   </p>
-                  
-                  {serverIp && (
-                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-blue-700">
-                          <ShieldCheck className="w-4 h-4" />
-                          <span className="text-sm font-bold uppercase tracking-wider">Registrar API Whitelisting</span>
-                        </div>
-                        <button 
-                          onClick={() => navigate('/dashboard/registrar-settings')}
-                          className="text-[10px] font-bold text-blue-600 hover:text-blue-700 underline flex items-center gap-1"
-                        >
-                          <Settings className="w-3 h-3" /> Edit API Keys
-                        </button>
-                      </div>
-                      <p className="text-xs text-blue-600 leading-relaxed">
-                        If you are using <strong>Namecheap</strong> or <strong>OpenSRS</strong> API, you must whitelist our server's IP address in your registrar's security settings to allow automatic connection. <strong>NameSilo</strong> usually does not require this.
-                      </p>
-                      <div className="flex items-center justify-between bg-white p-3 rounded-lg border border-blue-200">
-                        <code className="text-sm font-mono font-bold text-blue-900">{serverIp}</code>
-                        <button 
-                          onClick={() => {
-                            navigator.clipboard.writeText(serverIp);
-                            alert('IP Address copied to clipboard!');
-                          }}
-                          className="text-[10px] font-bold text-blue-600 hover:text-blue-700 uppercase"
-                        >
-                          Copy IP
-                        </button>
-                      </div>
-
-                      <div className="bg-white/50 p-4 rounded-xl border border-blue-100 space-y-3">
-                        <h4 className="text-xs font-bold text-blue-900 flex items-center gap-2">
-                          <Info className="w-3 h-3" /> How to Whitelist & Get API Keys:
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <p className="text-[10px] font-bold text-blue-800">Namecheap:</p>
-                            <ol className="text-[10px] text-blue-700 list-decimal list-inside space-y-1">
-                              <li>Go to Profile &gt; Tools &gt; Namecheap API.</li>
-                              <li>Enable API access and copy your Key.</li>
-                              <li>Add the IP above to "Whitelisted IPs".</li>
-                              <li><a href="https://www.namecheap.com/support/knowledgebase/article.aspx/9739/2203/how-to-whitelist-ip-address-for-api/" target="_blank" className="underline">Full Guide</a></li>
-                            </ol>
-                          </div>
-                          <div className="space-y-2">
-                            <p className="text-[10px] font-bold text-blue-800">OpenSRS:</p>
-                            <ol className="text-[10px] text-blue-700 list-decimal list-inside space-y-1">
-                              <li>Log in to your OpenSRS Reseller Web Interface.</li>
-                              <li>Go to Account Settings &gt; API Settings.</li>
-                              <li>Add the IP above to the "API IP Whitelist".</li>
-                              <li><a href="https://kb.opensrs.com/hc/en-us/articles/204201348-API-IP-whitelisting" target="_blank" className="underline">Full Guide</a></li>
-                            </ol>
-                          </div>
-                        </div>
-                        <div className="pt-2 border-t border-blue-100">
-                          <p className="text-[10px] text-blue-600 italic">
-                            Once whitelisted, go to your <button onClick={() => navigate('/dashboard/registrar-settings')} className="font-bold underline">Registrar Settings</button> to save your keys.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Step 2 */}
-              <div className="flex gap-6">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">2</div>
-                <div className="space-y-3 pt-1 w-full">
-                  <h3 className="text-lg font-bold text-zinc-900">Delete Old Records & Add New Ones</h3>
+                  <div className="bg-zinc-900 text-white p-4 rounded-xl font-mono text-sm space-y-2">
+                    <p>NS alberto.ns.cloudflare.com</p>
+                    <p>NS ashley.ns.cloudflare.com</p>
+                  </div>
                   <p className="text-zinc-600">
-                    Delete any existing "A" records or "CNAME" records that point to other services. 
-                    Then, add these exact records to point your domain to our hosting servers:
+                    Replace your current name servers with the two listed above. Save your changes.
                   </p>
-                  
-                  <DNSInstructions registrar={registrar} instructions={dnsInstructions} />
-                  
-                  <div className="mt-8">
-                    <DNSUpdateForm 
-                      onUpdateSuccess={(res) => alert('DNS Updated: ' + JSON.stringify(res))}
-                      onUpdateError={(err) => alert('Error: ' + err)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex gap-6">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold">3</div>
-                <div className="space-y-4 pt-1 w-full">
-                  <h3 className="text-lg font-bold text-zinc-900">Select Website & Enter Domain</h3>
-                  <p className="text-zinc-600">
-                    Choose which website you want to point your domain to, then enter the domain name.
-                  </p>
-                  
-                  <div className="max-w-md space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-zinc-400 uppercase">Select Website</label>
-                      <div className="relative">
-                        <select
-                          value={selectedSiteId}
-                          onChange={(e) => setSelectedSiteId(e.target.value)}
-                          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors appearance-none"
-                          disabled={loadingWebsites}
-                        >
-                          {loadingWebsites ? (
-                            <option>Loading your websites...</option>
-                          ) : websites.length === 0 ? (
-                            <option>No live websites found</option>
-                          ) : (
-                            websites.map((site) => (
-                              <option key={site.id} value={site.id}>
-                                {site.websiteName || site.id}
-                              </option>
-                            ))
-                          )}
-                        </select>
-                        <ChevronDown className="w-5 h-5 text-zinc-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      </div>
-                      {websites.length === 0 && !loadingWebsites && (
-                        <p className="text-xs text-red-500 mt-1">
-                          You need to publish a website first before you can connect a domain.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-zinc-400 uppercase">Registrar</label>
-                        {registrarSettings && (
-                          <div className="flex items-center gap-2">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                              registrarSettings[`${registrar}_sandbox`] ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
-                            }`}>
-                              {registrarSettings[`${registrar}_sandbox`] ? 'Sandbox Mode' : 'Production Mode'}
-                            </span>
-                            <button 
-                              onClick={() => {
-                                const fetchSettings = async () => {
-                                  if (!user) return;
-                                  const token = await user.getIdToken();
-                                  const res = await fetch(`/api/registrar/settings/${user.uid}`, {
-                                    headers: { 'Authorization': `Bearer ${token}` }
-                                  });
-                                  const data = await res.json();
-                                  setRegistrarSettings(data);
-                                };
-                                fetchSettings();
-                              }}
-                              className="p-1 hover:bg-zinc-100 rounded-full transition-colors"
-                              title="Refresh Settings"
-                            >
-                              <RefreshCw className="w-3 h-3 text-zinc-400" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <div className="relative">
-                        <select
-                          value={registrar}
-                          onChange={(e) => setRegistrar(e.target.value as 'namecheap' | 'opensrs' | 'namesilo')}
-                          className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors appearance-none"
-                        >
-                          <option value="namecheap">Namecheap</option>
-                          <option value="opensrs">OpenSRS</option>
-                          <option value="namesilo">NameSilo</option>
-                        </select>
-                        <ChevronDown className="w-5 h-5 text-zinc-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-zinc-400 uppercase">Your Domain Name</label>
-                      <input 
-                        type="text"
-                        placeholder="example.com"
-                        value={domainToConnect}
-                        onChange={(e) => setDomainToConnect(e.target.value)}
-                        className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
-                      />
-                    </div>
-                    
-                    <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                      <p className="text-[10px] text-amber-800 leading-relaxed">
-                        <strong>Important:</strong> You must click <strong>"Deploy Website"</strong> below at least once before using "Connect Domain Automatically" to ensure your unique security records are generated.
-                      </p>
-                    </div>
-                    
-                    <p className="text-xs text-zinc-400">
-                      Note: You must own a domain name for this to work. If you haven't bought one yet, go to the "1. Get a Domain" tab.
-                    </p>
-
-                    <div className="flex flex-col gap-3">
-                      <button
-                        type="button"
-                        onClick={() => handleVerify(false)}
-                        disabled={verifying}
-                        className="w-full px-6 py-4 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2 shadow-lg"
-                      >
-                        {verifying ? (
-                          <>
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                            Deploying...
-                          </>
-                        ) : (
-                          <>
-                            <Rocket className="w-5 h-5" />
-                            1. Deploy Website (Required First)
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          console.log('Connect button clicked');
-                          handleAutoConnect();
-                        }}
-                        disabled={verifying}
-                        className="w-full px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all disabled:bg-zinc-400 flex items-center justify-center gap-2"
-                      >
-                        {verifying ? (
-                          <>
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                            Configuring...
-                          </>
-                        ) : (
-                          <>
-                            <Rocket className="w-5 h-5" />
-                            2. Connect Domain Automatically
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setVerifying(true);
-                          setVerificationResult(null);
-                          try {
-                            const dnsResponse = await fetch('/api/dns/verify', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ domain: domainToConnect })
-                            });
-                            const dnsData = await dnsResponse.json();
-                            if (dnsData.aRecordValid || dnsData.cnameRecordValid || dnsData.txtRecordValid || dnsData.acmeRecordValid) {
-                              setVerificationResult(`DNS records for ${domainToConnect} are propagated correctly!`);
-                            } else {
-                              let errorMsg = `DNS not found yet. We checked ${domainToConnect} (A), www.${domainToConnect} (CNAME), and ${domainToConnect} (TXT). `;
-                              
-                              if (dnsData.nameservers?.length > 0) {
-                                errorMsg += `Detected Nameservers: [${dnsData.nameservers.join(', ')}]. `;
-                              } else {
-                                errorMsg += `No nameservers detected. `;
-                              }
-
-                              if (dnsData.foundARecords?.length > 0) {
-                                errorMsg += `Found A records: [${dnsData.foundARecords.join(', ')}]. `;
-                              } else {
-                                errorMsg += `No A records found. `;
-                              }
-                              if (dnsData.foundCnameRecords?.length > 0) {
-                                errorMsg += `Found CNAME records for 'www': [${dnsData.foundCnameRecords.join(', ')}]. `;
-                              } else {
-                                errorMsg += `No CNAME records found for 'www'. `;
-                              }
-                              if (dnsData.foundAcmeRecords?.length > 0) {
-                                errorMsg += `Found CNAME records for '_acme-challenge': [${dnsData.foundAcmeRecords.join(', ')}]. `;
-                              } else {
-                                errorMsg += `No CNAME records found for '_acme-challenge'. `;
-                              }
-                              setVerificationResult(errorMsg + "Propagation can take up to 24-48 hours, but usually happens in minutes.");
-                            }
-                          } catch (err) {
-                            setVerificationResult('Error checking DNS. Please try again.');
-                          } finally {
-                            setVerifying(false);
-                          }
-                        }}
-                        disabled={verifying}
-                        className="w-full px-6 py-3 bg-zinc-100 text-zinc-700 font-bold rounded-xl hover:bg-zinc-200 transition-all disabled:bg-zinc-100 flex items-center justify-center gap-2"
-                      >
-                        {verifying ? (
-                          <>
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                            Checking...
-                          </>
-                        ) : (
-                          <>
-                            <ShieldCheck className="w-5 h-5" />
-                            3. Check DNS Propagation
-                          </>
-                        )}
-                      </button>
-
-                      {verificationResult && !verificationResult.includes('Success') && (
-                        <div className="flex flex-col gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleVerify(true)}
-                            disabled={verifying}
-                            className="w-full px-6 py-3 bg-white border border-zinc-200 text-zinc-600 font-bold rounded-xl hover:bg-zinc-50 transition-all flex items-center justify-center gap-2"
-                          >
-                            <Rocket className="w-5 h-5" />
-                            Force Connect Anyway
-                          </button>
-                          
-                          <button
-                            type="button"
-                            onClick={handleDisconnect}
-                            disabled={verifying}
-                            className="w-full px-6 py-3 bg-red-50 border border-red-100 text-red-600 font-bold rounded-xl hover:bg-red-100 transition-all flex items-center justify-center gap-2"
-                          >
-                            <Trash2 className="w-5 h-5" />
-                            Disconnect Domain
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {verificationResult && (
-                    <div className={`p-4 rounded-xl border ${(verificationResult.includes('Success') || verificationResult.includes('propagated correctly')) ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'}`}>
-                      <p className="text-sm font-medium">
-                        {verificationResult}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Help Box */}
-          <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 flex flex-col gap-6">
-            <div className="flex gap-4 items-start">
-              <HelpCircle className="w-6 h-6 text-zinc-400 flex-shrink-0 mt-1" />
-              <div>
-                <h4 className="font-bold text-zinc-900">Need help?</h4>
-                <p className="text-sm text-zinc-600 mt-1">
-                  If you get stuck adding these records, your domain registrar's support team can help. Just tell them: 
-                  <em className="block mt-2 text-zinc-800 bg-white p-2 rounded border border-zinc-200">
-                    "I need to point my domain to an external host. Can you help me add A records pointing to {dnsInstructions?.aRecords?.join(', ') || '216.239.32.21, 216.239.34.21'}, a TXT record for '{dnsInstructions?.txtRecord || 'fah-claim=...'}', a CNAME record for '{dnsInstructions?.acmeCname || '_acme-challenge...'}' pointing to '{dnsInstructions?.acmeTarget || '...authorize.certificatemanager.goog.'}', and a CNAME record for 'www' pointing to {dnsInstructions?.cname || 'ghs.googlehosted.com'}?"
-                  </em>
-                </p>
-              </div>
-            </div>
-
-            <div className="border-t border-zinc-200 pt-6">
-              <h4 className="font-bold text-zinc-900 mb-4">DNS Records Explained</h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">A Record</span>
-                  </div>
-                  <p className="text-xs text-zinc-600 leading-relaxed">
-                    <strong>The "Address" record.</strong> This points your domain (e.g., <code className="bg-zinc-100 px-1 rounded">rizzosai.com</code>) directly to our server's IP address. It's the most common way to connect a domain.
-                  </p>
-                  <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">34.170.109.5</code>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-bold rounded uppercase">CNAME Record</span>
-                  </div>
-                  <p className="text-xs text-zinc-600 leading-relaxed">
-                    <strong>The "Alias" record.</strong> This points a subdomain (like <code className="bg-zinc-100 px-1 rounded">www</code>) to another domain name instead of an IP. We use this to handle your SSL certificate and traffic routing.
-                  </p>
-                  <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">www</code> → <code className="text-zinc-600">ghs.googlehosted.com</code>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-bold rounded uppercase">TXT Record</span>
-                  </div>
-                  <p className="text-xs text-zinc-600 leading-relaxed">
-                    <strong>The "Text" record.</strong> This is used for domain ownership verification. It doesn't point traffic anywhere; it just proves to Firebase that you own the domain you're trying to connect.
-                  </p>
-                  <div className="text-[10px] text-zinc-400 bg-zinc-100/50 p-2 rounded">
-                    Example: <code className="text-zinc-600">rizzosai.com</code> → <code className="text-zinc-600">fah-claim=...</code>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       )}
-      {/* Plan Upgrades */}
-      <div className="mt-20 pt-20 border-t border-zinc-100">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl font-bold text-zinc-900 mb-2">Need more power?</h2>
-          <p className="text-zinc-500">Upgrade your plan to unlock more websites, AI credits, and advanced hosting features.</p>
-        </div>
-        <PricingContent forcedReferrer={userReferrer} />
-      </div>
+      <HostingAssistant 
+        isOpen={isAssistantOpen} 
+        onClose={() => setIsAssistantOpen(false)} 
+      />
     </div>
-    <HostingAssistant 
-      isOpen={isAssistantOpen} 
-      onClose={() => setIsAssistantOpen(false)} 
-    />
-    </>
   );
 }
