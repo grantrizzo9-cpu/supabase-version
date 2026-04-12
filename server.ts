@@ -321,6 +321,34 @@ async function getAndRotateReferrer() {
   }
 }
 
+// Helper to get the next 3 referrers for a given level
+async function getNextThreeReferrers(level: number) {
+  if (!db) return [];
+  try {
+    const rotatorSnapshot = await db.collection('rotator')
+      .where('level', '==', level)
+      .orderBy('createdAt', 'asc')
+      .limit(3)
+      .get();
+
+    const referrers = [];
+    for (const doc of rotatorSnapshot.docs) {
+      const data = doc.data();
+      const userDoc = await db.collection('users').doc(data.userId).get();
+      if (userDoc.exists) {
+        referrers.push({
+          username: userDoc.data().username,
+          userId: data.userId
+        });
+      }
+    }
+    return referrers;
+  } catch (err) {
+    console.error('Error in getNextThreeReferrers:', err);
+    return [];
+  }
+}
+
 import sgMail from '@sendgrid/mail';
 import { initializeApp as initializeClientApp } from 'firebase/app';
 import { 
@@ -339,23 +367,14 @@ if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }
 
-async function sendEmail(to: string, subject: string, html: string) {
+async function sendEmail(to: string, subject: string, html: string, templateId?: string, templateData?: any) {
   const senderApiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
-  const sendgridApiKey = process.env.SENDGRID_API_KEY;
-
-  console.log('Email Service Check:', { 
-    sender: senderApiKey ? 'Configured' : 'Not Set', 
-    sendgrid: sendgridApiKey ? 'Configured' : 'Not Set' 
-  });
-
   const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
 
-  // Prefer Sender.net if configured (as requested by user)
   if (senderApiKey) {
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
-      // Sender.net v1 API expects specific structure
-      const payload = {
+      const payload: any = {
         from: {
           email: fromAddress,
           name: 'Rizzos AI'
@@ -367,10 +386,16 @@ async function sendEmail(to: string, subject: string, html: string) {
           }
         ],
         subject: subject,
-        html: html
       };
 
-      const response = await axios.post('https://api.sender.net/v1/emails', payload, {
+      if (templateId) {
+        payload.template_id = templateId;
+        payload.data = templateData;
+      } else {
+        payload.html = html;
+      }
+
+      const response = await axios.post('https://api.sender.net/v2/emails', payload, {
         headers: {
           'Authorization': `Bearer ${senderApiKey}`,
           'Content-Type': 'application/json',
@@ -381,7 +406,7 @@ async function sendEmail(to: string, subject: string, html: string) {
       return;
     } catch (err: any) {
       console.error('Error sending email via Sender.net:', err.response?.data || err.message);
-      throw err; // Throw error if Sender.net fails
+      throw err;
     }
   } else {
     console.log('No Sender.net API key configured, skipping email:', { to, subject });
@@ -482,6 +507,11 @@ async function activateUserPlan(userId: string, planName: string) {
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
 
+  const userDoc = await userRef.get();
+  const userData = userDoc.data();
+  const userEmail = userData?.email;
+  const userName = userData?.username || 'there';
+
   await db.collection('affiliateProfiles').doc(userId).update({ 
     plan: planName,
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -540,6 +570,31 @@ async function activateUserPlan(userId: string, planName: string) {
         });
       }
     }
+  }
+
+  // 3. Send Upgrade Email
+  if (userEmail) {
+    const referrers = await getNextThreeReferrers(planLevel);
+    
+    // Force the first referrer to be rentapog
+    const firstReferrer = { username: 'rentapog', userId: 'rentapog' };
+    const displayReferrers = referrers.length > 0 ? [firstReferrer, ...referrers.slice(0, 2)] : [firstReferrer];
+
+    const referralLinks = displayReferrers.map(r => `<a href="${getFullUrl(`/?ref=${r.username}`)}">${r.username}</a>`).join(', ');
+
+    await sendEmail(
+      userEmail,
+      `Upgrade Successful: Welcome to ${planName}!`,
+      `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+          <h2 style="color: #dc2626;">Hi ${userName},</h2>
+          <p>Congratulations! Your account has been upgraded to the <strong>${planName}</strong> plan.</p>
+          <p>Here are some users you might be interested in at this level: ${referralLinks}</p>
+          <br />
+          <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
+        </div>
+      `
+    );
   }
 }
 
@@ -1435,7 +1490,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       // Add to group if groupId is provided
       if (groupId) {
         try {
-          await axios.post('https://api.sender.net/v1/subscribers', {
+          await axios.post('https://api.sender.net/v2/subscribers', {
             email: email,
             firstname: name,
             groups: [groupId]
@@ -1452,7 +1507,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // Send welcome email via Sender.net
       const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
-      await axios.post('https://api.sender.net/v1/emails', {
+      await axios.post('https://api.sender.net/v2/emails', {
         from: {
           email: fromAddress,
           name: 'Rizzos AI'
@@ -2678,6 +2733,9 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
     try {
       console.log('Calling sendEmail for:', to);
+      const referrers = await getNextThreeReferrers(1); // Assuming level 1 for welcome email
+      const referralLinks = referrers.map(r => `<a href="${getFullUrl(`/ref/${r.username}`)}">${r.username}</a>`).join(', ');
+
       await sendEmail(
         to,
         `Welcome to ${domainName}!`,
@@ -2685,7 +2743,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #dc2626;">Hi ${name},</h2>
             <p>Thanks for subscribing to <strong>${domainName}</strong>! We're thrilled to have you with us.</p>
-            <p>You'll be receiving our latest updates, exclusive offers, and expert insights soon.</p>
+            <p>Here are some users you might be interested in: ${referralLinks}</p>
             <br />
             <p>Best regards,<br /><strong>The ${domainName} Team</strong></p>
           </div>
