@@ -534,7 +534,9 @@ export default function WebsiteBuilder() {
       // Update Domain Mapping
       if (domainName) {
         try {
-          await setDoc(doc(db, 'domain_mappings', domainName), {
+          // Sanitize domainName to prevent slashes which cause invalid document paths
+          const sanitizedDomain = domainName.replace(/\//g, '_');
+          await setDoc(doc(db, 'domain_mappings', sanitizedDomain), {
             userId: auth.currentUser.uid,
             siteId: siteId,
             updatedAt: serverTimestamp()
