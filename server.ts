@@ -395,7 +395,7 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
         payload.html = html;
       }
 
-      const response = await axios.post('https://api.sender.net/v2/emails', payload, {
+      const response = await axios.post('https://api.sender.net/v1/emails', payload, {
         headers: {
           'Authorization': `Bearer ${senderApiKey}`,
           'Content-Type': 'application/json',
