@@ -1,4 +1,4 @@
-import { Settings, Zap, LogOut, Home, CreditCard, Lock, Star } from 'lucide-react';
+import { Settings, Zap, LogOut, Home, CreditCard, Lock, Star, Clock } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { clsx, type ClassValue } from 'clsx';
