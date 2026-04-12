@@ -159,7 +159,9 @@ export default function MainDashboard() {
       .then(res => res.json())
       .then(data => {
         if (data.bitcoin_affiliate_link) {
-          setBitcoinAffiliateLink(data.bitcoin_affiliate_link);
+          // If user has a custom affiliate link, use it, otherwise use the default
+          const userLink = userData?.bitcoinAffiliateLink || data.bitcoin_affiliate_link;
+          setBitcoinAffiliateLink(userLink);
         }
       })
       .catch(err => console.error('Error fetching public settings:', err));
@@ -170,7 +172,7 @@ export default function MainDashboard() {
       unsubscribeTodos();
       unsubscribeEarnings();
     };
-  }, [auth.currentUser?.uid]);
+  }, [auth.currentUser?.uid, userData?.bitcoinAffiliateLink]);
 
   const handleAddTodo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -751,10 +753,7 @@ export default function MainDashboard() {
         })}
         
         {/* Bitcoin Affiliate Card */}
-        <motion.a
-          href={bitcoinAffiliateLink}
-          target="_blank"
-          rel="noopener noreferrer"
+        <motion.div
           whileHover={{ y: -4 }}
           className="p-8 rounded-3xl bg-orange-50 border border-orange-100 shadow-sm hover:shadow-md transition-all group"
         >
@@ -763,14 +762,24 @@ export default function MainDashboard() {
               <div className="w-8 h-8 flex items-center justify-center font-bold text-2xl">₿</div>
             </div>
             <div className="px-3 py-1 bg-orange-200 text-orange-800 text-[10px] font-bold rounded-full uppercase tracking-wider">
-              No Fees
+              Your Link
             </div>
           </div>
-          <div className="text-2xl font-black mb-2 text-zinc-900">Buy Bitcoin</div>
-          <div className="text-sm font-bold text-orange-600 uppercase tracking-wider flex items-center gap-2">
-            Get Started <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+          <div className="text-xl font-black mb-2 text-zinc-900 truncate">Your Affiliate Link</div>
+          <div className="text-[10px] font-mono text-orange-700 bg-orange-100 p-2 rounded-lg mb-4 break-all">
+            {bitcoinAffiliateLink}
           </div>
-        </motion.a>
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(bitcoinAffiliateLink);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="text-sm font-bold text-orange-600 uppercase tracking-wider flex items-center gap-2 hover:text-orange-700"
+          >
+            {copied ? 'Copied!' : 'Copy Link'} <Copy className="w-4 h-4" />
+          </button>
+        </motion.div>
       </div>
 
       {/* Deploy Website Section */}

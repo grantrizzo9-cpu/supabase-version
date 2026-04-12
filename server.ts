@@ -1,4 +1,5 @@
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
+import { DomainsClient } from '@google-cloud/run';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -353,7 +354,7 @@ async function sendEmail(to: string, subject: string, html: string) {
   if (senderApiKey) {
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
-      // Sender.net v2 API expects specific structure
+      // Sender.net v1 API expects specific structure
       const payload = {
         from: {
           email: fromAddress,
@@ -369,7 +370,7 @@ async function sendEmail(to: string, subject: string, html: string) {
         html: html
       };
 
-      const response = await axios.post('https://api.sender.net/v2/emails', payload, {
+      const response = await axios.post('https://api.sender.net/v1/emails', payload, {
         headers: {
           'Authorization': `Bearer ${senderApiKey}`,
           'Content-Type': 'application/json',
@@ -380,31 +381,10 @@ async function sendEmail(to: string, subject: string, html: string) {
       return;
     } catch (err: any) {
       console.error('Error sending email via Sender.net:', err.response?.data || err.message);
-      // Fallback to SendGrid if Sender fails
-    }
-  }
-
-  if (sendgridApiKey) {
-    console.log(`Attempting to send email via SendGrid from: ${fromAddress} to: ${to}`);
-    try {
-      const msg = {
-        from: fromAddress,
-        to,
-        subject,
-        html,
-        tracking_settings: {
-          click_tracking: { enable: false },
-          open_tracking: { enable: false }
-        }
-      };
-      await sgMail.send(msg);
-      console.log('Email sent successfully via SendGrid');
-    } catch (err: any) {
-      console.error(`Error sending email via SendGrid:`, err.response?.body || err.message);
-      throw err;
+      throw err; // Throw error if Sender.net fails
     }
   } else {
-    console.log('No email service configured, skipping email:', { to, subject });
+    console.log('No Sender.net API key configured, skipping email:', { to, subject });
   }
 }
 
@@ -1455,7 +1435,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       // Add to group if groupId is provided
       if (groupId) {
         try {
-          await axios.post('https://api.sender.net/v2/subscribers', {
+          await axios.post('https://api.sender.net/v1/subscribers', {
             email: email,
             firstname: name,
             groups: [groupId]
@@ -1472,7 +1452,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // Send welcome email via Sender.net
       const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
-      await axios.post('https://api.sender.net/v2/emails', {
+      await axios.post('https://api.sender.net/v1/emails', {
         from: {
           email: fromAddress,
           name: 'Rizzos AI'
@@ -3031,56 +3011,42 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         return res.status(403).json({ 
           error: `Plan limit reached. Your ${plan} plan allows up to ${maxSites} custom domains. Please upgrade to add more.` 
         });
-      }
+            // 2. Connect domain using Cloud Run Domain Mapping API
+      const projectId = 'gen-lang-client-0406469660';
+      const location = 'asia-east1';
+      const serviceName = process.env.K_SERVICE || 'rizzosai';
 
-      // 2. Simulate Firebase Hosting site creation
-      // In production, you'd use the Firebase Hosting API here.
-      console.log(`Simulating Firebase Hosting site creation for ${domain}`);
+      const domainsClient = new DomainsClient();
+      const parent = `projects/${projectId}/locations/${location}/services/${serviceName}`;
       
-      const instructions = {
-        aRecords: ['216.239.32.21', '216.239.34.21', '216.239.36.21', '216.239.38.21'],
-        txtRecord: `fah-claim=${Math.random().toString(36).substring(2, 15)}`,
-        cname: 'ghs.googlehosted.com',
-        acmeCname: `_acme-challenge_${Math.random().toString(36).substring(2, 15)}`,
-        acmeTarget: `${Math.random().toString(36).substring(2, 15)}.10.authorize.certificatemanager.goog.`
-      };
-
-      // Save instructions for later use by auto-config
-      await db.collection('domain_configs').doc(domain.toLowerCase()).set({
-        userId,
-        siteId,
-        instructions,
-        updatedAt: new Date().toISOString()
+      const [operation] = await domainsClient.createDomainMapping({
+        parent,
+        domainMappingId: domain.toLowerCase(),
+        domainMapping: {
+          routeName: serviceName,
+          certificateMode: 'AUTOMATIC',
+        },
       });
-      
-      // We'll store the mapping so the renderer knows which site to show
+
+      await operation.promise();
+
+      // 3. Save mapping to Firestore
       await db.collection('domain_mappings').doc(domain.toLowerCase()).set({
         userId,
         siteId,
         domain: domain.toLowerCase(),
-        provider: 'firebase',
-        createdAt: new Date().toISOString()
-      });
-
-      await db.collection('domain_mappings').doc(`www.${domain.toLowerCase()}`).set({
-        userId,
-        siteId,
-        domain: `www.${domain.toLowerCase()}`,
-        provider: 'firebase',
+        provider: 'cloud-run',
         createdAt: new Date().toISOString()
       });
 
       res.json({ 
         success: true, 
-        message: 'Domain connected successfully to our hosting platform.',
-        instructions
+        message: 'Domain connected successfully to Cloud Run.'
       });
     } catch (error: any) {
-      console.error('Firebase Hosting Error:', error);
+      console.error('Cloud Run Domain Mapping Error:', error);
       res.status(500).json({ 
-        error: 'Failed to connect domain to Firebase Hosting',
-        details: error.message,
-        dbInitialized: !!db
+        error: `Failed to connect domain to Cloud Run: ${error.message}`
       });
     }
   });

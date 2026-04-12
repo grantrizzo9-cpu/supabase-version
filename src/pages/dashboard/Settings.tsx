@@ -87,6 +87,7 @@ export default function Settings() {
       });
       await updateDoc(doc(db, 'users', auth.currentUser.uid), {
         defaultAffiliateLink: defaultAffiliateLink,
+        sharingDomain: userData?.sharingDomain || '',
         apiKeys: apiKeys
       });
       setSuccess(true);
@@ -308,6 +309,19 @@ export default function Settings() {
                     className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
                   />
                   <p className="text-xs text-zinc-400">This link will be automatically used when generating new websites.</p>
+                </div>
+                <div className="space-y-2 pt-4 border-t border-zinc-100">
+                  <label htmlFor="sharing-domain" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Sharing Domain</label>
+                  <input
+                    id="sharing-domain"
+                    name="sharing-domain"
+                    type="text"
+                    placeholder="yourdomain.com"
+                    value={userData?.sharingDomain || ''}
+                    onChange={(e) => setUserData({...userData, sharingDomain: e.target.value})}
+                    className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                  />
+                  <p className="text-xs text-zinc-400">If you have a custom domain connected, enter it here to use it for social sharing instead of the default link.</p>
                 </div>
               </div>
 

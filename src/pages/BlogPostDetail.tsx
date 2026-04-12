@@ -3,10 +3,14 @@ import { Calendar, User, ArrowLeft, Tag } from 'lucide-react';
 import { blogPosts } from '../data/blogPosts';
 import Footer from '../components/Footer';
 import { motion } from 'framer-motion';
+import { useState, useEffect } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 
 export default function BlogPostDetail() {
   const { id } = useParams();
   const post = blogPosts.find(p => p.id === id);
+  const [sharingDomain, setSharingDomain] = useState<string | null>(null);
 
   // Get active ref
   const { search } = window.location;
@@ -19,11 +23,32 @@ export default function BlogPostDetail() {
   }
   const activeRef = urlRef || localRef;
 
+  useEffect(() => {
+    const fetchSharingDomain = async () => {
+      if (!activeRef) return;
+      try {
+        const usernameDoc = await getDoc(doc(db, 'usernames', activeRef.toLowerCase()));
+        if (usernameDoc.exists()) {
+          const uid = usernameDoc.data().uid;
+          const userDoc = await getDoc(doc(db, 'users', uid));
+          if (userDoc.exists()) {
+            setSharingDomain(userDoc.data().sharingDomain || null);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching sharing domain:', err);
+      }
+    };
+    fetchSharingDomain();
+  }, [activeRef]);
+
   const getLink = (path: string) => {
     if (!activeRef) return path;
     const separator = path.includes('?') ? '&' : '?';
     return `${path}${separator}ref=${activeRef}`;
   };
+
+  const shareUrl = sharingDomain ? `https://${sharingDomain}${window.location.pathname}` : window.location.href;
 
   if (!post) {
     return <Navigate to={getLink('/blog')} />;
@@ -96,6 +121,37 @@ export default function BlogPostDetail() {
 
                 return <p key={index} className="text-zinc-600 leading-relaxed mb-6">{trimmed}</p>;
               })}
+            </div>
+
+            {/* Social Sharing */}
+            <div className="flex items-center gap-4 py-8 border-y border-zinc-100">
+              <span className="text-sm font-bold text-zinc-500 uppercase tracking-widest">Share this post:</span>
+              <div className="flex gap-2">
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Facebook
+                </a>
+                <a
+                  href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(post.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-sky-500 text-white text-xs font-bold rounded-lg hover:bg-sky-600 transition-colors"
+                >
+                  Twitter
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-blue-800 text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors"
+                >
+                  LinkedIn
+                </a>
+              </div>
             </div>
 
             <div className="pt-12 border-t border-zinc-100 flex justify-center">
