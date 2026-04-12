@@ -23,7 +23,8 @@ import {
   Smartphone,
   Video,
   HelpCircle,
-  CreditCard
+  CreditCard,
+  Clock
 } from 'lucide-react';
 import OnboardingModal from './OnboardingModal';
 import ToolGuideModal from './ToolGuideModal';

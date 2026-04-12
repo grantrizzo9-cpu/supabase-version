@@ -233,6 +233,20 @@ service cloud.firestore {
       allow write: if false; // Only server-side should write pass-ups
     }
 
+    // Scheduled Payments
+    match /scheduledPayments/{paymentId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // Invoices
+    match /invoices/{invoiceId} {
+      allow read: if isOwner(resource.data.userId);
+      allow write: if false; // Only server-side should write invoices
+    }
+
     // STRICT MASTER SETTINGS - ONLY rentapog@gmail.com
     match /settings/platform {
       allow read, write: if isAuthenticated() && request.auth.token.email == "rentapog@gmail.com";

@@ -237,6 +237,33 @@
         "joinedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "level", "joinedAt"]
+    },
+    "ScheduledPayment": {
+      "title": "Scheduled Payment",
+      "description": "A recurring payment schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "status": { "type": "string", "enum": ["active", "paused", "cancelled"] },
+        "nextPaymentDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "frequency", "status", "nextPaymentDate", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "An invoice generated for a scheduled payment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "paid", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "scheduledPaymentId": { "type": "string" }
+      },
+      "required": ["userId", "amount", "currency", "status", "createdAt", "scheduledPaymentId"]
     }
   },
   "firestore": {
@@ -257,6 +284,8 @@
     "/users/{userId}/todos/{todoId}": { "schema": "Todo", "description": "User to-do list tasks" },
     "/passUps/{passUpId}": { "schema": "PassUp", "description": "Records of passed-up commissions" },
     "/rotator/{entryId}": { "schema": "RotatorEntry", "description": "Automated referral rotator" },
-    "/upgradeQueue/{entryId}": { "schema": "UpgradeQueueEntry", "description": "Global upgrade queue" }
+    "/upgradeQueue/{entryId}": { "schema": "UpgradeQueueEntry", "description": "Global upgrade queue" },
+    "/scheduledPayments/{paymentId}": { "schema": "ScheduledPayment", "description": "Recurring payment schedules" },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "Generated invoices" }
   }
 }
