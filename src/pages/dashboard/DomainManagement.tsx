@@ -478,7 +478,9 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <div className="flex items-center justify-between bg-blue-50 p-4 rounded-xl border border-blue-100">
                   <code className="text-sm font-mono font-bold text-blue-900">{serverIp || 'Fetching...'}</code>
                   <button 
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
                       if (serverIp) {
                         navigator.clipboard.writeText(serverIp);
                         alert('IP Address copied!');
@@ -497,7 +499,12 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                   Save Keys & Connect
                 </h3>
                 <p className="text-sm text-zinc-600 leading-relaxed">
-                  Go to your <button onClick={() => navigate('/dashboard/registrar-settings')} className="text-blue-600 font-bold underline">Registrar Settings</button> and paste your keys. 
+                  Go to your <button onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsHelpModalOpen(false);
+                    navigate('/dashboard/registrar-settings');
+                  }} className="text-blue-600 font-bold underline">Registrar Settings</button> and paste your keys. 
                   Then return here, select your website, and click <strong>"Connect Domain Automatically"</strong>.
                 </p>
               </section>

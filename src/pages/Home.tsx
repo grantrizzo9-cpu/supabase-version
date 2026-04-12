@@ -284,102 +284,39 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Elite & Franchise Advantage */}
-      <section className="py-24 px-8 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4 uppercase tracking-tighter">The Elite & Franchise Advantage</h2>
-            <p className="text-zinc-500 max-w-2xl mx-auto">Our advanced algorithmic referral system ensures high-tier members are prioritized for maximum growth.</p>
+      {/* Partnership Section */}
+      <section className="py-24 px-8 bg-white border-t border-zinc-100">
+        <div className="max-w-4xl mx-auto space-y-12">
+          <div className="text-center">
+            <h2 className="text-4xl font-bold mb-6">The Partnership Imperative</h2>
+            <p className="text-zinc-500 text-lg leading-relaxed">
+              Your success in this ecosystem is directly tied to the people you partner with. The more hungry, driven individuals you know, the faster this scales. Do not underestimate the power of your network.
+            </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-12">
-            <div className="p-10 rounded-[40px] bg-zinc-900 text-white relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-                <Rocket size={120} />
-              </div>
-              <h3 className="text-3xl font-bold mb-6 text-red-500">Elite Tier ($499)</h3>
-              <ul className="space-y-6">
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-red-500" />
-                  </div>
-                  <div>
-                    <p className="font-bold">85% Affiliate Commission</p>
-                    <p className="text-sm text-zinc-400">Unlock a massive 85% cut of every sale you generate, significantly higher than lower tiers.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-red-500" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Multi-Level Placement</p>
-                    <p className="text-sm text-zinc-400">Instantly placed into the $5, $19, $99, and $249 systems simultaneously.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-red-500" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Automated Referrals</p>
-                    <p className="text-sm text-zinc-400">The system rotator prioritizes you for your first 3 referrals at every level beneath you.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-red-500" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Profit Mode Activation</p>
-                    <p className="text-sm text-zinc-400">Payouts are optimized to ensure you hit profit mode from your very first detected sale.</p>
-                  </div>
-                </li>
-              </ul>
+
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="p-8 bg-zinc-50 rounded-3xl border border-zinc-100">
+              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+                <CheckCircle2 className="text-emerald-500" /> Automated Payments
+              </h3>
+              <p className="text-zinc-600 leading-relaxed mb-6">
+                Forget manual tracking and awkward reminders. We've introduced <strong>Automated Wallet Payments</strong> directly in your dashboard.
+              </p>
+              <p className="text-zinc-600 leading-relaxed">
+                Simply set up a daily payment schedule in your dashboard, and our payment bot will handle the rest. It ensures your account stays active and your commissions keep flowing without you having to chase anyone down. <strong>Set it up once, and never miss a payment again.</strong>
+              </p>
             </div>
 
-            <div className="p-10 rounded-[40px] bg-blue-600 text-white relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-                <Target size={120} />
-              </div>
-              <h3 className="text-3xl font-bold mb-6">Franchise Tier ($999)</h3>
-              <ul className="space-y-6">
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="font-bold">90% Affiliate Commission</p>
-                    <p className="text-sm text-blue-100">The absolute maximum. Keep 90% of every sale. You are the owner of your own empire.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Full System Saturation</p>
-                    <p className="text-sm text-blue-100">Placed into EVERY lower level ($5 to $499) for maximum earning surface area.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Priority Rotator Status</p>
-                    <p className="text-sm text-blue-100">Franchise members sit at the top of the global rotator for all new incoming signups.</p>
-                  </div>
-                </li>
-                <li className="flex gap-4">
-                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
-                    <Check size={14} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="font-bold">Next-in-Line Queue</p>
-                    <p className="text-sm text-blue-100">Directly placed in the global upgrade queue for immediate payout priority.</p>
-                  </div>
-                </li>
-              </ul>
+            <div className="p-8 bg-zinc-900 text-white rounded-3xl">
+              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+                <AlertCircle className="text-red-500" /> Create Urgency
+              </h3>
+              <p className="text-zinc-300 leading-relaxed mb-6">
+                This is a high-stakes environment. While automated payments handle the heavy lifting, your network's activity is still key.
+              </p>
+              <p className="text-zinc-300 leading-relaxed">
+                Don't leave money on the table. Build your network, manage your partners, and secure your income by ensuring everyone is set up for success with automated payments. <strong>The faster you scale, the faster you win.</strong>
+              </p>
             </div>
           </div>
         </div>

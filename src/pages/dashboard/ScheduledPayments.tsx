@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
-import { collection, addDoc, query, where, onSnapshot, serverTimestamp, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, query, where, onSnapshot, serverTimestamp, Timestamp, orderBy } from 'firebase/firestore';
 import { Clock, Plus, Trash2, Loader2, FileText } from 'lucide-react';
 
 export default function ScheduledPayments() {
@@ -29,21 +29,26 @@ export default function ScheduledPayments() {
     };
   }, []);
 
+  const [amount, setAmount] = useState('');
+  const [frequency, setFrequency] = useState('daily');
+  const [nextPaymentDate, setNextPaymentDate] = useState('');
+
   const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth.currentUser) return;
+    if (!auth.currentUser || !amount || !nextPaymentDate) return;
     setAdding(true);
     try {
-      const now = new Date();
-      const nextPayment = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 hours from now
-      
       await addDoc(collection(db, 'scheduledPayments'), {
         userId: auth.currentUser.uid,
-        frequency: 'daily',
+        amount: parseFloat(amount),
+        frequency,
+        nextPaymentDate: Timestamp.fromDate(new Date(nextPaymentDate)),
         status: 'active',
-        nextPaymentDate: Timestamp.fromDate(nextPayment),
         createdAt: serverTimestamp()
       });
+      setAmount('');
+      setFrequency('daily');
+      setNextPaymentDate('');
     } catch (err) {
       console.error('Error adding schedule:', err);
     } finally {
@@ -51,29 +56,72 @@ export default function ScheduledPayments() {
     }
   };
 
+  const handleDeleteSchedule = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'scheduledPayments', id));
+    } catch (err) {
+      console.error('Error deleting schedule:', err);
+    }
+  };
+
   return (
     <div className="p-8 space-y-10">
-      <h2 className="text-2xl font-bold">Payment Schedules & Invoices</h2>
+      <div className="bg-zinc-900 text-white p-8 rounded-3xl space-y-4">
+        <h2 className="text-3xl font-bold">Automated Wallet Payments</h2>
+        <p className="text-zinc-300 max-w-2xl">
+          We've upgraded our payment system to be fully automated! To keep your account active and your Rizzos AI tools running smoothly, please ensure you leave a daily payment amount in your Bitcoin wallet.
+        </p>
+        <p className="text-zinc-400 italic">
+          Think of our payment bot as a very polite, digital butler. It stops by your wallet once every 24 hours to collect the daily fee. If the wallet is empty, the butler gets confused, the tools stop, and nobody wants that kind of awkwardness. Keep it stocked, and we'll keep the AI magic flowing!
+        </p>
+      </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-6">
           <h3 className="text-lg font-bold">Active Schedules</h3>
-          <button 
-            onClick={handleAddSchedule}
-            disabled={adding || schedules.length > 0}
-            className="bg-zinc-900 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2"
-          >
-            {adding ? <Loader2 className="animate-spin" /> : <Plus />}
-            {schedules.length > 0 ? 'Schedule Active' : 'Set Daily Payment'}
-          </button>
+          <form onSubmit={handleAddSchedule} className="bg-zinc-50 p-6 rounded-2xl border border-zinc-200 space-y-4">
+            <h4 className="font-bold">Set New Payment Schedule</h4>
+            <input 
+              type="number" 
+              placeholder="Amount (BTC)" 
+              value={amount} 
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full p-3 rounded-xl border border-zinc-300"
+              required
+            />
+            <select 
+              value={frequency} 
+              onChange={(e) => setFrequency(e.target.value)}
+              className="w-full p-3 rounded-xl border border-zinc-300"
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+            <input 
+              type="date" 
+              value={nextPaymentDate} 
+              onChange={(e) => setNextPaymentDate(e.target.value)}
+              className="w-full p-3 rounded-xl border border-zinc-300"
+              required
+            />
+            <button 
+              type="submit"
+              disabled={adding}
+              className="w-full bg-zinc-900 text-white px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2"
+            >
+              {adding ? <Loader2 className="animate-spin" /> : <Plus />}
+              Save Schedule
+            </button>
+          </form>
 
           {schedules.map(s => (
             <div key={s.id} className="bg-white p-6 rounded-2xl border border-zinc-200 flex justify-between items-center">
               <div>
-                <p className="font-bold">Daily Payment</p>
-                <p className="text-sm text-zinc-500">Next: {s.nextPaymentDate.toDate().toLocaleString()}</p>
+                <p className="font-bold">{s.amount} BTC ({s.frequency})</p>
+                <p className="text-sm text-zinc-500">Next: {s.nextPaymentDate.toDate().toLocaleDateString()}</p>
               </div>
-              <button className="text-red-500"><Trash2 /></button>
+              <button onClick={() => handleDeleteSchedule(s.id)} className="text-red-500"><Trash2 /></button>
             </div>
           ))}
         </div>

@@ -23,6 +23,9 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
     namecheap_api_key: '',
     opensrs_api_key: '',
     namesilo_api_key: '',
+    cloudflare_api_token: '',
+    cloudflare_zone_id: '',
+    cloudflare_account_id: '',
     namecheap_sandbox: false,
     opensrs_sandbox: false,
     namesilo_sandbox: false,
@@ -399,6 +402,43 @@ export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsPr
             {testing === 'namesilo' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
             Test NameSilo Connection
           </button>
+        </div>
+
+        <div className="pt-6 border-t border-zinc-100">
+          <h2 className="text-lg font-bold text-zinc-900">Cloudflare Credentials</h2>
+          <p className="text-sm text-zinc-500 mb-4">Enter your Cloudflare API credentials for DNS management.</p>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium">Cloudflare API Token</label>
+              <input 
+                type="password" 
+                value={settings.cloudflare_api_token}
+                onChange={e => setSettings({...settings, cloudflare_api_token: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="Your Cloudflare API Token"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Cloudflare Zone ID</label>
+              <input 
+                type="text" 
+                value={settings.cloudflare_zone_id}
+                onChange={e => setSettings({...settings, cloudflare_zone_id: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="Your Cloudflare Zone ID"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Cloudflare Account ID</label>
+              <input 
+                type="text" 
+                value={settings.cloudflare_account_id}
+                onChange={e => setSettings({...settings, cloudflare_account_id: e.target.value})}
+                className="w-full p-2 border rounded"
+                placeholder="Your Cloudflare Account ID"
+              />
+            </div>
+          </div>
         </div>
 
         {isAdmin && (
