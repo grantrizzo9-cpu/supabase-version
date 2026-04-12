@@ -1,5 +1,5 @@
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
-import { DomainsClient } from '@google-cloud/run';
+import * as run from '@google-cloud/run';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -3011,12 +3011,14 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         return res.status(403).json({ 
           error: `Plan limit reached. Your ${plan} plan allows up to ${maxSites} custom domains. Please upgrade to add more.` 
         });
-            // 2. Connect domain using Cloud Run Domain Mapping API
+      }
+
+      // 2. Connect domain using Cloud Run Domain Mapping API
       const projectId = 'gen-lang-client-0406469660';
       const location = 'asia-east1';
       const serviceName = process.env.K_SERVICE || 'rizzosai';
 
-      const domainsClient = new DomainsClient();
+      const domainsClient = new (run as any).DomainsClient();
       const parent = `projects/${projectId}/locations/${location}/services/${serviceName}`;
       
       const [operation] = await domainsClient.createDomainMapping({
