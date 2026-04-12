@@ -18,6 +18,7 @@ import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
 console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
 import FormData from 'form-data';
+import cron from 'node-cron';
 
 const secretClient = new SecretManagerServiceClient();
 
@@ -278,6 +279,57 @@ if (serviceAccount) {
       ? getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId)
       : getFirestore(admin.app());
     console.log('Firebase Admin initialized successfully.');
+
+    // Scheduled Payments Cron Job
+    cron.schedule('* * * * *', async () => {
+      console.log('Running scheduled payments check...');
+      try {
+        const now = new Date();
+        const snapshot = await db.collection('scheduledPayments')
+          .where('status', '==', 'active')
+          .where('nextPaymentDate', '<=', admin.firestore.Timestamp.fromDate(now))
+          .get();
+
+        for (const doc of snapshot.docs) {
+          const payment = doc.data();
+          const userId = payment.userId;
+          
+          // Fetch user plan
+          const userDoc = await db.collection('users').doc(userId).get();
+          const userData = userDoc.data();
+          const plan = userData?.plan || 'Free';
+          const price = plan === 'Pro' ? 499 : 99; // Example pricing
+
+          console.log(`Processing payment for user ${userId}: ${price} BTC (Plan: ${plan})`);
+          
+          // Create Invoice
+          await db.collection('invoices').add({
+            userId,
+            amount: price,
+            currency: 'BTC',
+            status: 'pending',
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            scheduledPaymentId: doc.id
+          });
+          
+          // Update nextPaymentDate
+          const nextDate = new Date(payment.nextPaymentDate.toDate());
+          if (payment.frequency === 'daily') {
+            nextDate.setDate(nextDate.getDate() + 1);
+          } else if (payment.frequency === 'weekly') {
+            nextDate.setDate(nextDate.getDate() + 7);
+          } else if (payment.frequency === 'monthly') {
+            nextDate.setMonth(nextDate.getMonth() + 1);
+          }
+          
+          await doc.ref.update({
+            nextPaymentDate: admin.firestore.Timestamp.fromDate(nextDate)
+          });
+        }
+      } catch (err) {
+        console.error('Scheduled payments error:', err);
+      }
+    });
   } catch (err) {
     console.error('Failed to initialize Firebase Admin:', err);
   }
@@ -2106,13 +2158,13 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
   // Domain Management Routes
   app.post('/api/domains/check', async (req, res) => {
     try {
-      const { domain, registrar = 'namesilo', userId } = req.body;
+      const { domain, registrar = 'namesilo', userId, apiKey } = req.body;
       const settings = await getRegistrarSettings(userId || 'admin');
       let result;
 
       if (registrar === 'namesilo') {
         result = await callNameSilo('checkRegisterAvailability', { domains: domain }, {
-          apiKey: settings?.namesilo_api_key,
+          apiKey: apiKey || settings?.namesilo_api_key,
           useSandbox: settings?.namesilo_sandbox
         });
       } else if (registrar === 'namecheap') {

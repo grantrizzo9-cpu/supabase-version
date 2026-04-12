@@ -40,6 +40,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
   const [domainToConnect, setDomainToConnect] = useState('rizzosai.com');
   const [registrar, setRegistrar] = useState<'namecheap' | 'opensrs' | 'namesilo'>('namecheap');
   const [searchQuery, setSearchQuery] = useState('');
+  const [customApiKey, setCustomApiKey] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [contactInfo, setContactInfo] = useState({
@@ -92,13 +93,29 @@ export default function DomainManagement({ user }: DomainManagementProps) {
       const response = await fetch('/api/domains/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: searchQuery, registrar: 'namesilo' })
+        body: JSON.stringify({ 
+          domain: searchQuery, 
+          registrar: 'namesilo',
+          userId: user.uid,
+          apiKey: customApiKey || undefined
+        })
       });
       const data = await response.json();
+      console.log('Domain Check Response:', data);
       if (data.success) {
         // Parse NameSilo XML response (simplified for now)
         // In a real app, you'd use a proper XML parser
-        const isAvailable = data.result.includes('<code>210</code>') || data.result.includes('<available>yes</available>');
+        const resultString = data.result || '';
+        console.log('Result string:', resultString);
+        
+        // NameSilo availability codes: 210 = available, 300 = registered
+        const isAvailable = resultString.includes('<code>210</code>') || 
+                            resultString.includes('<available>yes</available>');
+        
+        if (!isAvailable) {
+          console.warn('Domain appears unavailable:', resultString);
+        }
+
         const price = 12.99; // Default price if not found in XML
         setSearchResults([{
           domain: searchQuery,
@@ -596,12 +613,19 @@ export default function DomainManagement({ user }: DomainManagementProps) {
               </p>
             </div>
             
-            <div className="max-w-lg mx-auto flex gap-2">
+            <div className="max-w-lg mx-auto flex flex-col gap-2">
               <input 
                 type="text"
                 placeholder="yourdomain.com"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
+              />
+              <input 
+                type="text"
+                placeholder="Optional: Your NameSilo API Key"
+                value={customApiKey}
+                onChange={(e) => setCustomApiKey(e.target.value)}
                 className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 transition-colors"
               />
               <button 
@@ -700,7 +724,7 @@ export default function DomainManagement({ user }: DomainManagementProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <a href="https://www.namesilo.com/?rid=ec52968bv" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
               <div className="space-y-4">
                 <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
@@ -709,28 +733,6 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <div>
                   <h4 className="font-bold text-zinc-900">NameSilo</h4>
                   <p className="text-sm text-zinc-500">Great prices & free privacy</p>
-                </div>
-              </div>
-            </a>
-            <a href="https://www.namecheap.com" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
-              <div className="space-y-4">
-                <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
-                  <ExternalLink className="w-6 h-6 text-zinc-600 group-hover:text-red-600" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-zinc-900">Namecheap</h4>
-                  <p className="text-sm text-zinc-500">Popular & reliable choice</p>
-                </div>
-              </div>
-            </a>
-            <a href="https://www.google.com/domains" target="_blank" rel="noopener noreferrer" className="bg-white border border-zinc-200 rounded-2xl p-6 hover:border-red-500 transition-all group">
-              <div className="space-y-4">
-                <div className="w-12 h-12 bg-zinc-100 rounded-xl flex items-center justify-center group-hover:bg-red-50 transition-colors">
-                  <ExternalLink className="w-6 h-6 text-zinc-600 group-hover:text-red-600" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-zinc-900">Google Domains</h4>
-                  <p className="text-sm text-zinc-500">Simple & integrated</p>
                 </div>
               </div>
             </a>
@@ -746,8 +748,8 @@ export default function DomainManagement({ user }: DomainManagementProps) {
                 <Server className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-zinc-900">Connect to your Free Hosting</h2>
-                <p className="text-sm text-zinc-500">Link your new domain to our servers.</p>
+                <h2 className="text-xl font-bold text-zinc-900">Connect Your Domain via Cloudflare</h2>
+                <p className="text-sm text-zinc-500">Easily link your domain to our servers using Cloudflare.</p>
               </div>
             </div>
 

@@ -417,6 +417,35 @@ export default function MainDashboard() {
         )}
       </section>
 
+      {/* The Partnership Imperative */}
+      <section className="bg-white rounded-3xl p-10 border border-zinc-200 shadow-sm">
+        <div className="space-y-6">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-red-100 rounded-2xl flex items-center justify-center text-red-600">
+              <Users className="w-6 h-6" />
+            </div>
+            <h3 className="text-2xl font-bold text-zinc-900">The Partnership Imperative</h3>
+          </div>
+          <p className="text-zinc-600 leading-relaxed max-w-3xl">
+            Your success in this ecosystem is directly tied to the people you partner with. <strong>The more hungry, driven individuals you know, the faster this scales.</strong> Do not underestimate the power of your network.
+          </p>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-zinc-50 p-6 rounded-2xl border border-zinc-100 space-y-2">
+              <h4 className="font-bold text-zinc-900">Daily Accountability is Mandatory</h4>
+              <p className="text-sm text-zinc-600">
+                Your partners may forget to pay. If they forget, <strong>you lose money</strong>. It is your responsibility to be on their back every single day. If you aren't tracking your payments daily, you are leaving money on the table.
+              </p>
+            </div>
+            <div className="bg-zinc-50 p-6 rounded-2xl border border-zinc-100 space-y-2">
+              <h4 className="font-bold text-zinc-900">Create Urgency</h4>
+              <p className="text-sm text-zinc-600">
+                This is a high-stakes environment. If a partner misses a payment, address it immediately. Do not wait. Your financial stability depends on your ability to enforce accountability. Build your network, manage your partners, and secure your income now.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 48-Hour Fast Start Checklist (For New/Free Users) */}
       {userData?.plan === 'Free' && (
         <section className="bg-gradient-to-r from-red-600 to-blue-600 rounded-3xl p-8 text-white shadow-xl">
