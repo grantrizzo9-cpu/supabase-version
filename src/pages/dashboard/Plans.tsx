@@ -84,8 +84,7 @@ export default function Plans() {
     .filter(([name]) => {
       if (name === 'Free') return false;
       if (billingCycle === 'daily') return name !== baseUserPlan;
-      if (baseUserPlan === 'Free') return true;
-      return name === baseUserPlan;
+      return true; // Show all plans for weekly/monthly
     })
     .map(([name, data]) => {
       const pricing = getPrice(data.price);
