@@ -16,6 +16,11 @@ export default function Plans() {
   const [billingCycle, setBillingCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const navigate = useNavigate();
 
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+  const [showDebug, setShowDebug] = useState(false);
+  const [manualInvoiceId, setManualInvoiceId] = useState('');
+
   const baseUserPlan = getBasePlan(userPlan);
 
   if (userPlan === null) {
@@ -26,11 +31,6 @@ export default function Plans() {
       </div>
     );
   }
-
-  const [syncing, setSyncing] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-  const [showDebug, setShowDebug] = useState(false);
-  const [manualInvoiceId, setManualInvoiceId] = useState('');
 
   const handleSyncPayments = async (invoiceIdOverride?: string) => {
     if (!auth.currentUser) return;

@@ -1237,7 +1237,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       // 1. Test Connection to BTCPay
       try {
         await axios.get(`${BTCPAY_BASE_URL}/api/v1/stores/${BTCPAY_STORE_ID}`, {
-          headers: { 'Authorization': `token ${BTCPAY_API_KEY}` },
+          headers: { 'Authorization': `Basic ${Buffer.from(BTCPAY_API_KEY + ':').toString('base64')}` },
           timeout: 5000
         });
       } catch (connErr: any) {

@@ -25,6 +25,8 @@ export default function MyWebsites() {
   const [domainInput, setDomainInput] = useState('');
   const [registrar, setRegistrar] = useState('namecheap');
   const [isSavingDomain, setIsSavingDomain] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<any>(null);
   const [domainSuccess, setDomainSuccess] = useState(false);
   const [username, setUsername] = useState<string>('');
   const [referrer, setReferrer] = useState<string>('');
@@ -128,12 +130,33 @@ export default function MyWebsites() {
         setDomainSuccess(false);
         setSelectedSite(null);
         setDomainInput('');
+        setVerificationResult(null);
       }, 2000);
     } catch (err) {
       console.error(err);
       alert('Failed to configure domain. Please check your registrar settings or domain name.');
     } finally {
       setIsSavingDomain(false);
+    }
+  };
+
+  const verifyDomain = async () => {
+    if (!domainInput) return;
+    setIsVerifying(true);
+    setVerificationResult(null);
+    try {
+      const response = await fetch('/api/dns/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: domainInput.toLowerCase().trim() })
+      });
+      const data = await response.json();
+      setVerificationResult(data);
+    } catch (err) {
+      console.error('Verification failed:', err);
+      alert('Failed to verify DNS. Please try again.');
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -337,13 +360,33 @@ export default function MyWebsites() {
             <div className="p-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">
               <div className="space-y-2">
                 <label className="text-sm font-bold text-zinc-900">Domain Name</label>
-                <input
-                  type="text"
-                  value={domainInput}
-                  onChange={(e) => setDomainInput(e.target.value)}
-                  placeholder="e.g., mywebsite.com"
-                  className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={domainInput}
+                    onChange={(e) => setDomainInput(e.target.value)}
+                    placeholder="e.g., mywebsite.com"
+                    className="flex-1 px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
+                  />
+                  <button
+                    onClick={verifyDomain}
+                    disabled={isVerifying || !domainInput}
+                    className="px-4 py-3 bg-zinc-100 text-zinc-900 text-sm font-bold rounded-xl hover:bg-zinc-200 transition-all disabled:opacity-50"
+                  >
+                    {isVerifying ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verify'}
+                  </button>
+                </div>
+                {verificationResult && (
+                  <div className="mt-2 p-3 bg-zinc-50 rounded-xl border border-zinc-200 text-xs space-y-1">
+                    <p className="font-bold">Verification Results:</p>
+                    <p className={verificationResult.aRecordValid ? "text-emerald-600" : "text-red-600"}>
+                      A Record: {verificationResult.aRecordValid ? 'Valid' : 'Invalid'}
+                    </p>
+                    <p className={verificationResult.cnameRecordValid ? "text-emerald-600" : "text-red-600"}>
+                      CNAME Record: {verificationResult.cnameRecordValid ? 'Valid' : 'Invalid'}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
