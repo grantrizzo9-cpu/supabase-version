@@ -134,10 +134,10 @@ export default function Home() {
         </p>
         <div className="flex gap-4 justify-center">
           <Link 
-            to={signupLink}
+            to={pricingLink}
             className="inline-block px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-zinc-800 transition-all"
           >
-            Get Started
+            Claim Your Bitcoin Spot
           </Link>
           <button className="px-8 py-4 bg-white text-zinc-900 font-bold rounded-full border border-zinc-200 hover:bg-zinc-50 transition-all">
             Learn More
