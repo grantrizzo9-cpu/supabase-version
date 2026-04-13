@@ -181,6 +181,7 @@ service cloud.firestore {
       match /referrals/{referredUserId} {
         allow read: if isOwner(userId) || isFeatureAdmin();
         allow create: if isAuthenticated() && request.auth.uid == referredUserId;
+        allow update: if isAuthenticated(); // Allow updates for commission processing
       }
 
       match /payouts/{payoutId} {

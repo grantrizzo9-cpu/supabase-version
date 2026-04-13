@@ -648,7 +648,57 @@ async function activateUserPlan(userId: string, planName: string) {
     }
   }
 
-  // 3. Send Upgrade Email
+  // 3. Process Referral and Commission
+  if (userData?.referrer) {
+    const referrerUsername = userData.referrer;
+    const usernameDoc = await db.collection('usernames').doc(referrerUsername.toLowerCase()).get();
+    
+    if (usernameDoc.exists) {
+      const referrerUid = usernameDoc.data().uid;
+      const refDocRef = db.collection('affiliateProfiles').doc(referrerUid).collection('referrals').doc(userId);
+      const refDoc = await refDocRef.get();
+      
+      if (!refDoc.exists) {
+        // Add referral record
+        await refDocRef.set({
+          referredUid: userId,
+          referredUsername: userName,
+          status: 'Paid',
+          joinedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        
+        // Increment counts
+        await db.collection('affiliateProfiles').doc(referrerUid).update({
+          activeReferralsCount: admin.firestore.FieldValue.increment(1),
+          totalReferralsCount: admin.firestore.FieldValue.increment(1),
+          paidReferralsCount: admin.firestore.FieldValue.increment(1)
+        });
+
+        // Calculate and add commission
+        const referrerAffDoc = await db.collection('affiliateProfiles').doc(referrerUid).get();
+        const referrerAffData = referrerAffDoc.data();
+        const commissionRate = referrerAffData?.commissionRate || 70;
+        
+        const planData = PLAN_QUOTAS[getBasePlan(planName)];
+        const price = planData ? planData.price * 30 : 0;
+        
+        if (price > 0) {
+          const commission = price * (commissionRate / 100);
+          await db.collection('affiliateProfiles').doc(referrerUid).update({
+            totalEarningsAud: admin.firestore.FieldValue.increment(commission)
+          });
+          
+          await refDocRef.update({
+            lastCommission: commission,
+            lastCommissionAt: new Date().toISOString()
+          });
+        }
+        console.log(`Automatically processed referral for ${userId} to ${referrerUid}`);
+      }
+    }
+  }
+
+  // 4. Send Upgrade Email
   if (userEmail) {
     const referrers = await getNextThreeReferrers(planLevel);
     
