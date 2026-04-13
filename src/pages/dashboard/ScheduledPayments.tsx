@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { collection, addDoc, deleteDoc, doc, query, where, onSnapshot, serverTimestamp, Timestamp, orderBy } from 'firebase/firestore';
 import { Clock, Plus, Trash2, Loader2, FileText } from 'lucide-react';
+import { PLAN_QUOTAS, getBasePlan } from '../../constants';
 
 export default function ScheduledPayments() {
   const [schedules, setSchedules] = useState<any[]>([]);
@@ -32,6 +33,29 @@ export default function ScheduledPayments() {
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState('daily');
   const [nextPaymentDate, setNextPaymentDate] = useState('');
+  const [userData, setUserData] = useState<any>(null);
+
+  useEffect(() => {
+    if (!auth.currentUser) return;
+    const unsub = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snapshot) => {
+      setUserData(snapshot.data());
+    });
+    return unsub;
+  }, []);
+
+  const getDailyBtcAmount = () => {
+    if (!userData?.plan) return '0.0000';
+    // Assuming a fixed BTC/USD rate for now, as we cannot fetch real-time prices safely
+    const BTC_USD_RATE = 60000; 
+    const plan = getBasePlan(userData.plan);
+    const monthlyPrice = PLAN_QUOTAS[plan].price;
+    const dailyPriceUsd = monthlyPrice / 30;
+    return (dailyPriceUsd / BTC_USD_RATE).toFixed(6);
+  };
+
+  useEffect(() => {
+    setAmount(getDailyBtcAmount());
+  }, [userData]);
 
   const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();

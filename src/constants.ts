@@ -7,13 +7,13 @@ export const ADMIN_EMAILS = ['admin@rizzosai.com', 'rentapog@gmail.com'];
 export const LEGAL_COMPANY_NAME = 'Rizzosai Infrastructure LLC'; // Or your legal entity name
 
 export const PLAN_QUOTAS = {
-  Free: { websites: 0, blogs: 0, keywords: 0, ads: 0, videos: 0, level: 0, price: 0 },
-  Starter: { websites: 1, blogs: 5, keywords: 10, ads: 10, videos: 2, level: 1, price: 5 },
-  Basic: { websites: 3, blogs: 15, keywords: 30, ads: 30, videos: 5, level: 2, price: 19 },
-  Pro: { websites: 25, blogs: 150, keywords: 300, ads: 300, videos: 50, level: 3, price: 99 },
-  Diamond: { websites: 100, blogs: 500, keywords: 1000, ads: 1000, videos: 200, level: 4, price: 249 },
-  Elite: { websites: 999, blogs: 9999, keywords: 9999, ads: 9999, videos: 9999, level: 5, price: 499 },
-  Franchise: { websites: 9999, blogs: 99999, keywords: 99999, ads: 99999, videos: 99999, level: 6, price: 999 },
+  Free: { websites: 0, blogs: 0, keywords: 0, ads: 0, videos: 0, level: 0, price: 0, apiLimit: 0 },
+  Starter: { websites: 1, blogs: 5, keywords: 10, ads: 10, videos: 2, level: 1, price: 5, apiLimit: 50 },
+  Basic: { websites: 3, blogs: 15, keywords: 30, ads: 30, videos: 5, level: 2, price: 19, apiLimit: 200 },
+  Pro: { websites: 25, blogs: 150, keywords: 300, ads: 300, videos: 50, level: 3, price: 99, apiLimit: 1000 },
+  Diamond: { websites: 100, blogs: 500, keywords: 1000, ads: 1000, videos: 200, level: 4, price: 249, apiLimit: 5000 },
+  Elite: { websites: 999, blogs: 9999, keywords: 9999, ads: 9999, videos: 9999, level: 5, price: 499, apiLimit: 99999 },
+  Franchise: { websites: 9999, blogs: 99999, keywords: 99999, ads: 99999, videos: 99999, level: 6, price: 999, apiLimit: 999999 },
 };
 
 export type PlanType = keyof typeof PLAN_QUOTAS;

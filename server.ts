@@ -311,6 +311,15 @@ if (serviceAccount) {
           const affProfileData = affProfileDoc.data();
           const balance = affProfileData?.totalEarningsAud || 0;
 
+          // Franchise plan balance check
+          if (planName === 'Franchise') {
+            if (balance < 999) {
+              await db.collection('users').doc(userId).update({ status: 'suspended' });
+              console.log(`Suspended Franchise user ${userId} due to low balance: ${balance}`);
+              continue; // Skip payment processing
+            }
+          }
+
           if (balance >= dailyPrice) {
             // Deduct from balance
             await affProfileRef.update({
@@ -366,6 +375,26 @@ if (serviceAccount) {
 
 if (db) {
   db.settings({ preferRest: true });
+}
+
+// Helper to check and increment API usage
+async function checkApiUsage(userId: string) {
+  const userDoc = await db.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const planName = userData?.plan || 'Free';
+  const plan = getBasePlan(planName);
+  const limit = PLAN_QUOTAS[plan].apiLimit;
+  const usage = userData?.apiUsage || 0;
+
+  // Franchise and Elite plans have high limits (999999)
+  if (limit < 999999 && usage >= limit) {
+    return false;
+  }
+  
+  await db.collection('users').doc(userId).update({
+    apiUsage: admin.firestore.FieldValue.increment(1)
+  });
+  return true;
 }
 
 // Helper to get and rotate the next referrer from the rotator
