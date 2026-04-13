@@ -54,7 +54,7 @@ export default function AIContent() {
     { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.', minPlan: 'Starter' },
     { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.', minPlan: 'Starter' },
     { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.', minPlan: 'Starter' },
-    { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.', minPlan: 'Starter' },
+    { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.', minPlan: 'Free' },
     { name: 'Email Generator', path: '/dashboard/ai-content/email', icon: Mail, desc: 'Generate high-converting emails.', minPlan: 'Starter' },
     { name: 'Nano Banana 2', path: '/dashboard/ai-content/image', icon: ImageIcon, desc: 'Create or edit images.', minPlan: 'Pro' },
     { name: 'Speech Generator', path: '/dashboard/ai-content/speech', icon: Mic, desc: 'Convert text to speech.', minPlan: 'Pro' },
