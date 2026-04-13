@@ -67,7 +67,7 @@ export default function Affiliates() {
               Build Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Financial Freedom</span>
             </h1>
             <p className="text-xl text-zinc-600 mb-12 max-w-2xl mx-auto leading-relaxed">
-              Partner with the industry's most powerful infrastructure. Join our affiliate program for free and get paid directly in Bitcoin. No banks, no delays, no limits.
+              Partner with the industry's most powerful infrastructure. Join our crypto affiliate program for free and get paid directly in Bitcoin. With the fastest hosting and the best AI tools, this is the best and fairest affiliate program on the internet today. No banks, no delays, no limits.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to={authLink} className="w-full sm:w-auto px-8 py-4 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 group">
@@ -249,7 +249,7 @@ export default function Affiliates() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold tracking-tight mb-4">A Product That Sells Itself</h2>
-            <p className="text-zinc-500 text-lg">It's easy to promote a product that provides incredible value. You're offering:</p>
+            <p className="text-zinc-500 text-lg">Our crypto affiliate program offers the fastest hosting and the best AI tools, making it the best and fairest affiliate program on the internet today. You're offering:</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">

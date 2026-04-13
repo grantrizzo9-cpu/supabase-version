@@ -444,7 +444,7 @@ export default function Referrals() {
             <Check className="w-3 h-3" /> Referral Ready
           </div>
         </div>
-        <div className="flex flex-col md:flex-row items-center gap-4">
+        <div className="flex flex-col md:flex-row items-center gap-4 mb-6">
           <div className="flex-1 w-full bg-zinc-50 border border-zinc-100 rounded-xl px-6 py-4 text-zinc-600 font-mono text-sm truncate">
             https://rizzosai.com/?ref={userData?.username}
           </div>
@@ -455,6 +455,21 @@ export default function Referrals() {
             {copied ? <Check className="w-5 h-5 text-green-400" /> : <Copy className="w-5 h-5" />}
             {copied ? 'Copied!' : 'Copy Link'}
           </button>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="p-6 bg-emerald-50 border border-emerald-100 rounded-2xl">
+            <h4 className="font-bold text-emerald-900 mb-2">Profit Mode: First 3 Referrers</h4>
+            <p className="text-sm text-emerald-800 leading-relaxed">
+              Once the system gets you your first 3 referrers at the level you choose, you'll see how many people simply cannot say no to this offer.
+            </p>
+          </div>
+          <div className="p-6 bg-orange-50 border border-orange-100 rounded-2xl">
+            <h4 className="font-bold text-orange-900 mb-2">Bitcoin & Withdrawals</h4>
+            <p className="text-sm text-orange-800 leading-relaxed mb-4">
+              <strong>Bitcoin is not scary!</strong> <Link to="/crypto-guide" className="font-bold hover:underline">Read our guide here</Link>. You'll need a verified account on an exchange like CoinSpot to withdraw your Bitcoin from your wallet.
+            </p>
+          </div>
         </div>
 
         <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl">

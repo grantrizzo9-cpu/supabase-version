@@ -94,7 +94,7 @@ export default function Home() {
     <div className="min-h-screen font-sans bg-white text-zinc-900 selection:bg-red-600 selection:text-white">
       <SEO 
         title="Professional Affiliate Infrastructure & Rizzos AI Content"
-        description="Rizzosai provides high-performance NVMe hosting, automated deployment, and an AI-powered content generator for modern affiliate entrepreneurs. Build your empire today."
+        description="Rizzosai provides high-performance NVMe hosting, automated deployment, and an AI-powered content generator for modern affiliate entrepreneurs. Join our crypto affiliate program and build your empire today."
       />
       
       {/* Navbar */}
@@ -327,8 +327,11 @@ export default function Home() {
         <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-12">
           <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm">
             <h3 className="text-xl font-bold mb-4 text-emerald-600">Join in the First Month: Activate Profit Mode</h3>
+            <p className="text-zinc-600 leading-relaxed mb-4">
+              Join within the first month of our launch and automatically enter "Profit Mode." Once the system gets you your first 3 referrers at the level you choose, you'll see how many people simply cannot say no to this offer.
+            </p>
             <p className="text-zinc-600 leading-relaxed">
-              Join within the first month of our launch and automatically enter "Profit Mode." The system will work for you, fetching your next 3 referrals automatically—no effort required on your part. This is a unique, one-time offer designed to get you into profit immediately. There is no other system like this on the market.
+              <strong>Bitcoin is not scary!</strong> If you can read, you can follow our simple steps. <Link to="/crypto-guide" className="text-red-600 font-bold hover:underline">Read our guide here</Link> to learn how to get started. You'll need a verified account on an exchange like CoinSpot to withdraw your Bitcoin from your wallet.
             </p>
           </div>
           <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm">

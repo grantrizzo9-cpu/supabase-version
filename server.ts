@@ -14,6 +14,7 @@ import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
 import { encrypt, decrypt } from './src/lib/encryption.js';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
+import { PLAN_QUOTAS, getBasePlan } from './src/constants.js';
 
 console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
@@ -297,20 +298,46 @@ if (serviceAccount) {
           // Fetch user plan
           const userDoc = await db.collection('users').doc(userId).get();
           const userData = userDoc.data();
-          const plan = userData?.plan || 'Free';
-          const price = plan === 'Pro' ? 499 : 99; // Example pricing
+          const planName = userData?.plan || 'Free';
+          const plan = getBasePlan(planName);
+          const monthlyPrice = PLAN_QUOTAS[plan].price;
+          const dailyPrice = monthlyPrice / 30;
 
-          console.log(`Processing payment for user ${userId}: ${price} BTC (Plan: ${plan})`);
+          console.log(`Processing payment for user ${userId}: ${dailyPrice} BTC (Plan: ${planName})`);
           
-          // Create Invoice
-          await db.collection('invoices').add({
-            userId,
-            amount: price,
-            currency: 'BTC',
-            status: 'pending',
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            scheduledPaymentId: doc.id
-          });
+          // Check balance
+          const affProfileRef = db.collection('affiliateProfiles').doc(userId);
+          const affProfileDoc = await affProfileRef.get();
+          const affProfileData = affProfileDoc.data();
+          const balance = affProfileData?.totalEarningsAud || 0;
+
+          if (balance >= dailyPrice) {
+            // Deduct from balance
+            await affProfileRef.update({
+              totalEarningsAud: admin.firestore.FieldValue.increment(-dailyPrice)
+            });
+            // Mark as paid
+            await db.collection('invoices').add({
+              userId,
+              amount: dailyPrice,
+              currency: 'BTC',
+              status: 'paid', // Mark as paid
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              scheduledPaymentId: doc.id,
+              paidAutomatically: true
+            });
+            console.log(`Automatically paid fee for user ${userId} from balance.`);
+          } else {
+            // Create Invoice
+            await db.collection('invoices').add({
+              userId,
+              amount: dailyPrice,
+              currency: 'BTC',
+              status: 'pending',
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              scheduledPaymentId: doc.id
+            });
+          }
           
           // Update nextPaymentDate
           const nextDate = new Date(payment.nextPaymentDate.toDate());
@@ -1424,7 +1451,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      const adminEmails = [process.env.ADMIN_EMAIL || 'admin@rizzosai.com', 'rentapog@gmail.com'];
+      const adminEmails = [process.env.ADMIN_EMAIL || 'admin@rizzosai.com'];
       
       if (!userDoc.exists || (!adminEmails.includes(userData?.email) && !userData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden' });
@@ -1454,7 +1481,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const userDoc = await db.collection('users').doc(decodedToken.uid).get();
       const userData = userDoc.data();
-      const adminEmails = [process.env.ADMIN_EMAIL || 'admin@rizzosai.com', 'rentapog@gmail.com'];
+      const adminEmails = [process.env.ADMIN_EMAIL || 'admin@rizzosai.com'];
       if (!userDoc.exists || (!adminEmails.includes(userData?.email) && !userData?.isAdmin)) {
         return res.status(403).json({ error: 'Forbidden' });
       }
