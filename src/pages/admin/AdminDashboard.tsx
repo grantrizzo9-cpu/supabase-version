@@ -289,7 +289,9 @@ export default function AdminDashboard() {
         ]);
 
         console.log(`AdminDashboard: Found ${usersSnapshot.docs.length} users, ${leadsSnapshot.docs.length} leads, and ${affiliatesSnapshot.docs.length} affiliates.`);
-        setUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        const userData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        console.log('AdminDashboard: Users data:', userData);
+        setUsers(userData);
         setLeads(leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         setAffiliates(affiliatesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         

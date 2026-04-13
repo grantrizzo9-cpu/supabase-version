@@ -514,6 +514,7 @@ async function startServer() {
     Pro: { websites: 25, level: 3, price: 99 },
     Diamond: { websites: 100, level: 4, price: 249 },
     Elite: { websites: 999, level: 5, price: 499 },
+    Franchise: { websites: 9999, level: 6, price: 999 },
   };
 
   function getBasePlan(planName: string | null): string {
@@ -2454,6 +2455,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     const zoneId = settings?.cloudflare_zone_id || process.env.CLOUDFLARE_ZONE_ID;
     const email = process.env.CLOUDFLARE_EMAIL;
     
+    console.log('Cloudflare API Call:', { endpoint, token: token ? '***' : 'missing', zoneId });
+
     if (!token || !zoneId) {
       throw new Error('Cloudflare credentials missing (Token or Zone ID)');
     }
