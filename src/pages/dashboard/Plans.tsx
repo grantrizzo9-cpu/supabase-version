@@ -81,7 +81,12 @@ export default function Plans() {
   };
 
   const plans = Object.entries(PLAN_QUOTAS)
-    .filter(([name]) => name !== 'Free' && name !== baseUserPlan)
+    .filter(([name]) => {
+      if (name === 'Free') return false;
+      if (billingCycle === 'daily') return name !== baseUserPlan;
+      if (baseUserPlan === 'Free') return true;
+      return name === baseUserPlan;
+    })
     .map(([name, data]) => {
       const pricing = getPrice(data.price);
       return {
