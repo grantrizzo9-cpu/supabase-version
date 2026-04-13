@@ -3,7 +3,7 @@ import { auth, db } from '../../firebase';
 import { ADMIN_EMAILS, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft, Zap } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
@@ -467,7 +467,7 @@ export default function Referrals() {
           <div className="p-6 bg-orange-50 border border-orange-100 rounded-2xl">
             <h4 className="font-bold text-orange-900 mb-2">Bitcoin & Withdrawals</h4>
             <p className="text-sm text-orange-800 leading-relaxed mb-4">
-              <strong>Bitcoin is not scary!</strong> <Link to="/crypto-guide" className="font-bold hover:underline">Read our guide here</Link>. You'll need a verified account on an exchange like CoinSpot to withdraw your Bitcoin from your wallet.
+              <strong>Bitcoin is not scary!</strong> <RouterLink to="/crypto-guide" className="font-bold hover:underline">Read our guide here</RouterLink>. You'll need a verified account on an exchange like CoinSpot to withdraw your Bitcoin from your wallet.
             </p>
           </div>
         </div>

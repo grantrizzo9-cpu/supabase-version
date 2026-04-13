@@ -513,6 +513,7 @@ export default function WebsiteBuilder() {
         }
       } else {
         try {
+          console.log('Attempting to add doc to:', `users/${auth.currentUser.uid}/websites`);
           const docRef = await addDoc(collection(db, 'users', auth.currentUser.uid, 'websites'), websiteData);
           siteId = docRef.id;
         } catch (err) {
