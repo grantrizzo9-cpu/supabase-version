@@ -37,6 +37,7 @@ import Solitaire from './tools/Solitaire';
 import ExportTool from './tools/ExportTool';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { PLAN_QUOTAS, getBasePlan } from '../../constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

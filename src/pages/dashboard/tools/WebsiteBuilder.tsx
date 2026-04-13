@@ -165,57 +165,45 @@ export default function WebsiteBuilder() {
     setFetchingTrends(true);
     setError(null);
     try {
+      // Focus on RizzosAI value proposition
+      const prompt = `Generate a professional website concept for RizzosAI. 
+      The website must highlight:
+      1. Our lightning-fast edge hosting servers.
+      2. Our cutting-edge AI tools for any business.
+      3. Our industry-leading affiliate program.
+      4. The importance of our downline management system that helps users reach their first 3 referrals quickly.
+      5. Our seamless, secure crypto payment integration.
+      6. Our comprehensive Bitcoin guides and educational resources.
+      
+      Provide a catchy title, a compelling description that emphasizes these points, and 3 relevant keywords.`;
+
       const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
-        contents: "What are the top 3 trending types of websites for a Bitcoin affiliate program right now? Provide a title, a short description, and 3 relevant keywords for each.",
+        contents: prompt,
         config: {
-          tools: [{ googleSearch: {} }],
           responseMimeType: "application/json",
           responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                title: { type: Type.STRING },
-                description: { type: Type.STRING },
-                keywords: { type: Type.ARRAY, items: { type: Type.STRING } }
-              }
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              description: { type: Type.STRING },
+              keywords: { type: Type.ARRAY, items: { type: Type.STRING } }
             }
           }
         },
       });
       
       let cleanText = response.text.trim();
-      try {
-        // Try parsing directly first
-        const trends = JSON.parse(cleanText);
-        if (trends.length > 0) {
-          const topTrend = trends[0];
-          setWebsiteTitle(topTrend.title);
-          setWebsiteDescription(topTrend.description);
-          setCustomKeywords(topTrend.keywords.join(', '));
-          setPrompt(`Create a professional website for a Bitcoin affiliate program: ${topTrend.title}. ${topTrend.description}`);
-        }
-      } catch (parseErr) {
-        // Fallback to cleaning if direct parse fails
-        if (cleanText.startsWith('```json')) {
-          cleanText = cleanText.replace(/^```json/, '').replace(/```$/, '').trim();
-        } else if (cleanText.startsWith('```')) {
-          cleanText = cleanText.replace(/^```/, '').replace(/```$/, '').trim();
-        }
-        
-        const trends = JSON.parse(cleanText);
-        if (trends.length > 0) {
-          const topTrend = trends[0];
-          setWebsiteTitle(topTrend.title);
-          setWebsiteDescription(topTrend.description);
-          setCustomKeywords(topTrend.keywords.join(', '));
-          setPrompt(`Create a professional website for a Bitcoin affiliate program: ${topTrend.title}. ${topTrend.description}`);
-        }
-      }
+      const trend = JSON.parse(cleanText);
+      
+      setWebsiteTitle(trend.title);
+      setWebsiteDescription(trend.description);
+      setCustomKeywords(trend.keywords.join(', '));
+      setPrompt(`Create a professional website for RizzosAI: ${trend.title}. ${trend.description}. Make sure to emphasize the fastest servers, best AI tools, best affiliate program, and the downline management system.`);
+      
     } catch (err: any) {
       console.error(err);
-      setError('Failed to fetch trends.');
+      setError('Failed to fetch website concept.');
     } finally {
       setFetchingTrends(false);
     }
@@ -484,7 +472,8 @@ export default function WebsiteBuilder() {
       }
       
       // Save to user's websites
-      const userAffiliateLink = affiliateLink || (referrer ? `https://rizzosai.com/?ref=${referrer}` : (username ? `https://rizzosai.com/?ref=${username}` : `https://rizzosai.com`));
+      // Force the use of the user's default affiliate link
+      const userAffiliateLink = (referrer ? `https://rizzosai.com/?ref=${referrer}` : (username ? `https://rizzosai.com/?ref=${username}` : `https://rizzosai.com`));
       const websiteData: any = {
         niche: domainName || 'Custom Website',
         affiliateLink: userAffiliateLink,
