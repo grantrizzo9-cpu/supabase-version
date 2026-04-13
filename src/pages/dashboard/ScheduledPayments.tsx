@@ -48,8 +48,8 @@ export default function ScheduledPayments() {
     // Assuming a fixed BTC/USD rate for now, as we cannot fetch real-time prices safely
     const BTC_USD_RATE = 60000; 
     const plan = getBasePlan(userData.plan);
-    const monthlyPrice = PLAN_QUOTAS[plan].price;
-    const dailyPriceUsd = monthlyPrice / 30;
+    // Use the price directly as the daily rate
+    const dailyPriceUsd = PLAN_QUOTAS[plan].price;
     return (dailyPriceUsd / BTC_USD_RATE).toFixed(6);
   };
 
