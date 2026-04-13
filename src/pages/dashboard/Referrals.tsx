@@ -3,7 +3,7 @@ import { auth, db } from '../../firebase';
 import { ADMIN_EMAILS, PLAN_QUOTAS, getBasePlan } from '../../constants';
 import { collection, query, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { Users, Link as LinkIcon, Copy, Check, TrendingUp, RefreshCw, AlertCircle, Search, ArrowLeft, Zap } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
