@@ -483,26 +483,24 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
     console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
     try {
       const payload: any = {
-        email: {
-          from: {
-            email: fromAddress,
-            name: 'Rizzos AI'
-          },
-          to: [
-            {
-              email: to,
-              name: to.split('@')[0]
-            }
-          ],
-          subject: subject,
-          html: html
-        }
+        from: {
+          email: fromAddress,
+          name: 'Rizzos AI'
+        },
+        to: [
+          {
+            email: to,
+            name: to.split('@')[0]
+          }
+        ],
+        subject: subject,
+        html: html
       };
 
       if (templateId) {
-        payload.email.template_id = templateId;
-        payload.email.data = templateData;
-        delete payload.email.html;
+        payload.template_id = templateId;
+        payload.data = templateData;
+        delete payload.html;
       }
 
       console.log('Sender.net payload:', JSON.stringify(payload, null, 2));

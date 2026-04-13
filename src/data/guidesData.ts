@@ -386,22 +386,43 @@ If you are new to the internet or have never bought anything digital before, don
 
 When I first got my computer, I didn't even know what a "mouse" was. I remember looking at it and wondering how it worked! I didn't know what Google was, and I certainly didn't know how to click on things. It took me a long time to learn, so if you feel a bit confused, just know that I've been exactly where you are.
 
-Because we want you to be successful and secure, we only recommend the best and most trusted Bitcoin exchanges in the world, like **Binance, Strike, River, CoinJar, and Swyftx**.
+## Why Use Bitcoin?
+Bitcoin is the future of money. It gives you:
+*   **Total Privacy:** No banks or middlemen controlling your funds.
+*   **Speed:** Send money anywhere in the world in minutes, not days.
+*   **Zero Restrictions:** You are in full control of your own wealth.
 
-## 1. Confirming Your Identity (KYC)
+## 1. Choosing an Exchange
+To buy Bitcoin, you need to use an "exchange"—a website where you can trade your local currency (like USD, AUD, etc.) for Bitcoin. We have hand-picked these because they are the most secure and easiest to use for beginners.
+
+**Recommended Exchanges (Click the links to sign up):**
+*   **[Binance (Click Here)](https://www.binance.com/register?ref=HC57EWWV):** The world's largest exchange, great for users worldwide.
+*   **[Strike (Click Here)](https://strike.me/):** The easiest app for people in the US. Very simple interface.
+*   **[CoinJar (Click Here)](https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343):** Excellent for Australia (PayID supported).
+*   **[Swyftx (Click Here)](https://trade.swyftx.com/register/?ref=grantrizzoli2):** Great mobile app for Australian users.
+
+## 2. Confirming Your Identity (KYC)
 Before you can buy Bitcoin, these companies need to know who you are. This is a standard security step called "KYC" (Know Your Customer). It keeps the system safe from bad actors.
 
 *   **What you need:** You will usually need a photo of your Driver's License or Passport.
 *   **How to do it:** The app will ask you to take a photo of your ID using your phone's camera. Just follow the instructions on the screen. It's very secure—these companies use the same level of security as big banks.
 
-## 2. How to Copy and Paste (The Most Important Skill!)
-To send Bitcoin, you need to use a "Bitcoin Address." This is a long string of random letters and numbers. **You should NEVER try to type this out by hand.** You must always "Copy and Paste" it.
+## 3. How to Buy Bitcoin
+Once your account is verified:
+1.  **Deposit Funds:** Link your bank account or credit card to the exchange and deposit your local currency (e.g., USD).
+2.  **Find the "Buy" Button:** Look for a "Buy" or "Trade" button on the exchange's dashboard.
+3.  **Select Bitcoin (BTC):** Choose Bitcoin from the list of cryptocurrencies.
+4.  **Enter Amount:** Enter the amount of local currency you want to spend.
+5.  **Confirm Purchase:** Review the details and click "Buy." You now own Bitcoin!
+
+## 4. How to Copy and Paste (The Most Important Skill!)
+To send Bitcoin to Rizzo AI, you need to use a "Bitcoin Address." This is a long string of random letters and numbers. **You should NEVER try to type this out by hand.** You must always "Copy and Paste" it.
 
 ### On Your Phone:
 1.  Find the Bitcoin address you want to copy.
 2.  **Press and hold your finger down** on the text (the long string of letters).
 3.  A little menu will pop up. Tap the word **"Copy"**.
-4.  Go to the place where you need to put the address (like the withdrawal page on your exchange).
+4.  Go to the place where you need to put the address.
 5.  **Press and hold your finger down** in the empty box.
 6.  Tap the word **"Paste"**. The address will appear!
 
@@ -413,24 +434,14 @@ To send Bitcoin, you need to use a "Bitcoin Address." This is a long string of r
 5.  **Right-click** inside that box.
 6.  Click **"Paste"**.
 
-## 3. THE GOLDEN RULE: DOUBLE CHECK EVERYTHING
+## 5. THE GOLDEN RULE: DOUBLE CHECK EVERYTHING
 Before you click "Submit" or "Withdraw" on any Bitcoin transaction, you must do this one thing:
 
 # **DOUBLE CHECK EVERY SINGLE LETTER AND NUMBER OF THE BITCOIN ADDRESS BEFORE YOU SUBMIT ANY WITHDRAWALS.**
 
 If you send Bitcoin to the wrong address, it is gone forever. There is no "undo" button in Bitcoin. Take your time. Look at the first 5 letters and the last 5 letters of the address you pasted and make sure they match exactly what you see on your Rizzo AI dashboard.
 
-## 4. Recommended Exchanges (With Your Special Links)
-We have hand-picked these exchanges because they are the most secure and easiest to use for beginners. Click the links below to sign up:
-
-*   **[Binance (Click Here)](https://www.binance.com/register?ref=HC57EWWV):** Great for everyone worldwide.
-*   **[Strike (Click Here)](https://strike.me/):** The easiest app for people in the US.
-*   **[CoinJar (Click Here)](https://invite.coinjar.com/EIvL/join?af_referral_uid=user_19683343):** Excellent for Australia (PayID supported).
-*   **[Swyftx (Click Here)](https://trade.swyftx.com/register/?ref=grantrizzoli2):** Great mobile app for Australian users.
-
-Take it slow, follow the steps, and remember: if I could learn how to use a mouse, you can definitely learn how to buy Bitcoin!
-
-## 5. Where to put your Bitcoin Address so you get paid (CRITICAL)
+## 6. Where to put your Bitcoin Address so you get paid (CRITICAL)
 Once you have your own Bitcoin address from one of the exchanges above, you need to tell our system where to send your earnings. **This is how you get paid.** If you don't do this, we won't know where to send your commissions!
 
 1.  Log in to your **Rizzo AI Dashboard**.

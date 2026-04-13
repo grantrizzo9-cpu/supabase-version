@@ -75,10 +75,10 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
   const baseDailyRates = [
     { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['70% Affiliate Commission', '1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
     { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['75% Affiliate Commission', '3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
-    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['77.5% Affiliate Commission', '25 Website Builders', 'Full AI Suite', 'Priority Support', 'Video Scripts', 'Daily Bitcoin Payouts'] },
+    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['77.5% Affiliate Commission', '25 Website Builders', 'Full AI Suite', 'Priority Support', 'Daily Bitcoin Payouts'] },
     { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['80% Affiliate Commission', '100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
-    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['85% Affiliate Commission', 'Multi-level Placement ($5, $19, $99, $249)', 'Automated First 3 Referrals (All Levels)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
-    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['90% Affiliate Commission', 'Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
+    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['85% Affiliate Commission', 'Video Generator', 'Multi-level Placement ($5, $19, $99, $249)', 'Automated First 3 Referrals (All Levels)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
+    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['90% Affiliate Commission', 'Video Generator', 'Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
   ];
 
   const getMultiplier = (cycle: string) => {
@@ -167,9 +167,9 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
             <div className="px-4 py-2 bg-zinc-100 text-zinc-500 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2">
               <Shield size={14} /> Showing plans authorized by your referrer
             </div>
-            {user?.email === 'admin@rizzosai.com' && (
+            {user?.email === 'rentapog@gmail.com' && (
               <div className="text-[10px] font-mono text-zinc-400">
-                Admin Debug: Referrer Level resolved to {referrerLevel}
+                Debug: Referrer Level resolved to {referrerLevel}, User Plan: {userPlan}, User Level: {userLevel}
               </div>
             )}
           </div>
@@ -257,8 +257,8 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
                 }));
                 // Always route through auth to satisfy "Join Up" requirement
                 const authUrl = authLink.includes('?') 
-                  ? `${authLink}&mode=signup`
-                  : `${authLink}?mode=signup`;
+                  ? `${authLink}&mode=signup&redirect=/payment`
+                  : `${authLink}?mode=signup&redirect=/payment`;
                 navigate(authUrl);
               }}
               className="block w-full py-4 text-center font-bold rounded-xl transition-all bg-red-600 text-white hover:bg-red-700"
