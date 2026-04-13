@@ -402,8 +402,15 @@ export const generateImage = async (prompt: string) => {
     });
     
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to generate image');
+      const contentType = response.headers.get("content-type");
+      let errorMessage = 'Failed to generate image';
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } else {
+        errorMessage = await response.text();
+      }
+      throw new Error(errorMessage);
     }
     
     const data = await response.json();

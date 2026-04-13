@@ -1,5 +1,5 @@
 {
   "name": "Rizzos AI",
   "description": "All-in-one AI content and hosting infrastructure for affiliate marketers.",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["camera", "microphone"]
 }

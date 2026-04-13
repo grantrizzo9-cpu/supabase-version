@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { GoogleGenAI, Type } from "@google/genai";
 import { generateText } from '../../../services/aiService';
-import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare, ExternalLink, Wand2, TrendingUp } from 'lucide-react';
+import { Mail, Loader2, Copy, Check, ListChecks, MessageSquare, ExternalLink, Wand2, TrendingUp, Mic, MicOff } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { auth, db } from '../../../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { trackInteraction } from '../../../services/interactionTracker';
+import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
+import 'regenerator-runtime/runtime';
 
 interface GeneratedEmail {
   subject: string;
@@ -24,6 +26,19 @@ export default function EmailGenerator() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [referrer, setReferrer] = useState<string | null>(null);
+  
+  const {
+    transcript,
+    listening,
+    resetTranscript,
+    browserSupportsSpeechRecognition
+  } = useSpeechRecognition();
+
+  useEffect(() => {
+    if (transcript) {
+      setNiche(transcript);
+    }
+  }, [transcript]);
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
@@ -173,6 +188,18 @@ export default function EmailGenerator() {
                   onChange={(e) => setNiche(e.target.value)}
                   className="flex-1 bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 focus:outline-none focus:border-blue-500 transition-all text-zinc-900"
                 />
+                {browserSupportsSpeechRecognition && (
+                  <button
+                    onClick={() => listening ? SpeechRecognition.stopListening() : SpeechRecognition.startListening({ continuous: true })}
+                    className={cn(
+                      "px-4 py-3 rounded-xl transition-all flex items-center justify-center gap-2",
+                      listening ? "bg-red-50 text-red-600 hover:bg-red-100" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                    )}
+                    title={listening ? "Stop recording" : "Start recording"}
+                  >
+                    {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                  </button>
+                )}
                 <button
                   onClick={fetchTrends}
                   disabled={fetchingTrends}

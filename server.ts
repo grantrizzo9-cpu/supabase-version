@@ -513,7 +513,7 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       
       while (retries > 0) {
         try {
-          response = await axios.post('https://api.sender.net/v2/transactional/emails', { email: payload }, {
+          response = await axios.post('https://api.sender.net/v2/transactional/emails', payload, {
             headers: {
               'Authorization': `Bearer ${senderApiKey}`,
               'Content-Type': 'application/json',
@@ -2647,13 +2647,20 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await axios({
-      method,
-      url,
-      data,
-      headers
-    });
-    return response.data;
+    try {
+      const response = await axios({
+        method,
+        url,
+        data,
+        headers
+      });
+      return response.data;
+    } catch (err: any) {
+      if (err.response) {
+        console.error('Cloudflare API Error:', JSON.stringify(err.response.data, null, 2));
+      }
+      throw err;
+    }
   }
 
   // Deploy to Cloudflare Pages
