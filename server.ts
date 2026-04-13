@@ -513,7 +513,7 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       
       while (retries > 0) {
         try {
-          response = await axios.post('https://api.sender.net/v2/transactional/emails', payload, {
+          response = await axios.post('https://api.sender.net/v2/transactional/emails', { email: payload }, {
             headers: {
               'Authorization': `Bearer ${senderApiKey}`,
               'Content-Type': 'application/json',
@@ -522,6 +522,13 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
           });
           break;
         } catch (err: any) {
+          if (err.response) {
+            console.error('Sender.net API Error Response:', {
+              status: err.response.status,
+              data: err.response.data,
+              headers: err.response.headers
+            });
+          }
           if (err.response?.status === 429 && retries > 1) {
             console.warn(`Rate limited by Sender.net. Retrying in ${delay}ms...`);
             await new Promise(resolve => setTimeout(resolve, delay));
@@ -791,6 +798,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
   try {
     const BTCPAY_API_KEY = process.env.BTCPAY_API_KEY;
     const BTCPAY_STORE_ID = process.env.BTCPAY_STORE_ID;
+    console.log('DEBUG: BTCPAY_API_KEY length:', BTCPAY_API_KEY?.length);
+    console.log('DEBUG: BTCPAY_STORE_ID:', BTCPAY_STORE_ID);
     let BTCPAY_BASE_URL = process.env.BTCPAY_BASE_URL || 'https://mainnet.demo.btcpayserver.org';
 
     // Remove trailing slash if present
@@ -799,7 +808,9 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
 
     // Sanity check
+    console.log('DEBUG: BTCPAY_BASE_URL is:', BTCPAY_BASE_URL);
     if (BTCPAY_BASE_URL.includes('/api/btcpay/webhook')) {
+      console.error('DEBUG: BTCPAY_BASE_URL contains webhook path');
       return res.status(500).json({ error: 'BTCPay configuration error' });
     }
 
