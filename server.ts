@@ -1241,7 +1241,12 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
           timeout: 5000
         });
       } catch (connErr: any) {
-        console.error('BTCPay Connection Test Failed:', connErr.response?.data || connErr.message);
+        console.error('BTCPay Connection Test Failed:', {
+          message: connErr.message,
+          response: connErr.response?.data,
+          status: connErr.response?.status,
+          keyLength: BTCPAY_API_KEY?.length
+        });
         return res.json({ 
           success: false, 
           message: `Server cannot connect to BTCPay: ${connErr.response?.data?.message || connErr.message}. Please verify BTCPAY_BASE_URL and API Key.` 
