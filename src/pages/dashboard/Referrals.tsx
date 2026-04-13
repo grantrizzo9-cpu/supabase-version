@@ -466,7 +466,7 @@ export default function Referrals() {
               <p className="text-xs font-bold text-blue-900 uppercase tracking-widest mb-1">2nd-Sale Pass-Up Rule</p>
               <p className="text-[11px] text-blue-700 leading-relaxed">
                 To keep the platform growing, your **2nd paid referral** commission is passed up to the admin. 
-                You keep 90% of the commissions for all other sales!
+                You keep up to 90% of the commissions for all other sales, depending on your plan tier (70% - 90%).
               </p>
             </div>
           </div>

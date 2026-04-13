@@ -322,6 +322,38 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Profit Mode & Trust */}
+      <section className="py-24 px-8 bg-zinc-50 border-t border-zinc-100">
+        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-12">
+          <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm">
+            <h3 className="text-xl font-bold mb-4 text-emerald-600">Join in the First Month: Activate Profit Mode</h3>
+            <p className="text-zinc-600 leading-relaxed">
+              Join within the first month of our launch and automatically enter "Profit Mode." The system will work for you, fetching your next 3 referrals automatically—no effort required on your part. This is a unique, one-time offer designed to get you into profit immediately. There is no other system like this on the market.
+            </p>
+          </div>
+          <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm">
+            <h3 className="text-xl font-bold mb-4 text-zinc-900">Built for the Long Haul</h3>
+            <p className="text-zinc-600 leading-relaxed">
+              Unlike "fly-by-night" Bitcoin mining sites that disappear overnight, Rizzosai is designed to be permanent. We are in this for the long haul. Our infrastructure is built to last forever, with a robust succession plan that ensures admin rights are always maintained, even if something happens to the original team. Your business and your assets are safe here.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Commission Structure */}
+      <section className="py-24 px-8 bg-white border-t border-zinc-100">
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 className="text-3xl font-bold mb-6">Our Commission Structure</h2>
+          <div className="p-8 bg-blue-50 border border-blue-100 rounded-3xl inline-block text-left">
+            <h3 className="text-lg font-bold text-blue-900 mb-2">2nd-Sale Pass-Up Rule</h3>
+            <p className="text-sm text-blue-700 leading-relaxed">
+              To keep the platform growing, your **2nd paid referral** commission is passed up to the admin. 
+              You keep up to 90% of the commissions for all other sales, depending on your plan tier (70% - 90%).
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Franchise Takeover Guide */}
       <section className="py-24 px-8 bg-zinc-900 text-white border-t border-zinc-800">
         <div className="max-w-7xl mx-auto">
@@ -498,7 +530,7 @@ export default function Home() {
               </p>
               <ul className="space-y-4">
                 {[
-                  "Step-by-step video tutorials",
+                  "Comprehensive written guides",
                   "Trusted exchange recommendations",
                   "Zero-fee buying strategies",
                   "Instant daily payout setup"

@@ -18,9 +18,9 @@ service cloud.firestore {
          (request.auth.token.email == "admin@rizzosai.com" && request.auth.token.email_verified == true));
     }
 
-    function isFeatureAdmin() {
+    function isSupportAdmin() {
       return isAuthenticated() && 
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') in ['super_admin', 'feature_admin'] || 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') in ['super_admin', 'feature_admin', 'support_admin'] || 
          (request.auth.token.email == "admin@rizzosai.com" && request.auth.token.email_verified == true) ||
          (request.auth.token.email == "admin@karrotsai.com" && request.auth.token.email_verified == true));
     }
@@ -102,13 +102,13 @@ service cloud.firestore {
 
       // Content projects
       match /contentProjects/{projectId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isOwner(userId) && isValidContentProject(request.resource.data) && request.resource.data.uid == userId;
         allow update: if (isOwner(userId) && isValidContentProject(request.resource.data) && uidNotModified()) || isSuperAdmin();
         allow delete: if isOwner(userId) || isSuperAdmin();
 
         match /generatedContents/{contentId} {
-          allow read: if isOwner(userId) || isFeatureAdmin();
+          allow read: if isOwner(userId) || isSupportAdmin();
           allow create: if isOwner(userId);
           allow update, delete: if isOwner(userId) || isSuperAdmin();
         }
@@ -122,7 +122,7 @@ service cloud.firestore {
 
       // Downloads history
       match /downloads/{downloadId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isOwner(userId) && 
                         request.resource.data.name is string && 
                         request.resource.data.name.size() < 256 &&
@@ -133,21 +133,21 @@ service cloud.firestore {
 
       // AI Engine conversation history
       match /ai-engine-messages/{messageId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isOwner(userId) && isValidAIMessage(request.resource.data);
         allow update, delete: if isSuperAdmin();
       }
 
       // Claude conversation history
       match /claude-messages/{messageId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isOwner(userId) && isValidAIMessage(request.resource.data);
         allow update, delete: if isSuperAdmin();
       }
 
       // To-do list tasks
       match /todos/{todoId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isOwner(userId) && 
                         request.resource.data.text is string && 
                         request.resource.data.text.size() > 0 && 
@@ -171,21 +171,21 @@ service cloud.firestore {
 
     // Affiliate profiles
     match /affiliateProfiles/{userId} {
-      allow read: if isOwner(userId) || isFeatureAdmin();
+      allow read: if isOwner(userId) || isSupportAdmin();
       allow create: if isOwner(userId) && isValidAffiliateProfile(request.resource.data);
       allow update: if (isOwner(userId) && isValidAffiliateProfile(request.resource.data) && uidNotModified() && 
                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['btcWalletAddress', 'plan'])) || 
                     isSuperAdmin() || 
-                    (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeReferralsCount', 'totalReferralsCount']));
+                    (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeReferralsCount', 'totalReferralsCount', 'totalEarningsAud']));
 
       match /referrals/{referredUserId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow create: if isAuthenticated() && request.auth.uid == referredUserId;
         allow update: if isAuthenticated(); // Allow updates for commission processing
       }
 
       match /payouts/{payoutId} {
-        allow read: if isOwner(userId) || isFeatureAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
         allow write: if isSuperAdmin();
       }
     }
@@ -199,7 +199,7 @@ service cloud.firestore {
 
     // Leads - RESTRICTED to prevent spam
     match /leads/{leadId} {
-      allow read: if isFeatureAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow read: if isSupportAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
       // Only allow creation if data is valid and size is limited
       allow create: if request.resource.data.email is string && request.resource.data.email.size() < 256;
       allow delete: if isSuperAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
@@ -224,13 +224,13 @@ service cloud.firestore {
 
     // Earnings - Users can read their own, admins can read all
     match /earnings/{earningId} {
-      allow read: if isFeatureAdmin() || (isAuthenticated() && resource.data.affiliateId == request.auth.uid);
+      allow read: if isSupportAdmin() || (isAuthenticated() && resource.data.affiliateId == request.auth.uid);
       allow write: if false; // Only server-side should write earnings
     }
 
     // Pass-Ups - ONLY admins can read
     match /passUps/{passUpId} {
-      allow read: if isFeatureAdmin();
+      allow read: if isSupportAdmin();
       allow write: if false; // Only server-side should write pass-ups
     }
 
