@@ -43,18 +43,32 @@ export default function ScheduledPayments() {
     return unsub;
   }, []);
 
-  const getDailyBtcAmount = () => {
+  const getDailyBtcAmount = async () => {
     if (!userData?.plan) return '0.0000';
-    // Assuming a fixed BTC/USD rate for now, as we cannot fetch real-time prices safely
-    const BTC_USD_RATE = 60000; 
+    
+    let btcAudRate = 100933; // Fallback rate
+    try {
+      const response = await fetch('/api/public/btc-price');
+      const data = await response.json();
+      if (data.price) {
+        btcAudRate = data.price;
+      }
+    } catch (err) {
+      console.error('Failed to fetch BTC price, using fallback:', err);
+    }
+    
     const plan = getBasePlan(userData.plan);
-    // Use the price directly as the daily rate
-    const dailyPriceUsd = PLAN_QUOTAS[plan].price;
-    return (dailyPriceUsd / BTC_USD_RATE).toFixed(6);
+    // Use the price directly as the daily rate in AUD
+    const dailyPriceAud = PLAN_QUOTAS[plan].price;
+    return (dailyPriceAud / btcAudRate).toFixed(6);
   };
 
   useEffect(() => {
-    setAmount(getDailyBtcAmount());
+    const updateAmount = async () => {
+      const amount = await getDailyBtcAmount();
+      setAmount(amount);
+    };
+    updateAmount();
   }, [userData]);
 
   const handleAddSchedule = async (e: React.FormEvent) => {

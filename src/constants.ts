@@ -20,12 +20,13 @@ export type PlanType = keyof typeof PLAN_QUOTAS;
 
 export function getBasePlan(planName: string | null): PlanType {
   if (!planName) return 'Free';
-  if (planName.startsWith('Starter')) return 'Starter';
-  if (planName.startsWith('Basic')) return 'Basic';
-  if (planName.startsWith('Pro')) return 'Pro';
-  if (planName.startsWith('Diamond')) return 'Diamond';
-  if (planName.startsWith('Elite')) return 'Elite';
-  if (planName.startsWith('Franchise')) return 'Franchise';
-  if (planName === 'Free') return 'Free';
+  const name = planName.toLowerCase();
+  if (name.startsWith('starter')) return 'Starter';
+  if (name.startsWith('basic')) return 'Basic';
+  if (name.startsWith('pro')) return 'Pro';
+  if (name.startsWith('diamond')) return 'Diamond';
+  if (name.startsWith('elite')) return 'Elite';
+  if (name.startsWith('franchise')) return 'Franchise';
+  if (name === 'free') return 'Free';
   return 'Free'; // Default fallback
 }

@@ -3651,6 +3651,18 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     }
   });
 
+  app.get('/api/public/btc-price', async (req, res) => {
+    try {
+      // Fetch BTC to AUD price from CoinGecko
+      const response = await axios.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=aud');
+      const price = response.data.bitcoin.aud;
+      res.json({ price });
+    } catch (err) {
+      console.error('Error fetching BTC price:', err);
+      res.status(500).json({ error: 'Failed to fetch BTC price' });
+    }
+  });
+
   app.get('/api/server-ip', async (req, res) => {
     try {
       const ipRes = await axios.get('https://api.ipify.org');
