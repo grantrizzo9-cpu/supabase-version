@@ -47,23 +47,24 @@ export default function AIContent() {
   const { userPlan, isAdmin } = useOutletContext<{ userPlan: string | null, isAdmin: boolean }>();
 
   const tools = [
-    { name: 'My Projects', path: '/dashboard/ai-content/projects', icon: FolderOpen, desc: 'Manage your generated content.' },
-    { name: 'Rizzos AI Website Generator', path: '/dashboard/ai-content/engine', icon: Cpu, desc: 'High-performance AI processing unit.' },
-    { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-content/code', icon: Code, desc: 'Full AI-powered IDE for your projects.' },
-    { name: 'Gemini Console', path: '/dashboard/ai-content/console', icon: Bot, desc: 'Direct Gemini interaction.' },
-    { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.' },
-    { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.' },
-    { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.' },
-    { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.' },
-    { name: 'Email Generator', path: '/dashboard/ai-content/email', icon: Mail, desc: 'Generate high-converting emails.' },
-    { name: 'Nano Banana 2', path: '/dashboard/ai-content/image', icon: ImageIcon, desc: 'Create or edit images.' },
-    { name: 'Speech Generator', path: '/dashboard/ai-content/speech', icon: Mic, desc: 'Convert text to speech.' },
-    { name: 'Rizzos Solitaire', path: '/dashboard/ai-content/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.' },
-    { name: 'Export Project', path: '/dashboard/ai-content/export', icon: Download, desc: 'Download the entire source code.' },
+    { name: 'My Projects', path: '/dashboard/ai-content/projects', icon: FolderOpen, desc: 'Manage your generated content.', minPlan: 'Starter' },
+    { name: 'Rizzos AI Website Generator', path: '/dashboard/ai-content/engine', icon: Cpu, desc: 'High-performance AI processing unit.', minPlan: 'Pro' },
+    { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-content/code', icon: Code, desc: 'Full AI-powered IDE for your projects.', minPlan: 'Pro' },
+    { name: 'Gemini Console', path: '/dashboard/ai-content/console', icon: Bot, desc: 'Direct Gemini interaction.', minPlan: 'Pro' },
+    { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.', minPlan: 'Starter' },
+    { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.', minPlan: 'Starter' },
+    { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.', minPlan: 'Starter' },
+    { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.', minPlan: 'Starter' },
+    { name: 'Email Generator', path: '/dashboard/ai-content/email', icon: Mail, desc: 'Generate high-converting emails.', minPlan: 'Starter' },
+    { name: 'Nano Banana 2', path: '/dashboard/ai-content/image', icon: ImageIcon, desc: 'Create or edit images.', minPlan: 'Pro' },
+    { name: 'Speech Generator', path: '/dashboard/ai-content/speech', icon: Mic, desc: 'Convert text to speech.', minPlan: 'Pro' },
+    { name: 'Rizzos Solitaire', path: '/dashboard/ai-content/solitaire', icon: Gamepad2, desc: 'A simple classic for your downtime.', minPlan: 'Starter' },
+    { name: 'Export Project', path: '/dashboard/ai-content/export', icon: Download, desc: 'Download the entire source code.', minPlan: 'Pro' },
   ];
 
   const isRoot = location.pathname === '/dashboard/ai-content' || location.pathname === '/dashboard/ai-content/';
-  const isUpgraded = isAdmin || userPlan?.toLowerCase() === 'pro' || userPlan?.toLowerCase() === 'diamond' || userPlan?.toLowerCase() === 'professional ai website builder';
+  const planLevel = userPlan ? PLAN_QUOTAS[getBasePlan(userPlan)].level : 0;
+  const isUpgraded = isAdmin || planLevel >= 3; // Pro level is 3
 
   return (
     <div className="flex h-full bg-white text-zinc-900">
@@ -75,19 +76,30 @@ export default function AIContent() {
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
           {tools.map((tool) => {
             const Icon = tool.icon;
+            const toolPlanLevel = PLAN_QUOTAS[tool.minPlan as keyof typeof PLAN_QUOTAS].level;
+            const isAccessible = isAdmin || planLevel >= toolPlanLevel;
+            
             return (
               <Link
                 key={tool.name}
-                to={tool.path}
+                to={isAccessible ? tool.path : '#'}
+                onClick={(e) => {
+                  if (!isAccessible) {
+                    e.preventDefault();
+                    alert(`This tool requires the ${tool.minPlan} plan or higher.`);
+                  }
+                }}
                 className={cn(
                   "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all",
                   location.pathname === tool.path
                     ? "bg-red-50 text-red-600"
-                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+                  !isAccessible && "opacity-50 cursor-not-allowed"
                 )}
               >
                 <Icon className="w-4 h-4" />
                 {tool.name}
+                {!isAccessible && <Lock className="w-3 h-3 ml-auto" />}
               </Link>
             );
           })}

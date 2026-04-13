@@ -13,3 +13,5 @@ export const db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestore
   ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
   : getFirestore(app);
 console.log('firebase.ts: Firestore initialized');
+
+export { multiFactor } from 'firebase/auth';

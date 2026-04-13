@@ -9,7 +9,7 @@ import { twMerge } from 'tailwind-merge';
 import WebsiteRenderer from '../../components/WebsiteRenderer';
 import { exportWebsiteToZip } from '../../utils/exportWebsite';
 
-import { BASE_URL } from '../../constants';
+import { BASE_URL, PLAN_QUOTAS, getBasePlan } from '../../constants';
 
 console.log('BASE_URL:', BASE_URL);
 
@@ -28,6 +28,7 @@ export default function MyWebsites() {
   const [domainSuccess, setDomainSuccess] = useState(false);
   const [username, setUsername] = useState<string>('');
   const [referrer, setReferrer] = useState<string>('');
+  const [plan, setPlan] = useState<string>('Free');
 
   useEffect(() => {
     if (!auth.currentUser?.uid) return;
@@ -38,6 +39,7 @@ export default function MyWebsites() {
         const data = userDoc.data();
         setUsername(data.username || '');
         setReferrer(data.referrer || '');
+        setPlan(data.plan || 'Free');
       }
     };
     fetchUserData();
@@ -156,8 +158,17 @@ export default function MyWebsites() {
           <p className="text-zinc-500">Manage and deploy your AI-generated affiliate sites.</p>
         </div>
         <Link 
-          to="/dashboard/ai-content/website"
-          className="flex items-center gap-2 px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+          to={websites.length >= PLAN_QUOTAS[getBasePlan(plan)].websites ? "#" : "/dashboard/ai-content/website"}
+          onClick={(e) => {
+            if (websites.length >= PLAN_QUOTAS[getBasePlan(plan)].websites) {
+              e.preventDefault();
+              alert('You have reached your website limit for your current plan. Please upgrade to create more.');
+            }
+          }}
+          className={cn(
+            "flex items-center gap-2 px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all",
+            websites.length >= PLAN_QUOTAS[getBasePlan(plan)].websites && "opacity-50 cursor-not-allowed"
+          )}
         >
           <Plus className="w-5 h-5" /> Build New Site
         </Link>
