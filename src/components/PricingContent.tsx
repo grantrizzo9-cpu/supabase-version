@@ -93,8 +93,8 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
   const getDiscount = (cycle: string) => {
     switch (cycle) {
       case 'daily': return 0;
-      case 'weekly': return 0.025; // 2.5% discount
-      case 'monthly': return 0.05; // 5% discount
+      case 'weekly': return 0.10; // 10% discount
+      case 'monthly': return 0.30; // 30% discount
       default: return 0;
     }
   };
@@ -122,8 +122,11 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
     // 1. Don't show current plan
     if (plan.name === userPlan) return false;
     
-    // 2. Restriction: Only show plans at or below the referrer's level
-    return plan.level <= referrerLevel;
+    // 2. Restriction: Always show Franchise (level 6), otherwise show plans at or below user's level
+    if (plan.level === 6) return true;
+    
+    const effectiveLevel = userLevel > 0 ? userLevel : referrerLevel;
+    return plan.level <= effectiveLevel;
   });
 
   return (
@@ -142,6 +145,12 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
           Unlock Your <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-blue-600">Earning Potential.</span>
         </h1>
+        
+        <div className="bg-red-600 text-white p-4 rounded-2xl mb-8 font-bold text-lg shadow-lg animate-pulse">
+          🔥 ONE-TIME OFFER: Get 10% off Weekly or 30% off Monthly plans! 
+          <span className="block text-sm font-normal mt-1">If you miss this, discounts revert to 2.5% and 5% forever. Don't miss out!</span>
+        </div>
+
         <p className="text-xl text-zinc-600 max-w-2xl mx-auto">
           Choose the infrastructure that powers your success. Pay with Bitcoin for total privacy and zero restrictions.
         </p>
@@ -156,7 +165,7 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
                   billingCycle === cycle ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
                 )}
               >
-                {cycle} {cycle === 'weekly' ? '(-2.5%)' : cycle === 'monthly' ? '(-5%)' : ''}
+                {cycle} {cycle === 'weekly' ? '(-10%)' : cycle === 'monthly' ? '(-30%)' : ''}
               </button>
             ))}
           </div>

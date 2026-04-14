@@ -301,9 +301,19 @@ if (serviceAccount) {
           const planName = userData?.plan || 'Free';
           const plan = getBasePlan(planName);
           const monthlyPrice = PLAN_QUOTAS[plan].price;
-          const dailyPrice = monthlyPrice / 30;
+          let chargeAmount = 0;
 
-          console.log(`Processing payment for user ${userId}: ${dailyPrice} BTC (Plan: ${planName})`);
+          if (payment.frequency === 'daily') {
+            chargeAmount = monthlyPrice / 30;
+          } else if (payment.frequency === 'weekly') {
+            // 10% discount on weekly total: (monthlyPrice / 30) * 7 * 0.9
+            chargeAmount = ((monthlyPrice / 30) * 7) * 0.9;
+          } else if (payment.frequency === 'monthly') {
+            // 30% discount on monthly total: monthlyPrice * 0.7
+            chargeAmount = monthlyPrice * 0.7;
+          }
+
+          console.log(`Processing payment for user ${userId}: ${chargeAmount} BTC (Plan: ${planName}, Frequency: ${payment.frequency})`);
           
           // Check balance
           const affProfileRef = db.collection('affiliateProfiles').doc(userId);
@@ -320,15 +330,15 @@ if (serviceAccount) {
             }
           }
 
-          if (balance >= dailyPrice) {
+          if (balance >= chargeAmount) {
             // Deduct from balance
             await affProfileRef.update({
-              totalEarningsAud: admin.firestore.FieldValue.increment(-dailyPrice)
+              totalEarningsAud: admin.firestore.FieldValue.increment(-chargeAmount)
             });
             // Mark as paid
             await db.collection('invoices').add({
               userId,
-              amount: dailyPrice,
+              amount: chargeAmount,
               currency: 'BTC',
               status: 'paid', // Mark as paid
               createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -340,7 +350,7 @@ if (serviceAccount) {
             // Create Invoice
             await db.collection('invoices').add({
               userId,
-              amount: dailyPrice,
+              amount: chargeAmount,
               currency: 'BTC',
               status: 'pending',
               createdAt: admin.firestore.FieldValue.serverTimestamp(),
