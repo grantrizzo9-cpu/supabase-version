@@ -98,7 +98,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if true;
       allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('role', 'user') == 'user';
-      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('role', 'user') == resource.data.get('role', 'user')) || isSuperAdmin();
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.get('role', 'user') == resource.data.get('role', 'user') && request.resource.data.email == resource.data.email) || isSuperAdmin();
 
       // Content projects
       match /contentProjects/{projectId} {

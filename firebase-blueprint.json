@@ -15,6 +15,9 @@
         "role": { "type": "string", "enum": ["user", "feature_admin", "super_admin"] },
         "hasCompletedOnboarding": { "type": "boolean" },
         "credits": { "type": "number", "description": "Available credits for AI generation" },
+        "paymentStatus": { "type": "string", "enum": ["active", "grace_period", "pool"] },
+        "missedPaymentsCount": { "type": "number" },
+        "lastPaymentDate": { "type": "string", "format": "date-time" },
         "usage": {
           "type": "object",
           "properties": {
@@ -52,6 +55,8 @@
         "totalReferralsCount": { "type": "number" },
         "paidReferralsCount": { "type": "number", "description": "Number of referrals already paid out" },
         "eligibleForPayout": { "type": "boolean", "description": "True if the affiliate has met the threshold (e.g., 2 active referrals)" },
+        "poolEligibility": { "type": "boolean" },
+        "nextReferralsToReceive": { "type": "number" },
         "plan": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },

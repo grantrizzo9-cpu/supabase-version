@@ -282,7 +282,7 @@ if (serviceAccount) {
     console.log('Firebase Admin initialized successfully.');
 
     // Scheduled Payments Cron Job
-    cron.schedule('* * * * *', async () => {
+    cron.schedule('0 0 * * *', async () => {
       console.log('Running scheduled payments check...');
       try {
         const now = new Date();
@@ -616,6 +616,23 @@ async function startServer() {
     });
     
   }
+
+  app.get('/api/admin/update-test-wallets', async (req, res) => {
+    try {
+      const snapshot = await db.collection('affiliateProfiles').get();
+      const testWallet = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
+      
+      let count = 0;
+      for (const doc of snapshot.docs) {
+        await doc.ref.update({ btcWalletAddress: testWallet });
+        count++;
+      }
+      res.json({ message: `Updated ${count} wallets.` });
+    } catch (err) {
+      console.error('Error updating wallets:', err);
+      res.status(500).json({ error: 'Failed to update wallets' });
+    }
+  });
 
   app.use(express.json());
 

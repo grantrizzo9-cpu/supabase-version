@@ -20,6 +20,8 @@ export default function MainDashboard() {
   const [userData, setUserData] = useState<any>(null);
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [referralCount, setReferralCount] = useState(0);
+  const [referrerUsername, setReferrerUsername] = useState<string | null>(null);
+  const [secondReferralPassedUp, setSecondReferralPassedUp] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -111,11 +113,20 @@ export default function MainDashboard() {
       }
     });
 
-    // Referrals count
+    // Referrals count and referrer
     const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-    getDocs(referralsQuery).then(snapshot => {
+    onSnapshot(referralsQuery, (snapshot) => {
       setReferralCount(snapshot.size);
+      setSecondReferralPassedUp(snapshot.size >= 2);
     });
+
+    if (userData?.referrerId) {
+      getDoc(doc(db, 'users', userData.referrerId)).then(docSnap => {
+        if (docSnap.exists()) {
+          setReferrerUsername(docSnap.data().username);
+        }
+      });
+    }
 
     // Projects
     const projectsQuery = query(
@@ -780,6 +791,30 @@ export default function MainDashboard() {
             </motion.div>
           );
         })}
+        
+        {/* Referral Info */}
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="p-8 rounded-3xl bg-blue-50 border border-blue-100 shadow-sm hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div className="p-4 rounded-2xl bg-blue-500 text-white">
+              <Users className="w-8 h-8" />
+            </div>
+            <div className="px-3 py-1 bg-blue-200 text-blue-800 text-[10px] font-bold rounded-full uppercase tracking-wider">
+              Referral Status
+            </div>
+          </div>
+          <div className="text-xl font-black mb-2 text-zinc-900 truncate">Referrer: {referrerUsername || 'None'}</div>
+          <div className="text-sm text-zinc-600 mb-4">
+            You are referral #{referralCount + 1}
+          </div>
+          {secondReferralPassedUp && (
+            <div className="text-xs font-bold text-red-600 bg-red-100 p-2 rounded-lg">
+              Your second referral has been passed up!
+            </div>
+          )}
+        </motion.div>
         
         {/* Bitcoin Affiliate Card */}
         <motion.div

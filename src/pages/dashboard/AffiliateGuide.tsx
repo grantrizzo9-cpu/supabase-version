@@ -1,4 +1,4 @@
-import { Star, Copy, Check, Edit2, Trash2, Plus } from 'lucide-react';
+import { Star, Copy, Check, Edit2, Trash2, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 export default function AffiliateGuide() {
@@ -11,6 +11,36 @@ export default function AffiliateGuide() {
     { name: 'Trezor', url: 'https://trezor.io/?offer_id=YOUR_ID', id: 'trezor' },
   ]);
 
+  const guides = [
+    {
+      title: "Binance ID Verification",
+      steps: [
+        "1. Go to Binance.com and click 'Register'.",
+        "2. Create your account and log in.",
+        "3. Go to your Profile icon and select 'Identification'.",
+        "4. Click 'Verify' and follow instructions to upload your ID (Passport/License) and take a selfie.",
+      ]
+    },
+    {
+      title: "CoinSpot ID Verification",
+      steps: [
+        "1. Go to CoinSpot.com.au and click 'Register'.",
+        "2. Create your account and log in.",
+        "3. Click on your profile icon and select 'Account'.",
+        "4. Go to the 'Verification' tab and follow the steps."
+      ]
+    },
+    {
+      title: "Swyftx ID Verification",
+      steps: [
+        "1. Go to Swyftx.com.au and click 'Sign Up'.",
+        "2. Create your account and log in.",
+        "3. Navigate to your profile settings.",
+        "4. Select 'Verification' and follow the prompts."
+      ]
+    }
+  ];
+
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopied(id);
@@ -22,7 +52,6 @@ export default function AffiliateGuide() {
   };
 
   const editLink = (id: string) => {
-    // Placeholder for edit functionality
     alert(`Edit functionality for ${id} coming soon!`);
   };
 
@@ -45,7 +74,7 @@ export default function AffiliateGuide() {
         </p>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-6 mb-12">
         {links.map((link) => (
           <div key={link.id} className="bg-white border border-zinc-200 p-6 rounded-2xl shadow-sm">
             <div className="flex justify-between items-start mb-2">
@@ -68,6 +97,23 @@ export default function AffiliateGuide() {
                 {copied === link.id ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-zinc-500" />}
               </button>
             </div>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="text-2xl font-bold mb-6">ID Verification Guides</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {guides.map((guide, index) => (
+          <div key={index} className="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm space-y-4">
+            <div className="flex items-center gap-4">
+              <ShieldCheck className="text-red-500 w-8 h-8" />
+              <h3 className="font-bold">{guide.title}</h3>
+            </div>
+            <ul className="space-y-2 text-sm text-zinc-600">
+              {guide.steps.map((step, stepIndex) => (
+                <li key={stepIndex}>{step}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
