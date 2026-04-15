@@ -73,12 +73,12 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
   }, [forcedReferrer, forcedReferrerLevel]);
 
   const baseDailyRates = [
-    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['70% Affiliate Commission', '1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
-    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['75% Affiliate Commission', '3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
-    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['77.5% Affiliate Commission', '25 Website Builders', 'Full AI Suite', 'Priority Support', 'Daily Bitcoin Payouts'] },
-    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['80% Affiliate Commission', '100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
-    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['85% Affiliate Commission', 'Video Generator', 'Multi-level Placement ($5, $19, $99, $249)', 'Automated First 3 Referrals (All Levels)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
-    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['90% Affiliate Commission', 'Video Generator', 'Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
+    { level: 1, name: 'Starter', daily: 5, credits: 50, color: 'zinc', features: ['70% Affiliate Commission', 'Automated First 3 Referrals', '1 Website Builder', 'Basic AI Content', 'Email Support', 'Daily Bitcoin Payouts'] },
+    { level: 2, name: 'Basic', daily: 19, credits: 150, color: 'emerald', features: ['75% Affiliate Commission', 'Automated First 3 Referrals', '3 Website Builders', 'Standard AI Tools', 'Domain Registrar Details', 'Daily Bitcoin Payouts'] },
+    { level: 3, name: 'Pro', daily: 99, credits: 1200, color: 'purple', features: ['77.5% Affiliate Commission', 'Automated First 3 Referrals', '25 Website Builders', 'Full AI Suite', 'Priority Support', 'Daily Bitcoin Payouts'] },
+    { level: 4, name: 'Diamond', daily: 249, credits: 3000, color: 'orange', features: ['80% Affiliate Commission', 'Automated First 3 Referrals', '100 Website Builders', 'Advanced Analytics', 'Live Chat Support', 'Custom Domains', 'Daily Bitcoin Payouts'] },
+    { level: 5, name: 'Elite', daily: 499, credits: 7500, color: 'red', features: ['85% Affiliate Commission', 'Automated First 3 Referrals', 'Video Generator', 'Multi-level Placement ($5, $19, $99, $249)', 'Profit Mode Payout Protection', 'Next-in-Line Upgrade Queue', 'Unlimited Websites', 'Daily Bitcoin Payouts'] },
+    { level: 6, name: 'Franchise', daily: 999, credits: 25000, color: 'blue', features: ['90% Affiliate Commission', 'Automated First 3 Referrals', 'Video Generator', 'Full Agency White-label', 'Priority Rotator Placement', 'Unlimited Sub-accounts', 'Business-in-a-Box Setup', 'Daily Bitcoin Payouts', 'Priority Infrastructure'] }
   ];
 
   const getMultiplier = (cycle: string) => {
@@ -122,9 +122,10 @@ export default function PricingContent({ onBack, forcedReferrer, forcedReferrerL
     // 1. Don't show current plan
     if (plan.name === userPlan) return false;
     
-    // 2. Restriction: Always show Franchise (level 6), otherwise show plans at or below user's level
-    if (plan.level === 6) return true;
+    // 2. If user is Franchise (level 6), show all plans
+    if (userLevel === 6) return true;
     
+    // 3. Otherwise, show plans at or below user's level (or referrer's level)
     const effectiveLevel = userLevel > 0 ? userLevel : referrerLevel;
     return plan.level <= effectiveLevel;
   });

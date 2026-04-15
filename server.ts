@@ -644,6 +644,25 @@ async function startServer() {
     }
   });
 
+  app.get('/api/admin/set-super-admin', async (req, res) => {
+    try {
+      const email = 'rentapog@gmail.com';
+      const snapshot = await db.collection('users').where('email', '==', email).get();
+      
+      if (snapshot.empty) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const userDoc = snapshot.docs[0];
+      await userDoc.ref.update({ role: 'super_admin', isAdmin: true });
+      
+      res.json({ message: `User ${email} is now a super_admin.` });
+    } catch (err) {
+      console.error('Error setting super_admin:', err);
+      res.status(500).json({ error: 'Failed to set super_admin' });
+    }
+  });
+
   app.use(express.json());
 
 // Helper to get plan level

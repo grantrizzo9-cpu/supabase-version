@@ -528,7 +528,7 @@ export default function MainDashboard() {
       )}
 
       {/* Franchise Upgrade Invitation */}
-      {userData?.plan !== 'Franchise' && userData?.plan !== 'Free' && (
+      {(!userData?.plan?.toLowerCase().includes('franchise') && userData?.plan !== 'Free') && (
         <section className="bg-gradient-to-br from-zinc-900 via-blue-900 to-zinc-900 rounded-3xl p-10 text-white shadow-2xl relative overflow-hidden border border-blue-500/30">
           <div className="absolute top-0 right-0 p-12 opacity-10">
             <Star size={180} className="text-blue-400" />
