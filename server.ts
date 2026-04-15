@@ -446,18 +446,26 @@ async function getNextThreeReferrers(level: number) {
     const rotatorSnapshot = await db.collection('rotator')
       .where('level', '==', level)
       .orderBy('createdAt', 'asc')
-      .limit(3)
       .get();
 
     const referrers = [];
     for (const doc of rotatorSnapshot.docs) {
       const data = doc.data();
-      const userDoc = await db.collection('users').doc(data.userId).get();
-      if (userDoc.exists) {
-        referrers.push({
-          username: userDoc.data().username,
-          userId: data.userId
-        });
+      const userId = data.userId;
+      
+      // Check paid referrals
+      const affDoc = await db.collection('affiliateProfiles').doc(userId).get();
+      const paidReferralsCount = affDoc.data()?.paidReferralsCount || 0;
+      
+      if (paidReferralsCount >= 2) {
+        const userDoc = await db.collection('users').doc(userId).get();
+        if (userDoc.exists) {
+          referrers.push({
+            username: userDoc.data().username,
+            userId: userId
+          });
+        }
+        if (referrers.length === 3) break;
       }
     }
     return referrers;
@@ -812,11 +820,10 @@ async function activateUserPlan(userId: string, planName: string) {
   if (userEmail) {
     const referrers = await getNextThreeReferrers(planLevel);
     
-    // Force the first referrer to be rentapog
-    const firstReferrer = { username: 'rentapog', userId: 'rentapog' };
-    const displayReferrers = referrers.length > 0 ? [firstReferrer, ...referrers.slice(0, 2)] : [firstReferrer];
+    // Use the next referrers
+    const displayReferrers = referrers.slice(0, 3);
 
-    const referralLinks = displayReferrers.map(r => `<a href="${getFullUrl(`/?ref=${r.username}`)}">${r.username}</a>`).join(', ');
+    const referralLinks = displayReferrers.map(r => `<a href="${getFullUrl(`/${r.username}`)}">${r.username}</a>`).join(', ');
 
     await sendEmail(
       userEmail,
@@ -825,7 +832,22 @@ async function activateUserPlan(userId: string, planName: string) {
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
           <h2 style="color: #dc2626;">Hi ${userName},</h2>
           <p>Congratulations! Your account has been upgraded to the <strong>${planName}</strong> plan.</p>
-          <p>Here are some users you might be interested in at this level: ${referralLinks}</p>
+          <p>Here are some top-performing affiliates you might be interested in at this level: ${referralLinks}</p>
+          <br />
+          <div style="background-color: #f8fafc; padding: 15px; border-radius: 8px; border-left: 4px solid #dc2626;">
+            <h3 style="margin-top: 0; color: #1e293b;">Why we are the best in the business:</h3>
+            <p style="color: #475569; font-size: 14px;">
+              We offer industry-leading affiliate payouts because our system is built for everyone. 
+              Whether you are a "small roller" or a "big roller," our daily payment structure 
+              ensures you get paid fast and consistently. We maximize your earnings by 
+              optimizing commissions across all plan levels.
+            </p>
+            <p style="color: #475569; font-size: 14px; margin-top: 10px;">
+              As the platform owner, I take a small portion of the payments to keep the system running. 
+              I believe in rewarding you, which is why I only take 10% from the highest package, 
+              while our lowest package pays out a massive 70% commission to you.
+            </p>
+          </div>
           <br />
           <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
         </div>
@@ -1589,6 +1611,43 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       res.json({ success: true, message: `Test email sent to ${to}` });
     } catch (error: any) {
       console.error('Test email error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Broadcast API
+  app.post('/api/admin/broadcast', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const idToken = authHeader.split('Bearer ')[1];
+
+    try {
+      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userDoc.data();
+      const adminEmails = [process.env.ADMIN_EMAIL || 'admin@rizzosai.com'];
+      if (!userDoc.exists || (!adminEmails.includes(userData?.email) && !userData?.isAdmin)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+
+      const { subject, html } = req.body;
+      if (!subject || !html) return res.status(400).json({ error: 'Subject and HTML content are required' });
+
+      // Fetch all leads
+      const leadsSnapshot = await db.collection('leads').get();
+      const leads = leadsSnapshot.docs.map(doc => doc.data());
+
+      // Send emails
+      for (const lead of leads) {
+        if (lead.email) {
+          const personalizedHtml = html.replace('{{name}}', lead.name || 'there');
+          await sendEmail(lead.email, subject, personalizedHtml);
+        }
+      }
+
+      res.json({ success: true, message: `Broadcast sent to ${leads.length} leads` });
+    } catch (error: any) {
+      console.error('Broadcast error:', error);
       res.status(500).json({ error: error.message });
     }
   });

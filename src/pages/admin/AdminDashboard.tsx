@@ -347,13 +347,16 @@ export default function AdminDashboard() {
     e.preventDefault();
     setBroadcastStatus('sending');
     try {
+      const token = await auth.currentUser?.getIdToken();
       const response = await fetch('/api/admin/broadcast', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json' 
+        },
         body: JSON.stringify({
           subject: broadcastSubject,
-          html: broadcastHtml,
-          secret: 'internal_secret' // In a real app, this would be handled by auth session
+          html: broadcastHtml
         })
       });
       if (response.ok) {
