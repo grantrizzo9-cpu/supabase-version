@@ -1,8 +1,11 @@
 import { Star, Copy, Check, Edit2, Trash2, Plus, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { auth } from '../../firebase';
+import { ADMIN_EMAILS } from '../../constants';
 
 export default function AffiliateGuide() {
   const [copied, setCopied] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [links, setLinks] = useState([
     { name: 'Bitcoin (Binance)', url: 'https://www.binance.com/register?ref=HC57EWWV', id: 'binance' },
     { name: 'Bitcoin (CoinSpot)', url: 'https://www.coinspot.com.au/join/9N7UJI', id: 'coinspot' },
@@ -10,6 +13,16 @@ export default function AffiliateGuide() {
     { name: 'Ledger', url: 'https://shop.ledger.com/?referral_id=YOUR_ID', id: 'ledger' },
     { name: 'Trezor', url: 'https://trezor.io/?offer_id=YOUR_ID', id: 'trezor' },
   ]);
+
+  useEffect(() => {
+    const checkAdmin = () => {
+      const email = auth.currentUser?.email;
+      if (email && ADMIN_EMAILS.includes(email)) {
+        setIsAdmin(true);
+      }
+    };
+    checkAdmin();
+  }, []);
 
   const guides = [
     {
@@ -59,9 +72,11 @@ export default function AffiliateGuide() {
     <div className="p-8 max-w-4xl">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Affiliate Link Guide</h1>
-        <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-bold">
-          <Plus className="w-4 h-4" /> Add Link
-        </button>
+        {isAdmin && (
+          <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-bold">
+            <Plus className="w-4 h-4" /> Add Link
+          </button>
+        )}
       </div>
       <div className="bg-blue-50 border border-blue-100 p-6 rounded-2xl mb-8">
         <h2 className="text-lg font-bold text-blue-900 mb-2 flex items-center gap-2">
@@ -79,14 +94,16 @@ export default function AffiliateGuide() {
           <div key={link.id} className="bg-white border border-zinc-200 p-6 rounded-2xl shadow-sm">
             <div className="flex justify-between items-start mb-2">
               <h3 className="font-bold text-zinc-900">{link.name}</h3>
-              <div className="flex gap-2">
-                <button onClick={() => editLink(link.id)} className="p-1.5 text-zinc-400 hover:text-blue-600 transition-colors">
-                  <Edit2 className="w-4 h-4" />
-                </button>
-                <button onClick={() => deleteLink(link.id)} className="p-1.5 text-zinc-400 hover:text-red-600 transition-colors">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <button onClick={() => editLink(link.id)} className="p-1.5 text-zinc-400 hover:text-blue-600 transition-colors">
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => deleteLink(link.id)} className="p-1.5 text-zinc-400 hover:text-red-600 transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 bg-zinc-100 p-3 rounded-lg">
               <code className="text-xs font-mono text-zinc-700 flex-1 truncate">{link.url}</code>
