@@ -521,7 +521,7 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       
       while (retries > 0) {
         try {
-          response = await axios.post('https://api.sender.net/v2/transactional/emails', payload, {
+          response = await axios.post('https://api.sender.net/v2/email', payload, {
             headers: {
               'Authorization': `Bearer ${senderApiKey}`,
               'Content-Type': 'application/json',
@@ -853,10 +853,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
     // Sanity check
     console.log('DEBUG: BTCPAY_BASE_URL is:', BTCPAY_BASE_URL);
-    if (BTCPAY_BASE_URL.includes('/api/btcpay/webhook')) {
-      console.error('DEBUG: BTCPAY_BASE_URL contains webhook path');
-      return res.status(500).json({ error: 'BTCPay configuration error' });
-    }
 
     if (!BTCPAY_API_KEY || !BTCPAY_STORE_ID) {
       return res.status(500).json({ error: 'BTCPay not configured' });

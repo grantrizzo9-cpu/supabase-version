@@ -102,7 +102,7 @@ export default function MainDashboard() {
       }
       setLoading(false);
     }, (err) => {
-      console.error("User data subscription error:", err);
+      handleFirestoreError(err, OperationType.GET, `users/${auth.currentUser?.uid}`);
       setLoading(false);
     });
 
@@ -111,13 +111,17 @@ export default function MainDashboard() {
       if (snapshot.exists()) {
         setAffiliateData(snapshot.data());
       }
+    }, (err) => {
+      handleFirestoreError(err, OperationType.GET, `affiliateProfiles/${auth.currentUser?.uid}`);
     });
 
     // Referrals count and referrer
     const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'));
-    onSnapshot(referralsQuery, (snapshot) => {
+    const unsubscribeReferrals = onSnapshot(referralsQuery, (snapshot) => {
       setReferralCount(snapshot.size);
       setSecondReferralPassedUp(snapshot.size >= 2);
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, `affiliateProfiles/${auth.currentUser?.uid}/referrals`);
     });
 
     if (userData?.referrerId) {
@@ -162,7 +166,7 @@ export default function MainDashboard() {
     const unsubscribeEarnings = onSnapshot(earningsQuery, (snapshot) => {
       setEarnings(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     }, (error) => {
-      console.error("Earnings subscription error:", error);
+      handleFirestoreError(error, OperationType.LIST, 'earnings');
     });
 
     // Fetch public settings
@@ -180,6 +184,7 @@ export default function MainDashboard() {
     return () => {
       unsubscribeUser();
       unsubscribeAffiliate();
+      unsubscribeReferrals();
       unsubscribeTodos();
       unsubscribeEarnings();
     };

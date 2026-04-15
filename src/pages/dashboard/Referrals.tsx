@@ -37,6 +37,8 @@ export default function Referrals() {
       if (snapshot.exists()) {
         setUserData(prev => ({ ...prev, ...snapshot.data() }));
       }
+    }, (err) => {
+      handleFirestoreError(err, OperationType.GET, `users/${auth.currentUser?.uid}`);
     });
 
     // Affiliate data snapshot
@@ -45,12 +47,16 @@ export default function Referrals() {
         setUserData(prev => ({ ...prev, ...snapshot.data() }));
       }
       setLoading(false);
+    }, (err) => {
+      handleFirestoreError(err, OperationType.GET, `affiliateProfiles/${auth.currentUser?.uid}`);
     });
 
     // Referrals snapshot
     const referralsQuery = query(collection(db, 'affiliateProfiles', auth.currentUser.uid, 'referrals'), orderBy('joinedAt', 'desc'));
     const unsubRefs = onSnapshot(referralsQuery, (snapshot) => {
       setReferrals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, `affiliateProfiles/${auth.currentUser?.uid}/referrals`);
     });
 
     return () => {
