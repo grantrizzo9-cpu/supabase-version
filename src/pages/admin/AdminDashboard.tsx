@@ -704,7 +704,7 @@ export default function AdminDashboard() {
                           }}
                           className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
                         >
-                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Basic Daily', 'Basic Weekly', 'Basic Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Franchise Daily', 'Franchise Weekly', 'Franchise Monthly', 'Franchise 2 Daily', 'Franchise 2 Weekly', 'Franchise 2 Monthly', 'Franchise 3 Daily', 'Franchise 3 Weekly', 'Franchise 3 Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Basic Daily', 'Basic Weekly', 'Basic Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Franchise Daily', 'Franchise Weekly', 'Franchise Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
                             <option key={plan} value={plan}>{plan}</option>
                           ))}
                         </select>

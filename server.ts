@@ -3672,7 +3672,16 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       }
 
       const doc = await db.collection('registrar_settings').doc(userId).get();
-      if (!doc.exists) return res.json({ settings: null });
+      const affDoc = await db.collection('settings').doc('affiliates').get();
+      const affData = affDoc.exists ? affDoc.data() : {};
+      
+      if (!doc.exists) return res.json({ settings: {
+        bitcoin_affiliate_link: affData?.bitcoin_affiliate_link || '',
+        coinjar_affiliate_link: affData?.coinjar_affiliate_link || '',
+        swyftx_affiliate_link: affData?.swyftx_affiliate_link || '',
+        ledger_affiliate_link: affData?.ledger_affiliate_link || '',
+        trezor_affiliate_link: affData?.trezor_affiliate_link || ''
+      } });
       
       const data = doc.data();
       const settings = {
@@ -3687,11 +3696,11 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         cloudflare_api_token: data?.cloudflare_api_token ? decrypt(data.cloudflare_api_token) : '',
         cloudflare_zone_id: data?.cloudflare_zone_id || '',
         cloudflare_account_id: data?.cloudflare_account_id || '',
-        bitcoin_affiliate_link: data?.bitcoin_affiliate_link || '',
-        coinjar_affiliate_link: data?.coinjar_affiliate_link || '',
-        swyftx_affiliate_link: data?.swyftx_affiliate_link || '',
-        ledger_affiliate_link: data?.ledger_affiliate_link || '',
-        trezor_affiliate_link: data?.trezor_affiliate_link || '',
+        bitcoin_affiliate_link: affData?.bitcoin_affiliate_link || '',
+        coinjar_affiliate_link: affData?.coinjar_affiliate_link || '',
+        swyftx_affiliate_link: affData?.swyftx_affiliate_link || '',
+        ledger_affiliate_link: affData?.ledger_affiliate_link || '',
+        trezor_affiliate_link: affData?.trezor_affiliate_link || '',
         business_type: data?.business_type || '',
         business_overview: data?.business_overview || '',
         customer_segments: data?.customer_segments || '',
@@ -3744,6 +3753,17 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       if (settings.namesilo_sandbox !== undefined) encryptedSettings.namesilo_sandbox = settings.namesilo_sandbox;
       if (settings.cloudflare_zone_id) encryptedSettings.cloudflare_zone_id = settings.cloudflare_zone_id;
       if (settings.cloudflare_account_id) encryptedSettings.cloudflare_account_id = settings.cloudflare_account_id;
+      
+      if (isAdmin) {
+        await db.collection('settings').doc('affiliates').set({
+          bitcoin_affiliate_link: settings.bitcoin_affiliate_link || '',
+          coinjar_affiliate_link: settings.coinjar_affiliate_link || '',
+          swyftx_affiliate_link: settings.swyftx_affiliate_link || '',
+          ledger_affiliate_link: settings.ledger_affiliate_link || '',
+          trezor_affiliate_link: settings.trezor_affiliate_link || ''
+        }, { merge: true });
+      }
+
       if (settings.bitcoin_affiliate_link !== undefined) encryptedSettings.bitcoin_affiliate_link = settings.bitcoin_affiliate_link;
       if (settings.coinjar_affiliate_link !== undefined) encryptedSettings.coinjar_affiliate_link = settings.coinjar_affiliate_link;
       if (settings.swyftx_affiliate_link !== undefined) encryptedSettings.swyftx_affiliate_link = settings.swyftx_affiliate_link;
