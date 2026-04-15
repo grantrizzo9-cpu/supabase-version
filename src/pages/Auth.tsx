@@ -187,9 +187,9 @@ export default function Auth() {
           }
         }
 
-        // Final fallback to admin
+        // Final fallback to rentapog
         if (!referrer) {
-          referrer = 'admin';
+          referrer = 'rentapog';
         }
 
         // Create user document
@@ -219,8 +219,24 @@ export default function Auth() {
             const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
             if (usernameDoc.exists()) {
               const referrerUid = usernameDoc.data().uid;
+              
+              // Pass-up rule: If referrer has passUpRuleActive and it's the 2nd referral, pass up to rentapog
+              let finalReferrerUid = referrerUid;
+              const referrerProfileDoc = await getDoc(doc(db, 'affiliateProfiles', referrerUid));
+              
+              if (referrerProfileDoc.exists() && referrerProfileDoc.data().passUpRuleActive) {
+                const referralsCount = referrerProfileDoc.data().totalReferralsCount || 0;
+                if ((referralsCount + 1) % 2 === 0) {
+                    const adminUsernameDoc = await getDoc(doc(db, 'usernames', 'rentapog'));
+                    if (adminUsernameDoc.exists()) {
+                        finalReferrerUid = adminUsernameDoc.data().uid;
+                        console.log("Auth: Referral passed up to rentapog");
+                    }
+                }
+              }
+
               // Add to referrals subcollection
-              await setDoc(doc(db, 'affiliateProfiles', referrerUid, 'referrals', user.uid), {
+              await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid, 'referrals', user.uid), {
                 referredUid: user.uid,
                 referredUsername: username.toLowerCase(),
                 status: 'Active',
@@ -228,11 +244,11 @@ export default function Auth() {
               });
               
               // Increment referral count
-              await setDoc(doc(db, 'affiliateProfiles', referrerUid), {
+              await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid), {
                 activeReferralsCount: increment(1),
                 totalReferralsCount: increment(1)
               }, { merge: true });
-              console.log("Auth: Referral credit given to", referrerUid);
+              console.log("Auth: Referral credit given to", finalReferrerUid);
             } else {
               console.warn("Auth: Referrer username not found in database:", referrer);
             }
@@ -285,9 +301,9 @@ export default function Auth() {
           }
         }
 
-        // If no referrer, default to admin
+        // If no referrer, default to rentapog
         if (!referrer) {
-          referrer = 'admin';
+          referrer = 'rentapog';
         }
 
         const isAdminUser = user.email ? ADMIN_EMAILS.includes(user.email) : false;
@@ -315,7 +331,23 @@ export default function Auth() {
             const usernameDoc = await getDoc(doc(db, 'usernames', referrer.toLowerCase()));
             if (usernameDoc.exists()) {
               const referrerUid = usernameDoc.data().uid;
-              await setDoc(doc(db, 'affiliateProfiles', referrerUid, 'referrals', user.uid), {
+              
+              // Pass-up rule: If referrer has passUpRuleActive and it's the 2nd referral, pass up to rentapog
+              let finalReferrerUid = referrerUid;
+              const referrerProfileDoc = await getDoc(doc(db, 'affiliateProfiles', referrerUid));
+              
+              if (referrerProfileDoc.exists() && referrerProfileDoc.data().passUpRuleActive) {
+                const referralsCount = referrerProfileDoc.data().totalReferralsCount || 0;
+                if ((referralsCount + 1) % 2 === 0) {
+                    const adminUsernameDoc = await getDoc(doc(db, 'usernames', 'rentapog'));
+                    if (adminUsernameDoc.exists()) {
+                        finalReferrerUid = adminUsernameDoc.data().uid;
+                        console.log("Auth: Google Referral passed up to rentapog");
+                    }
+                }
+              }
+
+              await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid, 'referrals', user.uid), {
                 referredUid: user.uid,
                 referredUsername: generatedUsername.toLowerCase(),
                 status: 'Active',
@@ -323,11 +355,11 @@ export default function Auth() {
               });
 
               // Increment referral count
-              await setDoc(doc(db, 'affiliateProfiles', referrerUid), {
+              await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid), {
                 activeReferralsCount: increment(1),
                 totalReferralsCount: increment(1)
               }, { merge: true });
-              console.log("Auth: Google Referral credit given to", referrerUid);
+              console.log("Auth: Google Referral credit given to", finalReferrerUid);
             } else {
               console.warn("Auth: Google Referrer username not found in database:", referrer);
             }

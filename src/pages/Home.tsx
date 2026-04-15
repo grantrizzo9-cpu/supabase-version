@@ -348,10 +348,12 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-6">Our Commission Structure</h2>
           <div className="p-8 bg-blue-50 border border-blue-100 rounded-3xl inline-block text-left">
-            <h3 className="text-lg font-bold text-blue-900 mb-2">2nd-Sale Pass-Up Rule</h3>
+            <h3 className="text-lg font-bold text-blue-900 mb-2">Fair Compensation Plan</h3>
             <p className="text-sm text-blue-700 leading-relaxed">
-              To keep the platform growing, your **2nd paid referral** commission is passed up to the admin. 
-              You keep up to 90% of the commissions for all other sales, depending on your plan tier (70% - 90%).
+              We offer up to 90% commissions daily. To ensure sustainability and fairness for all, 
+              the system automatically routes every 2nd paid referral commission to the master node. 
+              This unique structure allows us to pay out significantly higher commissions than any 
+              other platform while ensuring the long-term stability of the ecosystem.
             </p>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { db, auth } from '../../firebase';
 import { ADMIN_EMAIL, ADMIN_EMAILS, getBasePlan, PLAN_QUOTAS, PlanType } from '../../constants';
-import { collection, query, getDocs, orderBy, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, getDocs, getDoc, orderBy, updateDoc, doc } from 'firebase/firestore';
 import { Shield, Users, DollarSign, Package, Star, Trash2, Search, Mail, Download, Check, X, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
@@ -38,10 +38,9 @@ export default function AdminDashboard() {
       // Fetch current master settings
       const fetchMasterSettings = async () => {
         try {
-          const docSnap = await getDocs(query(collection(db, 'settings')));
-          const platformDoc = docSnap.docs.find(d => d.id === 'platform');
-          if (platformDoc) {
-            setAdminCutPercentage(platformDoc.data().adminCutPercentage || 10);
+          const docSnap = await getDoc(doc(db, 'settings', 'platform'));
+          if (docSnap.exists()) {
+            setAdminCutPercentage(docSnap.data().adminCutPercentage || 10);
           }
         } catch (e) {
           console.error("Error fetching master settings:", e);
@@ -702,7 +701,7 @@ export default function AdminDashboard() {
                           }}
                           className="bg-zinc-50 border border-zinc-100 rounded-md text-[10px] font-bold uppercase tracking-tighter p-1"
                         >
-                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Basic Daily', 'Basic Weekly', 'Basic Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Franchise Daily', 'Franchise Weekly', 'Franchise Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
+                          {['Free', 'Starter Daily', 'Starter Weekly', 'Starter Monthly', 'Basic Daily', 'Basic Weekly', 'Basic Monthly', 'Pro Daily', 'Pro Weekly', 'Pro Monthly', 'Diamond Daily', 'Diamond Weekly', 'Diamond Monthly', 'Elite Daily', 'Elite Weekly', 'Elite Monthly', 'Franchise Daily', 'Franchise Weekly', 'Franchise Monthly', 'Franchise 2 Daily', 'Franchise 2 Weekly', 'Franchise 2 Monthly', 'Franchise 3 Daily', 'Franchise 3 Weekly', 'Franchise 3 Monthly', 'Website Builder', 'Professional AI Website Builder'].map(plan => (
                             <option key={plan} value={plan}>{plan}</option>
                           ))}
                         </select>

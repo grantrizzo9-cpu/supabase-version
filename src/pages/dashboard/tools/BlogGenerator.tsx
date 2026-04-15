@@ -52,7 +52,7 @@ export default function BlogGenerator() {
     setLoading(true);
     await trackInteraction('generate_blog', { topic });
     try {
-      const activeRef = referrer || username;
+      const activeRef = username;
       const affiliateLink = activeRef ? `https://rizzosai.com/?ref=${activeRef}` : 'https://rizzosai.com';
       const blog = await generateBlog(topic, affiliateLink, history);
       setResult(blog || '');

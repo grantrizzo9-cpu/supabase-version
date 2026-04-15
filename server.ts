@@ -521,7 +521,7 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       
       while (retries > 0) {
         try {
-          response = await axios.post('https://api.sender.net/v2/email', payload, {
+          response = await axios.post('https://api.sender.net/v1/email', payload, {
             headers: {
               'Authorization': `Bearer ${senderApiKey}`,
               'Content-Type': 'application/json',
@@ -536,6 +536,8 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
               data: err.response.data,
               headers: err.response.headers
             });
+          } else {
+            console.error('Sender.net API Error (No Response):', err.message || err);
           }
           if (err.response?.status === 429 && retries > 1) {
             console.warn(`Rate limited by Sender.net. Retrying in ${delay}ms...`);
@@ -551,7 +553,8 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       console.log('Email sent successfully via Sender.net:', response?.data);
       return;
     } catch (err: any) {
-      console.error('Error sending email via Sender.net:', JSON.stringify(err.response?.data, null, 2));
+      console.error('Error sending email via Sender.net (full error):', err);
+      console.error('Error sending email via Sender.net (response data):', JSON.stringify(err.response?.data, null, 2));
       throw err;
     }
   } else {
@@ -1031,7 +1034,10 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       res.json({ invoices });
     } catch (error: any) {
       console.error('BTCPay Create Invoice Error:', error.response?.data || error.message);
-      res.status(500).json({ error: 'Failed to create Bitcoin invoice' });
+      if (error.response) {
+        console.error('BTCPay Response Data:', JSON.stringify(error.response.data, null, 2));
+      }
+      res.status(500).json({ error: 'Failed to create Bitcoin invoice', details: error.response?.data || error.message });
     }
   });
 
