@@ -1,14 +1,18 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft, BookOpen, ShieldCheck } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft, BookOpen, ShieldCheck, MailPlus } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { validateBitcoinAddress } from '../../utils/bitcoinValidator';
+import { ADMIN_EMAILS } from '../../constants';
 
 export default function Settings() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [userData, setUserData] = useState<any>(null);
+  const isAdmin = ADMIN_EMAILS.includes(userData?.email);
+  const isFranchise = userData?.plan === 'Franchise';
+  const [customPrice, setCustomPrice] = useState<number | ''>(userData?.customPrice || '');
   const [affiliateData, setAffiliateData] = useState<any>(null);
   const [btcWalletAddress, setBtcWalletAddress] = useState('');
   const [lightningAddress, setLightningAddress] = useState('');
@@ -19,7 +23,7 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'ai'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'ai' | 'integrations'>('profile');
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -81,6 +85,12 @@ export default function Settings() {
     setSaving(true);
     setSuccess(false);
     try {
+      if (isFranchise && customPrice !== '' && customPrice < 5) {
+        setBtcError('Minimum price is $5');
+        setSaving(false);
+        return;
+      }
+      
       await updateDoc(doc(db, 'affiliateProfiles', auth.currentUser.uid), {
         btcWalletAddress: btcWalletAddress,
         lightningAddress: lightningAddress
@@ -88,7 +98,8 @@ export default function Settings() {
       await updateDoc(doc(db, 'users', auth.currentUser.uid), {
         defaultAffiliateLink: defaultAffiliateLink,
         sharingDomain: userData?.sharingDomain || '',
-        apiKeys: apiKeys
+        apiKeys: apiKeys,
+        customPrice: isFranchise ? customPrice : null
       });
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -141,6 +152,18 @@ export default function Settings() {
           >
             <Cpu className="w-5 h-5" /> AI API Keys
           </button>
+
+          {isAdmin && (
+            <button 
+              onClick={() => setActiveTab('integrations')}
+              className={cn(
+                "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all",
+                activeTab === 'integrations' ? "bg-red-500/10 text-red-600" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50"
+              )}
+            >
+              <MailPlus className="w-5 h-5" /> Integrations
+            </button>
+          )}
         </div>
 
         {/* Main Settings Content */}
@@ -323,6 +346,22 @@ export default function Settings() {
                   />
                   <p className="text-xs text-zinc-400">If you have a custom domain connected, enter it here to use it for social sharing instead of the default link.</p>
                 </div>
+                {isFranchise && (
+                  <div className="space-y-2 pt-4 border-t border-zinc-100">
+                    <label htmlFor="custom-price" className="text-sm font-bold text-zinc-400 uppercase tracking-wider">Business-in-a-Box Price ($)</label>
+                    <input
+                      id="custom-price"
+                      name="custom-price"
+                      type="number"
+                      min="5"
+                      placeholder="Enter price (minimum $5)"
+                      value={customPrice}
+                      onChange={(e) => setCustomPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                      className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-3.5 px-4 focus:outline-none focus:border-red-500 transition-colors text-zinc-900"
+                    />
+                    <p className="text-xs text-zinc-400">Set your own price for the Business-in-a-Box. Minimum is $5.</p>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between">
@@ -445,6 +484,12 @@ export default function Settings() {
                 </button>
               </div>
             </form>
+          )}
+          {activeTab === 'integrations' && isAdmin && (
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
+              <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Integrations</h3>
+              <p className="text-sm text-zinc-500">Integrations management for administrators.</p>
+            </div>
           )}
         </div>
       </div>

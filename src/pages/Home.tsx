@@ -62,7 +62,7 @@ export default function Home() {
         await fetch('/api/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, name })
+          body: JSON.stringify({ email, name, referrer: activeRef })
         });
       } catch (e) {
         console.error('Sender.net subscription failed:', e);
@@ -125,19 +125,18 @@ export default function Home() {
       {/* Hero Section */}
       <main className="py-24 px-8 text-center border-b border-zinc-100">
         <h1 className="font-display text-5xl lg:text-7xl leading-[0.9] uppercase tracking-tighter mb-6">
-          Build Your <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-purple-500 to-blue-600">Financial Empire</span><br />
-          With Rizzos AI
+          Your AI-Powered <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-purple-500 to-blue-600">Business-in-a-Box</span>
         </h1>
         <p className="text-xl text-zinc-500 mb-12 max-w-2xl mx-auto font-light">
-          High-performance NVMe hosting meets cutting-edge AI. Get paid directly in Bitcoin with zero restrictions. No middlemen, no delays—just pure profit delivered straight to your wallet.
+          The ultimate AI-powered agency platform. Generate professional websites, manage your downline, and earn high-ticket Bitcoin commissions—all from one turnkey system.
         </p>
         <div className="flex gap-4 justify-center">
           <Link 
             to={pricingLink}
             className="inline-block px-8 py-4 bg-zinc-900 text-white font-bold rounded-full hover:bg-zinc-800 transition-all"
           >
-            Claim Your Bitcoin Spot
+            Get Your Business-in-a-Box
           </Link>
           <button className="px-8 py-4 bg-white text-zinc-900 font-bold rounded-full border border-zinc-200 hover:bg-zinc-50 transition-all">
             Learn More

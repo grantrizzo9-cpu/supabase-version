@@ -7,31 +7,31 @@ export const guidesData = [
     category: 'Foundation',
     iconName: 'Target',
     content: `
-# The Rizzo AI Partner Blueprint: Ethical & Profitable Promotion
+# The RizzosAI Partner Blueprint: Building Your Business-in-a-Box
 
-Welcome to the Rizzo AI Partner Program! Your goal is simple: help people discover how easy it is to build a website with AI, and get paid for it. 
+Welcome to the RizzosAI Partner Program! You aren't just promoting a tool; you are launching your own **Business-in-a-Box**. Your goal is simple: help businesses discover how easy it is to build a professional website with our AI, and get paid for it as an Agency Partner.
 
-However, the internet is full of "get rich quick" schemes that get accounts banned by TikTok, Instagram, and payment processors. **We do not do that here.** We build real, sustainable income by providing actual value.
+However, the internet is full of "get rich quick" schemes that get accounts banned. **We do not do that here.** We build real, sustainable businesses by providing actual value.
 
-## 1. The Golden Rule: Sell the Solution, Not the Income
-Social media platforms and payment processors hate "make money online" spam. If your videos say *"Click my link to make $500 a day!"*, your account will be banned.
-Instead, you are promoting a **B2B Software Tool**. 
+## 1. The Golden Rule: Sell the Business Solution
+Social media platforms and payment processors hate "make money online" spam. If your content says *"Click my link to make $500 a day!"*, your account will be banned.
+Instead, you are promoting a **turnkey Business-in-a-Box**.
 *   **Bad Promotion:** "Get rich using this AI tool!" (Spammy, gets banned).
-*   **Good Promotion:** "Are you a plumber who needs a website? Watch me build one in 60 seconds using AI." (Educational, highly converting, 100% safe).
+*   **Good Promotion:** "Are you a plumber who needs a professional website? Watch me build a complete business presence for them in 60 seconds using my RizzosAI Agency platform." (Educational, highly converting, 100% safe).
 
-## 2. Who Needs Rizzo AI? (Your Target Audience)
-You aren't selling to everyone. You are selling to people who have a problem: they need a website but don't know how to code, and they don't want to pay a developer $2,000.
+## 2. Who Needs RizzosAI? (Your Target Clients)
+You are selling a service. You are selling to people who have a problem: they need a professional business presence but don't know how to code, and they don't want to pay a developer $2,000.
 *   Local business owners (Landscapers, cleaners, contractors)
-*   Freelancers and consultants needing a portfolio
+*   Freelancers and consultants needing a professional portfolio
 *   Creators wanting to sell digital products
-*   Hobbyists starting a blog
+*   Entrepreneurs starting a new venture
 
 ## 3. FTC Compliance & Transparency
-Always be honest. If you are using an affiliate link, you must disclose it. It builds trust and keeps you legally compliant.
-*   On YouTube: Put "Affiliate Disclaimer: I may receive a commission if you use my link" in the description.
-*   On TikTok/Reels: Use the hashtag #RizzoPartner or #Ad.
+Always be honest. If you are using your Agency Partner link, you must disclose it. It builds trust and keeps you legally compliant.
+*   On YouTube: Put "Partner Disclaimer: I may receive a commission if you use my link" in the description.
+*   On TikTok/Reels: Use the hashtag #RizzosAI #BusinessInABox.
 
-By focusing on the **utility** of Rizzo AI (how fast, easy, and affordable it is), you will build a massive, safe, and recurring income stream.
+By focusing on the **utility** of your Business-in-a-Box (how fast, easy, and professional it is), you will build a massive, safe, and recurring income stream.
 `
   },
   {
@@ -42,18 +42,18 @@ By focusing on the **utility** of Rizzo AI (how fast, easy, and affordable it is
     category: 'Monetization',
     iconName: 'DollarSign',
     content: `
-# The "AI Agency" Model: Building Sites for Local Businesses
+# The "AI Agency" Model: Building Your Business-in-a-Box
 
-You don't just have to rely on affiliate links. Because you have access to Rizzo AI, you have a superpower: **You can build professional websites in minutes.** You can start a Web Design Agency today.
+You don't just have to rely on affiliate links. Because you have access to RizzosAI, you have a superpower: **You can build professional websites in minutes.** You can start your own Web Design Agency today using our Business-in-a-Box platform.
 
 ## 1. The Business Model
 Local businesses (roofers, dog walkers, accountants) desperately need websites, but they are too busy to build them. 
 1. You find a business with no website (or a terrible one).
 2. You charge them a flat fee (e.g., $300 - $500) to "design" their site.
-3. You use Rizzo AI to generate the site in minutes.
-4. You have them sign up for a Rizzo AI subscription using your affiliate link so they can host it and manage it.
+3. You use RizzosAI to generate the site in minutes.
+4. You have them sign up for a RizzosAI subscription using your Agency Partner link so they can host it and manage it.
 
-You get paid **twice**: Once for the setup fee, and a recurring commission from their Rizzo AI subscription!
+You get paid **twice**: Once for the setup fee, and a recurring commission from their RizzosAI subscription!
 
 ## 2. How to Find Clients Safely
 Do not spam email thousands of businesses. That will get your email account banned. Use the "Value-First" approach:
@@ -62,7 +62,7 @@ Do not spam email thousands of businesses. That will get your email account bann
 *   Call them or send a personalized email: *"Hi John, I noticed your landscaping business doesn't have a website. I'm a local web designer and I actually built a mockup of what your site could look like. Can I send you the link?"*
 
 ## 3. The "Free Mockup" Close
-Because Rizzo AI is so fast, you can actually generate their website *before* you even pitch them. Send them a screenshot of the beautiful AI-generated site with their logo on it. When they see it already done, they will almost always say yes.
+Because RizzosAI is so fast, you can actually generate their website *before* you even pitch them. Send them a screenshot of the beautiful AI-generated site with their logo on it. When they see it already done, they will almost always say yes.
 
 This is a 100% legitimate, high-value B2B service. Payment processors love this because you are providing a tangible, valuable service to real businesses.
 `
@@ -75,12 +75,12 @@ This is a 100% legitimate, high-value B2B service. Payment processors love this 
     category: 'Traffic',
     iconName: 'Search',
     content: `
-# YouTube Tutorials: The Ultimate Evergreen Traffic Engine
+# YouTube Tutorials: The Ultimate Evergreen Traffic Engine for Your Business
 
-YouTube is the second largest search engine in the world. When someone wants to know how to make a website, they go to YouTube. This is the safest, most compliant, and highest-converting way to promote Rizzo AI.
+YouTube is the second largest search engine in the world. When someone wants to know how to build a business website, they go to YouTube. This is the safest, most compliant, and highest-converting way to promote your RizzosAI Business-in-a-Box.
 
-## 1. The "How to Build a Website for [Niche]" Strategy
-Do not make a video called "Rizzo AI Review." Nobody knows what that is yet.
+## 1. The "How to Build a Business Website for [Niche]" Strategy
+Do not make a video called "RizzosAI Review." Nobody knows what that is yet.
 Instead, target what people are actively searching for:
 *   "How to make a website for a photography business"
 *   "Easiest way to build a real estate portfolio website"
@@ -88,9 +88,9 @@ Instead, target what people are actively searching for:
 
 ## 2. Structuring Your Video
 Keep it educational and helpful. You are a teacher, not a salesperson.
-1.  **The Hook (0:00 - 0:30):** "Today I'm going to show you how to build a complete, professional photography website in under 10 minutes, without writing any code. We'll be using an AI tool called Rizzo AI."
+1.  **The Hook (0:00 - 0:30):** "Today I'm going to show you how to build a complete, professional photography business website in under 10 minutes, without writing any code. We'll be using RizzosAI."
 2.  **The Walkthrough (0:30 - 8:00):** Share your screen. Show them exactly how to sign up, type in their prompt, and generate the site. Show them how easy it is to edit text and images.
-3.  **The Call to Action (8:00 - 9:00):** "If you want to build your site exactly like I just did, I've put a link to Rizzo AI in the description below. It's an affiliate link, which helps support the channel at no extra cost to you!"
+3.  **The Call to Action (8:00 - 9:00):** "If you want to build your site exactly like I just did, I've put a link to my RizzosAI Agency platform in the description below. It's my partner link, which helps support the channel at no extra cost to you!"
 
 ## 3. Why This is 100% Safe
 YouTube and payment processors love tutorial content. You aren't promising them they will make a million dollars. You are simply teaching a software tutorial. This content is "evergreen," meaning a video you post today could still be getting views and generating commissions for you 3 years from now.
@@ -104,28 +104,28 @@ YouTube and payment processors love tutorial content. You aren't promising them 
     category: 'Traffic',
     iconName: 'Smartphone',
     content: `
-# TikTok & Reels: The "Build in Public" Strategy
+# TikTok & Reels: The "Build Your Business in Public" Strategy
 
-TikTok and Instagram Reels are incredible for going viral, but their algorithms aggressively ban "spammy" affiliate marketing. If you post a video pointing at a link saying "Click here to buy," you will be shadowbanned.
+TikTok and Instagram Reels are incredible for going viral, but their algorithms aggressively ban "spammy" marketing. If you post a video pointing at a link saying "Click here to buy," you will be shadowbanned.
 
-The secret to going viral safely is **Demonstration and Storytelling**.
+The secret to going viral safely is **Demonstration and Storytelling** about your Business-in-a-Box.
 
 ## 1. The "Watch Me Build" Format
 People love watching transformations and speed-runs. 
 *   **Video Idea:** Put your phone on a tripod facing you and your laptop. 
-*   **Text on Screen:** "Can AI build a better website than a $5,000 agency? Let's find out."
-*   **The Content:** Show a quick screen-recording of you typing a prompt into Rizzo AI. Then, show the stunning result 10 seconds later. 
-*   **The Audio:** "I challenged myself to build a website for a fake coffee shop in under 60 seconds using Rizzo AI. Here is the result..."
+*   **Text on Screen:** "Can AI build a better business website than a $5,000 agency? Let's find out."
+*   **The Content:** Show a quick screen-recording of you typing a prompt into RizzosAI. Then, show the stunning result 10 seconds later. 
+*   **The Audio:** "I challenged myself to build a website for a fake coffee shop in under 60 seconds using RizzosAI. Here is the result..."
 
 ## 2. The "Website Audit" Format
 This is highly engaging and provides massive value.
 1. Find a terrible, outdated website of a famous local business or a funny niche.
 2. Make a video playfully critiquing it: "This local pizza shop has the worst website I've ever seen. Let's fix it for them using AI."
-3. Show Rizzo AI generating a beautiful new version of their site.
+3. Show RizzosAI generating a beautiful new version of their site.
 4. **Call to Action:** "If your business needs a website upgrade, you can use the AI tool I used in my bio."
 
 ## 3. Link-in-Bio Safety
-Do not use shady link shorteners. Use a clean Linktree, Stan Store, or a custom domain that links to Rizzo AI. Ensure your bio clearly states what you do: "I teach you how to build websites with AI 🤖💻". This establishes you as an educator, keeping your account in perfect standing with the algorithm.
+Do not use shady link shorteners. Use a clean Linktree, Stan Store, or a custom domain that links to your RizzosAI Agency Partner page. Ensure your bio clearly states what you do: "I teach you how to build websites with AI 🤖💻". This establishes you as an educator, keeping your account in perfect standing with the algorithm.
 `
   },
   {
@@ -136,12 +136,12 @@ Do not use shady link shorteners. Use a clean Linktree, Stan Store, or a custom 
     category: 'Traffic',
     iconName: 'UserCircle',
     content: `
-# Facebook Groups: The "Helpful Expert" Method
+# Facebook Groups: The "Helpful Expert" Method for Your Business
 
-Facebook groups are goldmines for finding people who desperately need websites. However, if you join a group and immediately drop your affiliate link, you will be banned by the admins instantly. You must use the "Helpful Expert" method.
+Facebook groups are goldmines for finding people who desperately need websites. However, if you join a group and immediately drop your partner link, you will be banned by the admins instantly. You must use the "Helpful Expert" method to promote your Business-in-a-Box.
 
 ## 1. Find the Right Groups
-Do not join "Affiliate Marketing" groups. Join groups where your target customers hang out:
+Do not join "Affiliate Marketing" groups. Join groups where your target clients hang out:
 *   "Small Business Owners [Your City]"
 *   "Freelance Photographers Network"
 *   "Startups and Entrepreneurs"
@@ -156,11 +156,11 @@ Once you join, use the group search bar. Search for keywords like:
 
 ## 3. The Value-First Reply
 When you find someone asking for help, **do not post your link.**
-*   **Bad Reply:** "Use Rizzo AI! Here is my link: [Link]" (Banned).
-*   **Good Reply:** "Hey Sarah! WordPress can definitely be overwhelming. If you just need a clean, professional site to showcase your photography, I highly recommend looking into AI website builders like Rizzo AI. It literally builds the site for you based on a text prompt. I used it for my own site and it saved me weeks of headaches. Happy to show you how it works if you want to shoot me a DM!"
+*   **Bad Reply:** "Use RizzosAI! Here is my link: [Link]" (Banned).
+*   **Good Reply:** "Hey Sarah! WordPress can definitely be overwhelming. If you just need a clean, professional site to showcase your photography, I highly recommend looking into AI website builders like RizzosAI. It literally builds the site for you based on a text prompt. I used it for my own agency and it saved me weeks of headaches. Happy to show you how it works if you want to shoot me a DM!"
 
 ## 4. The DM Close
-When they DM you, answer their questions genuinely. Then, say: *"Here is the link to check it out: [Your Affiliate Link]. Let me know if you need help setting it up!"*
+When they DM you, answer their questions genuinely. Then, say: *"Here is the link to check it out: [Your Agency Partner Link]. Let me know if you need help setting it up!"*
 Because you provided value and had a real conversation, they will gladly use your link. This is 100% spam-free and highly effective.
 `
   },
@@ -203,7 +203,7 @@ Write a genuine, 3-4 sentence mini-review:
     content: `
 # B2B Cold Emailing: Offering Value, Not Spam
 
-Cold emailing can be highly profitable for the "AI Agency" model (building Rizzo AI sites for clients), but if done wrong, your email address will be blacklisted for spam. Here is how to do it ethically and legally.
+Cold emailing can be highly profitable for the "AI Agency" model (building RizzosAI sites for clients), but if done wrong, your email address will be blacklisted for spam. Here is how to do it ethically and legally to promote your Business-in-a-Box.
 
 ## 1. The CAN-SPAM Act & Compliance
 To send cold emails legally to businesses (B2B):
@@ -215,7 +215,7 @@ To send cold emails legally to businesses (B2B):
 ## 2. The "Custom Video" Strategy (High Conversion)
 Do not send a generic email to 1,000 people. Send a highly personalized email to 20 people.
 1. Find a local business with a bad website.
-2. Use Rizzo AI to generate a beautiful new version of their site.
+2. Use RizzosAI to generate a beautiful new version of their site.
 3. Use a free tool like Loom to record a 60-second video of your screen showing their new site.
 4. Send this email:
 
@@ -235,7 +235,7 @@ Do not send a generic email to 1,000 people. Send a highly personalized email to
 > [Your Name]
 
 ## 3. Why This is Bulletproof
-You aren't sending a spammy link. You are sending a personalized video showing actual work you did for them for free. This builds immense goodwill, avoids spam filters, and results in high-paying clients who will happily use your Rizzo AI affiliate link for their hosting.
+You aren't sending a spammy link. You are sending a personalized video showing actual work you did for them for free. This builds immense goodwill, avoids spam filters, and results in high-paying clients who will happily use your RizzosAI Agency Partner link for their hosting.
 `
   },
   {
@@ -246,23 +246,23 @@ You aren't sending a spammy link. You are sending a personalized video showing a
     category: 'Traffic',
     iconName: 'Image',
     content: `
-# Pinterest: The Visual Inspiration Funnel
+# Pinterest: The Visual Inspiration Funnel for Your Agency
 
-Pinterest is not a social media network; it is a visual search engine. People go to Pinterest to find inspiration for their weddings, their homes, and **their businesses**. This makes it a perfect, spam-free platform to promote Rizzo AI.
+Pinterest is not a social media network; it is a visual search engine. People go to Pinterest to find inspiration for their weddings, their homes, and **their businesses**. This makes it a perfect, spam-free platform to promote your RizzosAI Business-in-a-Box.
 
 ## 1. The "Web Design Inspiration" Angle
 Small business owners frequently search Pinterest for "Bakery website ideas," "Photography portfolio inspiration," or "Clean web design."
-You can capture this traffic by creating beautiful pins of websites generated by Rizzo AI.
+You can capture this traffic by creating beautiful pins of websites generated by RizzosAI.
 
 ## 2. How to Execute
-1.  **Generate Sites:** Use your Rizzo AI account to generate 5-10 stunning websites for different niches (a coffee shop, a gym, a consulting firm).
+1.  **Generate Sites:** Use your RizzosAI account to generate 5-10 stunning websites for different niches (a coffee shop, a gym, a consulting firm).
 2.  **Take Screenshots:** Take high-quality, full-page screenshots of these beautiful sites.
 3.  **Create Pins:** Use Canva to put these screenshots into a vertical Pinterest template (1000x1500px). Add text over the image like: *"Stunning Coffee Shop Website Design Inspiration."*
-4.  **The Link:** Set the destination link of the Pin to your Rizzo AI affiliate link (or a blog post you wrote reviewing Rizzo AI).
+4.  **The Link:** Set the destination link of the Pin to your RizzosAI Agency Partner link (or a blog post you wrote reviewing RizzosAI).
 
 ## 3. The SEO Description
 When you upload the Pin, write a keyword-rich description:
-*"Looking for coffee shop website ideas? This beautiful, modern cafe website was generated entirely by AI in 60 seconds. Click to see how you can build your own small business website without coding using Rizzo AI."*
+*"Looking for coffee shop website ideas? This beautiful, modern cafe website was generated entirely by AI in 60 seconds. Click to see how you can build your own small business website without coding using RizzosAI."*
 
 ## 4. Why Pinterest is Safe
 Pinterest encourages linking out to external websites. Because you are providing genuine visual inspiration that matches what the user searched for, you are providing a great user experience. It is 100% compliant and can drive passive traffic for years.
@@ -276,27 +276,27 @@ Pinterest encourages linking out to external websites. Because you are providing
     category: 'Traffic',
     iconName: 'TrendingUp',
     content: `
-# SEO Comparison Articles: Capturing High-Intent Buyers
+# SEO Comparison Articles: Capturing High-Intent Buyers for Your Agency
 
 If someone searches "What is a website?", they are just browsing. 
-If someone searches **"Rizzo AI vs Wix"** or **"Best AI Website Builders 2026"**, they have their credit card in their hand and are ready to buy. They just need help making the final decision.
+If someone searches **"RizzosAI vs Wix"** or **"Best AI Website Builders 2026"**, they have their credit card in their hand and are ready to buy. They just need help making the final decision to start their Business-in-a-Box.
 
 ## 1. The "Vs" Strategy
-Write detailed, honest blog posts comparing Rizzo AI to older, more complicated platforms.
-*   "Rizzo AI vs WordPress: Which is better for beginners?"
-*   "Rizzo AI vs Squarespace: The Ultimate Comparison"
+Write detailed, honest blog posts comparing RizzosAI to older, more complicated platforms.
+*   "RizzosAI vs WordPress: Which is better for beginners?"
+*   "RizzosAI vs Squarespace: The Ultimate Comparison"
 
 ## 2. How to Write a Compliant, Honest Review
-Do not just say "Rizzo AI is perfect and the other guys suck." Readers see right through that, and Google penalizes biased content.
+Do not just say "RizzosAI is perfect and the other guys suck." Readers see right through that, and Google penalizes biased content.
 Write a fair comparison:
 *   **Acknowledge the competitor's strengths:** "WordPress is incredibly powerful and great if you are a developer who wants to write custom PHP code."
-*   **Highlight Rizzo AI's unique value:** "However, if you are a small business owner who just wants a beautiful website live today without learning how to code, Rizzo AI's text-to-website generation is vastly superior."
+*   **Highlight RizzosAI's unique value:** "However, if you are a small business owner who just wants a beautiful website live today without learning how to code, RizzosAI's text-to-website generation is vastly superior for running an agency."
 *   **Clear Verdict:** End with a clear recommendation based on the user's needs.
 
 ## 3. The "Alternatives" Strategy
 Another highly profitable keyword format is the "Alternative" search.
 Write an article titled: *"The 5 Best Wix Alternatives for Small Businesses."*
-List Rizzo AI as your #1 choice, explain why the AI features make it better, and include your affiliate link. List 4 other real competitors below it to make the article a genuine, helpful resource.
+List RizzosAI as your #1 choice, explain why the AI features make it better, and include your Agency Partner link. List 4 other real competitors below it to make the article a genuine, helpful resource.
 
 This strategy brings in highly targeted, ready-to-buy traffic that converts incredibly well.
 `
@@ -347,29 +347,29 @@ We are here to help you build your business safely and securely. If you have any
     content: `
 # Compliance & Longevity: Protecting Your Business
 
-The fastest way to lose your affiliate account, get banned from payment processors, or get your social media deleted is by acting like a scammer. We want you to build a business that lasts for decades. Here are the iron-clad rules of promoting Rizzo AI safely.
+The fastest way to lose your Agency Partner account, get banned from payment processors, or get your social media deleted is by acting like a scammer. We want you to build a business that lasts for decades. Here are the iron-clad rules of promoting RizzosAI safely.
 
 ## 1. NO Income Claims
 This is the #1 rule of the FTC (Federal Trade Commission) and payment processors like Stripe and Bitcoin-based systems.
-*   **NEVER say:** "Use Rizzo AI and you will make $10,000 this month!"
+*   **NEVER say:** "Use RizzosAI and you will make $10,000 this month!"
 *   **NEVER say:** "Quit your job and get rich building AI websites."
-*   **Instead, focus on the tool:** "Rizzo AI saves you 40 hours of coding." or "Start your own web design side-hustle by building sites faster with AI."
+*   **Instead, focus on the tool:** "RizzosAI saves you 40 hours of coding." or "Start your own web design side-hustle by building sites faster with AI."
 You can talk about *business models* (like the Agency model), but you cannot guarantee financial results.
 
-## 2. Clear Affiliate Disclosures
+## 2. Clear Partner Disclosures
 The law requires you to tell people if you are making money from a link. It doesn't hurt your sales; it actually builds trust.
-*   **On a Blog:** Put a disclaimer at the top of the article: *"This post contains affiliate links. If you purchase through them, I may earn a commission at no extra cost to you."*
-*   **On Video:** Say it out loud: *"I'm a proud partner of Rizzo AI, and there is an affiliate link in the description."*
+*   **On a Blog:** Put a disclaimer at the top of the article: *"This post contains partner links. If you purchase through them, I may earn a commission at no extra cost to you."*
+*   **On Video:** Say it out loud: *"I'm a proud partner of RizzosAI, and there is a partner link in the description."*
 
 ## 3. Do Not Spam
 *   Do not buy email lists and blast them.
 *   Do not DM 500 strangers a day on Instagram with your link.
 *   Do not post your link in the comments of other people's YouTube videos.
-Spamming ruins the reputation of the Rizzo AI brand, and it will result in an immediate ban from our partner program.
+Spamming ruins the reputation of the RizzosAI brand, and it will result in an immediate ban from our partner program.
 
 ## 4. Build a Real Brand
-The most successful affiliates don't act like affiliates. They act like media companies or educators. 
-Create a brand around helping small businesses grow, or teaching people about AI tools. When you provide massive, free value to your audience, you won't ever have to "push" your affiliate links. People will gladly ask you for them because they trust you.
+The most successful Agency Partners don't act like affiliates. They act like media companies or educators. 
+Create a brand around helping small businesses grow, or teaching people about AI tools. When you provide massive, free value to your audience, you won't ever have to "push" your partner links. People will gladly ask you for them because they trust you.
 `
   },
   {
@@ -444,7 +444,7 @@ If you send Bitcoin to the wrong address, it is gone forever. There is no "undo"
 ## 6. Where to put your Bitcoin Address so you get paid (CRITICAL)
 Once you have your own Bitcoin address from one of the exchanges above, you need to tell our system where to send your earnings. **This is how you get paid.** If you don't do this, we won't know where to send your commissions!
 
-1.  Log in to your **Rizzo AI Dashboard**.
+1.  Log in to your **RizzosAI Dashboard**.
 2.  Look at the menu on the left side of your screen.
 3.  Click on the word **"Settings"** (it usually has a little gear icon ⚙️ next to it).
 4.  Scroll down until you see a box that says **"Bitcoin Payout Address"**.
@@ -515,11 +515,11 @@ If you ever lose access to these keys, you are better off transferring the coins
 *   [ ] Never keep more than you can afford to lose on an exchange.
 *   [ ] Double-check every address before you send.
 
-## 5. Connecting Your Wallet to Rizzo AI (How You Get Paid)
+## 5. Connecting Your Wallet to RizzosAI (How You Get Paid)
 Once you have your secure wallet set up, you must tell our system where to send your commissions. **This is the most important step for your business.**
 
 1.  Copy your "Receive" address from your new wallet.
-2.  Go to your **Rizzo AI Dashboard**.
+2.  Go to your **RizzosAI Dashboard**.
 3.  Click **Settings** ⚙️ in the sidebar.
 4.  Paste your address into the **Bitcoin Payout Address** box.
 5.  Click **Save Settings**.

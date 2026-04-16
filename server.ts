@@ -1,3 +1,4 @@
+import AWeber from 'aweber';
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 import * as run from '@google-cloud/run';
 import express from 'express';
@@ -14,7 +15,7 @@ import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
 import { encrypt, decrypt } from './src/lib/encryption.js';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
-import { PLAN_QUOTAS, getBasePlan } from './src/constants.js';
+import { } from './src/constants.js';
 
 console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
@@ -524,93 +525,74 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 async function sendEmail(to: string, subject: string, html: string, templateId?: string, templateData?: any) {
-  const senderApiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
-  const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
+  const fromAddress = process.env.EMAIL_FROM_SENDER || 'support@rizzosai.com';
+  console.log('DEBUG: Using fromAddress:', fromAddress);
 
-  if (senderApiKey) {
-    console.log(`Attempting to send email via Sender.net from: ${fromAddress} to: ${to}`);
+  if (process.env.SENDGRID_API_KEY) {
+    console.log(`Attempting to send email via SendGrid from: ${fromAddress} to: ${to}`);
     try {
-      const payload: any = {
+      const msg: any = {
+        to: to,
         from: {
-          email: fromAddress,
+          email: 'support@rizzosai.com',
           name: 'Rizzos AI'
         },
-        to: [
-          {
-            email: to,
-            name: to.split('@')[0]
-          }
-        ],
         subject: subject,
         html: html
       };
 
       if (templateId) {
-        payload.template_id = templateId;
-        payload.data = templateData;
-        delete payload.html;
+        msg.templateId = templateId;
+        msg.dynamicTemplateData = templateData;
+        delete msg.html;
       }
 
-      console.log('Sender.net payload:', JSON.stringify(payload, null, 2));
-      
-      let retries = 3;
-      let delay = 1000;
-      let response;
-      
-      while (retries > 0) {
-        try {
-          response = await axios.post('https://api.sender.net/v2/message/send', {
-            from: {
-              email: fromAddress,
-              name: 'Rizzos AI'
-            },
-            to: {
-              email: to,
-              name: to.split('@')[0]
-            },
-            subject: subject,
-            text: html.replace(/<[^>]*>?/gm, ''),
-            html: html
-          }, {
-            headers: {
-              'Authorization': `Bearer ${senderApiKey}`,
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            }
-          });
-          break;
-        } catch (err: any) {
-          if (err.response) {
-            console.error('Sender.net API Error Response:', {
-              status: err.response.status,
-              data: err.response.data,
-              headers: err.response.headers
-            });
-          } else {
-            console.error('Sender.net API Error (No Response):', err.message || err);
-          }
-          if (err.response?.status === 429 && retries > 1) {
-            console.warn(`Rate limited by Sender.net. Retrying in ${delay}ms...`);
-            await new Promise(resolve => setTimeout(resolve, delay));
-            retries--;
-            delay *= 2;
-          } else {
-            throw err;
-          }
-        }
-      }
-      
-      console.log('Email sent successfully via Sender.net:', response?.data);
+      await sgMail.send(msg);
+      console.log('Email sent successfully via SendGrid');
       return;
     } catch (err: any) {
-      console.error('Error sending email via Sender.net (full error):', err);
-      console.error('Error sending email via Sender.net (response data):', JSON.stringify(err.response?.data, null, 2));
+      console.error('Error sending email via SendGrid:', err);
+      if (err.response) {
+        console.error('SendGrid API Error Response:', JSON.stringify(err.response.body, null, 2));
+      }
       throw err;
     }
   } else {
-    console.log('No Sender.net API key configured, skipping email:', { to, subject });
+    console.log('No SendGrid API key configured, skipping email:', { to, subject });
   }
 }
+
+// Plan Quotas (Keep in sync with src/constants.ts)
+const PLAN_QUOTAS = {
+    Free: { websites: 0, level: 0, price: 0 },
+    Starter: { websites: 1, level: 1, price: 5 },
+    Basic: { websites: 3, level: 2, price: 19 },
+    Pro: { websites: 25, level: 3, price: 99 },
+    Diamond: { websites: 100, level: 4, price: 249 },
+    Elite: { websites: 999, level: 5, price: 499 },
+    Franchise: { websites: 9999, level: 6, price: 999 },
+  };
+
+  function getBasePlan(planName: string | null): string {
+    if (!planName) return 'Free';
+    if (planName.startsWith('Starter')) return 'Starter';
+    if (planName.startsWith('Basic')) return 'Basic';
+    if (planName.startsWith('Pro')) return 'Pro';
+    if (planName.startsWith('Diamond')) return 'Diamond';
+    if (planName.startsWith('Elite')) return 'Elite';
+    return planName;
+  }
+
+  function getPlanLevel(planName: string): number {
+    const name = planName.toLowerCase();
+    if (name.includes('franchise')) return 6;
+    if (name.includes('elite')) return 5;
+    if (name.includes('diamond')) return 4;
+    if (name.includes('pro')) return 3;
+    if (name.includes('basic')) return 2;
+    if (name.includes('starter')) return 1;
+    return 0;
+  }
 
 async function startServer() {
   const BASE_DOMAIN = 'rizzosai-342562463719.us-west1.run.app';
@@ -631,26 +613,7 @@ async function startServer() {
   const PORT = parseInt(process.env.PORT || '3000', 10);
 
   // Plan Quotas (Keep in sync with src/constants.ts)
-  const PLAN_QUOTAS = {
-    Free: { websites: 0, level: 0, price: 0 },
-    Starter: { websites: 1, level: 1, price: 5 },
-    Basic: { websites: 3, level: 2, price: 19 },
-    Pro: { websites: 25, level: 3, price: 99 },
-    Diamond: { websites: 100, level: 4, price: 249 },
-    Elite: { websites: 999, level: 5, price: 499 },
-    Franchise: { websites: 9999, level: 6, price: 999 },
-  };
-
-  function getBasePlan(planName: string | null): string {
-    if (!planName) return 'Free';
-    if (planName.startsWith('Starter')) return 'Starter';
-    if (planName.startsWith('Basic')) return 'Basic';
-    if (planName.startsWith('Pro')) return 'Pro';
-    if (planName.startsWith('Diamond')) return 'Diamond';
-    if (planName.startsWith('Elite')) return 'Elite';
-    return planName;
-  }
-
+  
   type PlanType = keyof typeof PLAN_QUOTAS;
   console.log(`Starting server on port ${PORT}...`);
 
@@ -679,6 +642,19 @@ async function startServer() {
     });
     
   }
+
+  app.get('/api/test-email', async (req, res) => {
+    const to = req.query.to as string;
+    if (!to) {
+      return res.status(400).json({ error: 'Missing "to" query parameter' });
+    }
+    try {
+      await sendEmail(to, 'Test Email from RizzosAI', '<p>This is a test email sent via SendGrid.</p>');
+      res.json({ message: 'Test email sent successfully' });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to send test email', details: err });
+    }
+  });
 
   app.get('/api/admin/update-test-wallets', async (req, res) => {
     try {
@@ -718,17 +694,39 @@ async function startServer() {
 
   app.use(express.json());
 
-// Helper to get plan level
-function getPlanLevel(planName: string): number {
-  const name = planName.toLowerCase();
-  if (name.includes('franchise')) return 6;
-  if (name.includes('elite')) return 5;
-  if (name.includes('diamond')) return 4;
-  if (name.includes('pro')) return 3;
-  if (name.includes('basic')) return 2;
-  if (name.includes('starter')) return 1;
-  return 0;
+// --- AWeber Integration Helpers ---
+
+async function subscribeToAWeber(email: string, name: string) {
+  try {
+    // 1. Get tokens from database (assuming they were stored during OAuth)
+    const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
+    const adminUid = adminUsernameDoc.data()?.uid;
+    if (!adminUid) throw new Error('Admin not found');
+
+    const integrationDoc = await db.collection('integrations').doc(adminUid).get();
+    const tokens = integrationDoc.data()?.aweber;
+    
+    if (!tokens || !tokens.access_token) {
+      console.error('AWeber tokens missing');
+      return;
+    }
+
+    // 2. Initialize AWeber
+    const aweber = new AWeber(process.env.AWEBER_CLIENT_ID, process.env.AWEBER_CLIENT_SECRET, tokens.access_token);
+
+    // 3. Subscribe user
+    const listId = 'awlist6950919';
+    await aweber.accounts.subscribe(listId, {
+      email: email,
+      name: name,
+      status: 'pending' // Or 'subscribed'
+    });
+    console.log(`Successfully subscribed ${email} to AWeber list ${listId}`);
+  } catch (err: any) {
+    console.error('AWeber subscription error:', err.message || err);
+  }
 }
+// --- end AWeber Integration Helpers ---
 
 // Helper to activate user plan and handle rotator/queue logic
 async function activateUserPlan(userId: string, planName: string) {
@@ -1823,12 +1821,14 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
   // Sender.net Subscription API
   app.post('/api/subscribe', async (req, res) => {
-    const { email, name } = req.body;
+    const { email, name, referrer } = req.body;
     if (!email) return res.status(400).json({ error: 'Missing email' });
 
     try {
       const apiKey = process.env.SENDER_API_KEY || process.env.SENDER_API_TOKEN;
       const groupId = process.env.SENDER_GROUP_ID;
+      
+      const affiliateLink = referrer ? `https://rizzosai.com/?ref=${referrer}` : 'https://rizzosai.com';
 
       if (!apiKey) {
         console.error('Sender.net API Key/Token not configured');
@@ -1853,16 +1853,13 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
         }
       }
 
-      // Send welcome email via Sender.net
-      const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
-      await axios.post('https://api.sender.net/v2/message/send', {
+      // Send welcome email via SendGrid
+      const fromAddress = process.env.EMAIL_FROM_SENDER || 'support@rizzosai.com';
+      await sgMail.send({
+        to: email,
         from: {
           email: fromAddress,
           name: 'Rizzos AI'
-        },
-        to: {
-          email: email,
-          name: name || email.split('@')[0]
         },
         subject: 'Welcome to the Rizzosai Newsletter!',
         text: 'Thanks for subscribing to the Rizzosai newsletter! We\'ll keep you updated with the latest tips, tricks, and exclusive offers to help you scale your affiliate empire.',
@@ -1871,16 +1868,11 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             <h2 style="color: #dc2626;">Hi ${name || 'there'},</h2>
             <p>Thanks for subscribing to the Rizzosai newsletter!</p>
             <p>We'll keep you updated with the latest tips, tricks, and exclusive offers to help you scale your affiliate empire.</p>
+            <p>Start your journey here: <a href="${affiliateLink}">Access Your Affiliate Dashboard</a></p>
             <br />
             <p>Best regards,<br /><strong>The Rizzosai Team</strong></p>
           </div>
         `
-      }, {
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
       });
 
       res.status(200).json({ success: true });
@@ -1891,72 +1883,61 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
   });
 
   // IP Whitelist Middleware for Admin Panel
+
+// --- AWeber OAuth Integration ---
+app.get('/auth/aweber', (req, res) => {
+  const redirectUri = `${req.protocol}://${req.get('host')}/auth/aweber/callback`;
+  const scope = 'account.read subscriber.read subscriber.write';
+  
+  const authUrl = `https://auth.aweber.com/oauth2/authorize?client_id=${process.env.AWEBER_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`;
+  res.json({ url: authUrl });
+});
+
+app.get('/auth/aweber/callback', async (req, res) => {
+  const { code } = req.query;
+  const redirectUri = `${req.protocol}://${req.get('host')}/auth/aweber/callback`;
+
+  try {
+    const response = await axios.post('https://auth.aweber.com/oauth2/token', new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: code as string,
+      redirect_uri: redirectUri,
+      client_id: process.env.AWEBER_CLIENT_ID!,
+      client_secret: process.env.AWEBER_CLIENT_SECRET!
+    }).toString());
+
+    // Securely store the tokens for the admin user (Grant)
+    // You should use the admin's UID to store these in Firestore
+    const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
+    const adminUid = adminUsernameDoc.data()?.uid;
+    
+    if (adminUid) {
+      await db.collection('integrations').doc(adminUid).set({
+        aweber: response.data,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+
+    res.send('<html><body><script>window.opener.postMessage({ type: "OAUTH_AUTH_SUCCESS" }, "*"); window.close();</script><p>AWeber connected. This window should close.</p></body></html>');
+  } catch (error: any) {
+    console.error('AWeber OAuth Callback Error:', error.response?.data || error.message);
+    res.status(500).send('Failed to connect AWeber');
+  }
+});
+
   app.use('/admin871', async (req, res, next) => {
-    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',').map(ip => {
-      let ipStr = ip.trim();
-      
-      // Remove labels like "My IPv4:" or "My IPv6:"
-      // The format in the log is "My IPv6:2405:..."
-      // We want to extract "2405:..."
-      
-      // This regex looks for a label at the start, optionally followed by a colon,
-      // and then captures the rest of the string.
-      const labelRegex = /^(My IPv4|My IPv6):?\s*(.*)$/i;
-      const match = ipStr.match(labelRegex);
-      
-      if (match) {
-        return match[2].trim();
-      }
-      
-      return ipStr;
-    }) || [];
-    
-    // Normalize client IP: remove port if present
     let clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
-    
-    // If it's IPv6, it might have a port like [::1]:1234
     if (clientIp.startsWith('[') && clientIp.includes(']')) {
       clientIp = clientIp.split(']')[0].substring(1);
     } else if (clientIp.includes(':') && clientIp.split(':').length <= 2) {
-      // IPv4 with port
       clientIp = clientIp.split(':')[0];
     }
 
+    const allowedIps = process.env.ADMIN_ALLOWED_IPS?.split(',').map(ip => ip.trim()) || [];
     const isAllowed = allowedIps.includes(clientIp);
     
-    console.log(`DEBUG: Admin access attempt from IP: "${clientIp}". Allowed IPs: ${JSON.stringify(allowedIps)}. Is allowed: ${isAllowed}`);
-    
-    // Log attempt to Firestore
-    if (db) {
-      try {
-        await db.collection('admin_access_logs').add({
-          ip: clientIp,
-          path: req.path,
-          timestamp: admin.firestore.FieldValue.serverTimestamp(),
-          allowed: isAllowed,
-          userAgent: req.headers['user-agent']
-        });
-      } catch (e) {
-        console.error('Failed to log admin access attempt:', e);
-      }
-    }
-
     if (!isAllowed) {
       console.warn(`Blocked unauthorized access attempt to /admin871 from IP: ${clientIp}`);
-      
-      // Send email alert
-      try {
-        await sendEmail(
-          process.env.ADMIN_EMAIL || 'admin@rizzosai.com',
-          'SECURITY ALERT: Unauthorized Admin Access Attempt',
-          `<p>An unauthorized access attempt was blocked for your Admin Panel.</p>
-           <p><strong>IP Address:</strong> ${clientIp}</p>
-           <p><strong>Time:</strong> ${new Date().toISOString()}</p>`
-        );
-      } catch (e) {
-        console.error('Failed to send security alert email:', e);
-      }
-      
       return res.status(403).send('Forbidden');
     }
     next();
@@ -3681,6 +3662,9 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       console.log('Attempting to send free gift email...');
       await sendEmail(email, subject, html);
       console.log('Email process completed.');
+      
+      // Sync with AWeber
+      subscribeToAWeber(email, name || '').catch(console.error);
 
       res.json({ success: true });
     } catch (err: any) {
