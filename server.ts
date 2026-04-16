@@ -283,6 +283,34 @@ if (serviceAccount) {
     console.log('Firebase Admin initialized successfully.');
 
     // Scheduled Payments Cron Job
+    // Weekly Flash Sale Automation (Mondays at 9 AM)
+    cron.schedule('0 9 * * 1', async () => {
+      console.log('Running weekly flash sale campaign...');
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24);
+
+      // 1. Activate discount in Firestore
+      await db.collection('settings').doc('activeDiscount').set({
+        discount: 0.10,
+        monthlyDiscount: 0.30,
+        expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
+        active: true
+      });
+
+      // 2. Email blast
+      const usersSnapshot = await db.collection('users').get();
+      for (const userDoc of usersSnapshot.docs) {
+        const email = userDoc.data().email;
+        if (email) {
+          await sendEmail(
+            email,
+            '🔥 24-Hour Flash Sale: Huge Discounts Inside!',
+            `<p>Hi!</p><p>We are running a 24-hour flash sale! Get <strong>10% off</strong> all plans, and <strong>30% off</strong> all Monthly plans for the next day only.</p><p>Don't miss out - head to your dashboard now!</p>`
+          );
+        }
+      }
+    });
+
     cron.schedule('0 0 * * *', async () => {
       console.log('Running scheduled payments check...');
       try {

@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { Check, Coins, Zap, Star, Shield, ArrowRight, RefreshCw, ArrowLeft } from 'lucide-react';
 import { PLAN_QUOTAS, PlanType, getBasePlan } from '../../constants';
-import { auth } from '../../firebase';
+import { auth, db } from '../../firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { motion } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -20,6 +21,21 @@ export default function Plans() {
   const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [showDebug, setShowDebug] = useState(false);
   const [manualInvoiceId, setManualInvoiceId] = useState('');
+  const [activeDiscount, setActiveDiscount] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchDiscount = async () => {
+      const docRef = doc(db, 'settings', 'activeDiscount');
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.active && data.expiresAt.toDate() > new Date()) {
+          setActiveDiscount(data);
+        }
+      }
+    };
+    fetchDiscount();
+  }, []);
 
   const baseUserPlan = getBasePlan(userPlan);
 
@@ -60,19 +76,23 @@ export default function Plans() {
     }
   };
 
-  const getDiscount = (price: number) => {
-    if (billingCycle === 'weekly') return Math.round(price * 0.025 * 100) / 100;
-    if (billingCycle === 'monthly') return Math.round(price * 0.05 * 100) / 100;
-    return 0;
-  };
 
   const getPrice = (price: number) => {
     let multiplier = 1;
-    if (billingCycle === 'weekly') multiplier = 7;
-    if (billingCycle === 'monthly') multiplier = 30;
+    let discountPercent = 0;
+
+    if (billingCycle === 'weekly') {
+        multiplier = 7;
+        discountPercent = activeDiscount?.discount || 0.025;
+    }
+    if (billingCycle === 'monthly') {
+        multiplier = 30;
+        discountPercent = activeDiscount?.monthlyDiscount || 0.05;
+    }
     
     const baseTotal = price * multiplier;
-    const discount = getDiscount(baseTotal);
+    const discount = Math.round(baseTotal * discountPercent * 100) / 100;
+    
     return {
       total: Math.round((baseTotal - discount) * 100) / 100,
       base: Math.round(baseTotal * 100) / 100,
