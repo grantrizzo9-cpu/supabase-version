@@ -411,6 +411,7 @@ export default function Auth() {
     try {
       await sendPasswordResetEmail(auth, email);
       setSuccess('Password reset email sent! Please check your inbox.');
+      // Removed automatic redirect to keep user on the page to see success message
     } catch (err: any) {
       setError(err.message);
     } finally {

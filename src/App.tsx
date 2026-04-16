@@ -1,4 +1,5 @@
 import AuthActionHandler from './pages/AuthActionHandler';
+import ResetPassword from './pages/ResetPassword';
 import { BrowserRouter as Router, Routes, Route, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
@@ -165,6 +166,7 @@ export default function App() {
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/auth-action-handler" element={<AuthActionHandler />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/crypto-guide" element={<CryptoGuide />} />
                 <Route path="/onboarding" element={<ProtectedRoute user={user}><OnboardingGuide /></ProtectedRoute>} />
                 <Route path="/preview/:userId/:websiteId" element={<WebsitePreviewPage />} />

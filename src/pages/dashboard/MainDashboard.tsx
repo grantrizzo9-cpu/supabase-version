@@ -130,6 +130,8 @@ export default function MainDashboard() {
           setReferrerUsername(docSnap.data().username);
         }
       });
+    } else if (userData?.referrer) {
+      setReferrerUsername(userData.referrer);
     }
 
     // Projects
@@ -391,6 +393,7 @@ export default function MainDashboard() {
         <div className="relative z-10 text-white w-full flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h1 className="text-4xl font-bold mb-2">Welcome back, {userData?.username}!</h1>
+            {referrerUsername && <p className="text-zinc-300">Referred by: {referrerUsername}</p>}
             <p className="text-zinc-200 text-lg">Your affiliate empire is growing. Let's optimize today.</p>
           </div>
             <div className="flex flex-col items-start md:items-end gap-2">
