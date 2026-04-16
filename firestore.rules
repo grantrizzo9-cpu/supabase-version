@@ -116,8 +116,9 @@ service cloud.firestore {
 
       // Websites
       match /websites/{websiteId} {
-        allow read: if true;
-        allow create, update: if isOwner(userId) || isSuperAdmin();
+        allow read: if isOwner(userId) || isSupportAdmin();
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId) || isSuperAdmin();
         allow delete: if isOwner(userId) || isSuperAdmin();
       }
 
