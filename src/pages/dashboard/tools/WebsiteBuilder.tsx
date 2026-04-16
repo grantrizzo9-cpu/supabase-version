@@ -290,7 +290,7 @@ export default function WebsiteBuilder() {
             setAffiliateLink(`https://rizzosai.com/?ref=${data.username}`);
           }
           if (data.username) {
-            setDomainName(`rizzos.com/${data.username}`);
+            setDomainName(`rizzosai.com/${data.username}`);
           }
           if (data.plan) {
             setUserPlan(data.plan as PlanType);

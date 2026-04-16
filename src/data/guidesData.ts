@@ -472,6 +472,7 @@ When you buy Bitcoin on a site like Binance or CoinJar, they are holding the Bit
 **The Golden Rule of Bitcoin:** *"Not your keys, not your coins."*
 
 If the exchange gets hacked, goes out of business, or decides to lock your account, you could lose everything. 
+
 *   **The Strategy:** Only keep a **very small amount** of Bitcoin on an exchange (only what you plan to trade or sell immediately). 
 *   **The Goal:** Move your long-term savings to a wallet that **YOU** control.
 
@@ -489,20 +490,23 @@ When you create your own wallet, you will be given a "Seed Phrase"—usually 12 
 If your phone or computer breaks, you can use these words to get your Bitcoin back. If you lose these words, your Bitcoin is gone forever.
 
 ## 3. Choosing the Right Wallet
-There are two main types of wallets you should use:
 
 ### A. Hardware Wallets (The Gold Standard)
-These are small physical devices (like a USB stick) that keep your keys offline and away from hackers. This is the safest way to store large amounts of Bitcoin.
+These are small physical devices (like a USB stick) that keep your keys offline and away from hackers. This is the safest way to store large amounts of Bitcoin. If you never lose your hardware wallet, you are effectively holding your own personal ATM machine—you have complete, secure control over your funds at all times.
 
-*   **[Ledger (Click Here)](https://shop.ledger.com/):** One of the most popular and trusted hardware wallets in the world. They have a great affiliate program if you want to recommend them to others!
-*   **[Trezor (Click Here)](https://trezor.io/):** The original hardware wallet. Very secure and easy to use.
-*   **[Blockstream Jade (Click Here)](https://blockstream.com/jade/):** A great, affordable option for Bitcoin-only security.
+*   **[Ledger (Click Here)](https://shop.ledger.com/)**
+*   **[Trezor (Click Here)](https://trezor.io/)**
 
-### B. Software Wallets (For Daily Use)
-These are apps you download on your phone. They are great for small amounts of Bitcoin that you might want to spend or move quickly.
+### B. Software Wallets (For Daily Use / If you don't have a Hardware Wallet)
+If you don't have a Trezor or Ledger yet, we recommend using **Electrum**. It is a reputable, open-source software wallet that gives you full control over your keys.
 
-*   **[BlueWallet (Click Here)](https://bluewallet.io/):** A highly recommended, open-source wallet that is very beginner-friendly.
-*   **[Muun (Click Here)](https://muun.com/):** A very simple wallet that handles both on-chain and lightning payments easily.
+**How to get started with Electrum:**
+1.  **Download only from the official source:** Go to [electrum.org](https://electrum.org/). Never download it from third-party sites.
+2.  **Create a new wallet:** Follow the setup instructions to create a new wallet.
+3.  **Write down your Seed Phrase:** During setup, Electrum will give you a "seed phrase" (a list of 12–24 random words). **This is your master key.** Keep this in a very private, secure place.
+
+**Important Advice on Key Management:**
+If you ever lose access to these keys, you are better off transferring the coins to another wallet immediately. Think of this as a temporary measure until you have enough to get a Trezor or Ledger wallet, where your coins will always be safe. If you don't ever lose your Trezor or Ledger wallet, you will be holding on to this like it's your own ATM machine.
 
 ## 4. Summary Checklist for Success
 *   [ ] Buy your Bitcoin on a trusted exchange.
@@ -521,6 +525,7 @@ Once you have your secure wallet set up, you must tell our system where to send 
 5.  Click **Save Settings**.
 
 By following these steps, you are taking control of your financial future. You aren't just using a tool; you are becoming part of a global financial revolution!
+financial revolution!
 `
   }
 ];

@@ -171,6 +171,7 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
     { name: 'Getting Started', path: '/dashboard/getting-started', icon: Rocket, color: 'text-red-500' },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, color: 'text-zinc-500' },
     { name: 'Scheduled Payments', path: '/dashboard/scheduled-payments', icon: Clock, color: 'text-orange-500' },
+    { name: 'Security Guide', path: '/dashboard/security-guide', icon: ShieldCheck, color: 'text-red-500' },
     { name: 'Rizzos AI Content', path: '/dashboard/ai-content', icon: Sparkles, locked: isFree, color: 'text-purple-500' },
     { name: 'AI Models & Tools', path: '/dashboard/ai-models', icon: Sparkles, locked: isFree, color: 'text-blue-400' },
     { name: 'My Websites', path: '/dashboard/my-websites', icon: Globe, locked: isFree, color: 'text-blue-500' },
