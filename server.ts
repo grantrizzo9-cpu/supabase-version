@@ -529,7 +529,19 @@ async function sendEmail(to: string, subject: string, html: string, templateId?:
       
       while (retries > 0) {
         try {
-          response = await axios.post('https://api.sender.net/v1/email', payload, {
+          response = await axios.post('https://api.sender.net/v2/message/send', {
+            from: {
+              email: fromAddress,
+              name: 'Rizzos AI'
+            },
+            to: {
+              email: to,
+              name: to.split('@')[0]
+            },
+            subject: subject,
+            text: html.replace(/<[^>]*>?/gm, ''),
+            html: html
+          }, {
             headers: {
               'Authorization': `Bearer ${senderApiKey}`,
               'Content-Type': 'application/json',
@@ -945,20 +957,23 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // 2nd-Sale Pass-Up Rule
       if (actualReferrerId && actualReferrerId !== adminUid && paidReferralCount === 1) {
-        // Pass up to the referrer's referrer
-        const referrerUserDoc = await db.collection('users').doc(actualReferrerId).get();
-        const sponsorUsername = referrerUserDoc.data()?.referrer;
-        
-        let sponsorUid = adminUid; // Default to admin if no sponsor
-        if (sponsorUsername) {
-          const sponsorUsernameDoc = await db.collection('usernames').doc(sponsorUsername.toLowerCase()).get();
-          if (sponsorUsernameDoc.exists) {
-            sponsorUid = sponsorUsernameDoc.data().uid;
-          }
-        }
+        // Pass up to the admin
+        const sponsorUid = adminUid;
         
         actualReferrerId = sponsorUid;
         isPassUp = true;
+        
+        // Add passed-up user to rotator
+        const referrerUserDoc = await db.collection('users').doc(actualReferrerId).get();
+        const referrerUsername = referrerUserDoc.data()?.username || 'unknown';
+        
+        await db.collection('rotator').add({
+          userId: userId,
+          level: currentPlanLevel,
+          referralCount: 0,
+          passedUpFrom: referrerUsername,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
       }
 
       if (!actualReferrerId) {
@@ -1810,18 +1825,17 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
       // Send welcome email via Sender.net
       const fromAddress = process.env.EMAIL_FROM_SENDER || process.env.EMAIL_FROM || 'admin@newsletter.rizzosai.com';
-      await axios.post('https://api.sender.net/v2/transactional/emails', {
+      await axios.post('https://api.sender.net/v2/message/send', {
         from: {
           email: fromAddress,
           name: 'Rizzos AI'
         },
-        to: [
-          {
-            email: email,
-            name: name || email.split('@')[0]
-          }
-        ],
+        to: {
+          email: email,
+          name: name || email.split('@')[0]
+        },
         subject: 'Welcome to the Rizzosai Newsletter!',
+        text: 'Thanks for subscribing to the Rizzosai newsletter! We\'ll keep you updated with the latest tips, tricks, and exclusive offers to help you scale your affiliate empire.',
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #dc2626;">Hi ${name || 'there'},</h2>
@@ -1834,7 +1848,8 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       }, {
         headers: {
           'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       });
 
@@ -4170,18 +4185,18 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 0,
       subject: "Welcome! Here is your guide to profiting with our affiliate program 💰",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>Welcome to Rizzosai! You've taken the first step toward building your online empire.</p>
         <p><strong>Want to start profiting immediately?</strong></p>
         <p>Our affiliate program is one of the easiest ways to start earning. You get a <strong>70% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
         <p><strong>Here is your guide to profiting:</strong></p>
         <ul>
-          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="${pricingUrl}">Your Cloaked Link</a></li>
+          <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="https://rizzosai.com/${username}">https://rizzosai.com/${username}</a></li>
           <li><strong>Step 2:</strong> Share it on social media, your blog, or with friends who want to build websites.</li>
           <li><strong>Step 3:</strong> When they sign up, you get paid 70% of their plan cost, every single month they stay!</li>
         </ul>
-        <p><strong>Download your guide:</strong> <a href="${affiliateSiteUrl}/api/guides/download/${leadId}">Download Guide</a></p>
+        <p><strong>Download your guide:</strong> <a href="https://rizzosai.com/api/guides/download/${leadId}">Download Guide</a></p>
         <p>If you join any paid plan in the next 24 hours, I'll personally review your first niche site and give you feedback.</p>
         <p>Just reply to this email once you've signed up!</p>
       `
@@ -4189,7 +4204,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 2,
       subject: "How to write a month's worth of content in 1 hour 🤖",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>The biggest reason niche sites fail is "Content Burnout." Writing 2,000 words a day is hard.</p>
         <p>Our <strong>Rizzos AI Content</strong> does the heavy lifting for you. It doesn't just "spin" text; it researches and writes SEO-optimized articles that actually read like a human wrote them.</p>
@@ -4199,7 +4214,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 4,
       subject: "Case Study: From $0 to $1,200/mo in 90 days 📈",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hey ${name},</p>
         <p>I wanted to share a quick story. One of our users, Mark, started a "Home Office" niche site 3 months ago. Using our AI tools and high-speed hosting, he just hit his first $1,000 month.</p>
         <p>The blueprint is simple: Fast Site + Consistent Content + Rizzo AI Tools.</p>
@@ -4209,7 +4224,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 6,
       subject: "The 70% Partner Program (Your Passive Income) 💸",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>Did you know you can earn with Rizzosai without even building a site?</p>
         <p>Our affiliate program pays a <strong>70% recurring commission</strong>. That means if you refer someone, you get paid every single month they stay with us.</p>
@@ -4219,7 +4234,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 8,
       subject: "3 Mistakes that kill niche sites (Don't do these) 🚫",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hey ${name},</p>
         <p>1. Choosing a niche that's too broad.<br/>2. Using slow, cheap hosting.<br/>3. Giving up after 2 weeks.</p>
         <p>Rizzo AI solves #2 and #3 by giving you the best tech and the tools to make content easy. Don't let your dream die because of bad infrastructure.</p>
@@ -4229,7 +4244,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 10,
       subject: "Infrastructure as Income: The New Way 🏗️",
-      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>Stop thinking of hosting as an "expense." Think of it as your digital real estate. Rizzo AI provides the foundation for your online empire.</p>
         <p>High performance + AI automation = A business that works for you.</p>
@@ -4239,7 +4254,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 13,
       subject: "Rizzosai vs. The 'Big Guys' 🥊",
-      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hey ${name},</p>
         <p>Why choose us over Bluehost or SiteGround? Because they just give you a server. We give you a <strong>Growth Engine</strong>. Integrated AI, better support, and higher commissions.</p>
         <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
@@ -4248,7 +4263,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 16,
       subject: "Is the technical stuff holding you back? 🛠️",
-      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>DNS, SSL, NVMe... it sounds complicated. But with Rizzosai, it's all automated. We handle the tech, you handle the Rizz.</p>
         <p><a href="${affiliateSiteUrl}">Start your journey today.</a></p>
@@ -4257,7 +4272,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 20,
       subject: "Your Empire Starts Now (Final Nudge) 👑",
-      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hey ${name},</p>
         <p>It's been 20 days since you joined our list. Are you any closer to your goals? If not, today is the day to change that.</p>
         <p><a href="${affiliateSiteUrl}/pricing">Launch your site today.</a></p>
@@ -4266,7 +4281,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
     {
       day: 25,
       subject: "One last thing... (A special bonus) 🎁",
-      content: (name: string, leadId: string, affiliateSiteUrl: string) => `
+      content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>If you join any paid plan in the next 24 hours, I'll personally review your first niche site and give you feedback.</p>
         <p>Just reply to this email once you've signed up!</p>
@@ -4326,7 +4341,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
             
             console.log(`Debug: Campaign email ${i} to ${lead.email}. Final URL: ${affiliateSiteUrl}`);
             
-            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id, affiliateSiteUrl, pricingUrl));
+            await sendEmail(lead.email, emailDef.subject, emailDef.content(lead.name || 'there', leadDoc.id, affiliateSiteUrl, pricingUrl, username));
             
             // Mark as sent
             await leadDoc.ref.update({

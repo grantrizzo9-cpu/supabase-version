@@ -286,6 +286,11 @@ export default function WebsiteBuilder() {
           setReferrer(data.referrer || '');
           if (data.defaultAffiliateLink) {
             setAffiliateLink(data.defaultAffiliateLink);
+          } else if (data.username) {
+            setAffiliateLink(`https://rizzosai.com/?ref=${data.username}`);
+          }
+          if (data.username) {
+            setDomainName(`rizzos.com/${data.username}`);
           }
           if (data.plan) {
             setUserPlan(data.plan as PlanType);
