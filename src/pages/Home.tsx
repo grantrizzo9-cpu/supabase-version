@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target, ShieldCheck, Bitcoin, AlertCircle } from 'lucide-react';
+import { auth, db } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { Box, Zap, Layers, Shield, BarChart3, Headphones, ArrowRight, CheckCircle2, Star, ChevronDown, Sparkles, Globe, Mail, Send, Check, Coins, Rocket, Target, ShieldCheck, Bitcoin, AlertCircle, DollarSign, TrendingUp, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Footer from '../components/Footer';
+import DashboardPreview from '../components/DashboardPreview';
 import SEO from '../components/SEO';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
-import { db, auth } from '../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { FAQS } from '../constants/faq';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -25,11 +26,23 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [activeFaqs, setActiveFaqs] = useState<number[]>([]);
+  const [affiliateData, setAffiliateData] = useState<any>(null);
 
   const authLink = useAffiliateLink('/auth');
   const signupLink = useAffiliateLink('/signup');
   const pricingLink = useAffiliateLink('/pricing');
   const contactLink = useAffiliateLink('/contact');
+
+  useEffect(() => {
+    if (auth.currentUser) {
+      const unsubscribe = onSnapshot(doc(db, 'affiliateProfiles', auth.currentUser.uid), (snapshot) => {
+        if (snapshot.exists()) {
+          setAffiliateData(snapshot.data());
+        }
+      });
+      return () => unsubscribe();
+    }
+  }, [auth.currentUser]);
 
   // ... (keep handleLeadSubmit and toggleFaq)
   const toggleFaq = (index: number) => {
@@ -124,6 +137,15 @@ export default function Home() {
 
       {/* Hero Section */}
       <main className="py-24 px-8 text-center border-b border-zinc-100">
+        {affiliateData && (
+          <div className="mb-12 inline-flex items-center gap-4 px-8 py-4 bg-emerald-50 text-emerald-900 rounded-full border border-emerald-200">
+            <DollarSign className="w-6 h-6 text-emerald-600" />
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-emerald-700">Total Earned</p>
+              <p className="text-2xl font-black">${affiliateData?.totalEarningsAud?.toFixed(2) || '0.00'}</p>
+            </div>
+          </div>
+        )}
         <h1 className="font-display text-5xl lg:text-7xl leading-[0.9] uppercase tracking-tighter mb-6">
           Your AI-Powered <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-purple-500 to-blue-600">Business-in-a-Box</span>
@@ -138,9 +160,9 @@ export default function Home() {
           >
             Get Your Business-in-a-Box
           </Link>
-          <button className="px-8 py-4 bg-white text-zinc-900 font-bold rounded-full border border-zinc-200 hover:bg-zinc-50 transition-all">
+          <a href="#features" className="px-8 py-4 bg-white text-zinc-900 font-bold rounded-full border border-zinc-200 hover:bg-zinc-50 transition-all">
             Learn More
-          </button>
+          </a>
         </div>
       </main>
 
@@ -586,6 +608,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <DashboardPreview />
 
       {/* Final CTA */}
       <section className="py-24 px-8 text-center bg-zinc-50">
