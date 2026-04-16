@@ -321,13 +321,21 @@ if (serviceAccount) {
           const affProfileData = affProfileDoc.data();
           const balance = affProfileData?.totalEarningsAud || 0;
 
-          // Franchise plan balance check
-          if (planName === 'Franchise') {
-            if (balance < 999) {
-              await db.collection('users').doc(userId).update({ status: 'suspended' });
-              console.log(`Suspended Franchise user ${userId} due to low balance: ${balance}`);
-              continue; // Skip payment processing
+          // NEW LOGIC: Daily check for active plan and balance
+          const isPaid = userData?.isPaid || false;
+          const hasSufficientBalance = balance >= monthlyPrice; // Assuming monthlyPrice is the required daily/weekly/monthly fee
+
+          if (!isPaid || !hasSufficientBalance) {
+            console.log(`Suspending user ${userId} due to inactive plan or low balance.`);
+            await db.collection('users').doc(userId).update({ status: 'suspended' });
+            await affProfileRef.update({ missNextReferral: true });
+            
+            // Remove from rotator
+            const rotatorDocs = await db.collection('rotator').where('userId', '==', userId).get();
+            for (const rotDoc of rotatorDocs.docs) {
+              await rotDoc.ref.delete();
             }
+            continue; // Skip payment processing
           }
 
           if (balance >= chargeAmount) {
@@ -345,7 +353,29 @@ if (serviceAccount) {
               scheduledPaymentId: doc.id,
               paidAutomatically: true
             });
-            console.log(`Automatically paid fee for user ${userId} from balance.`);
+            
+            // Reactivate user
+            await db.collection('users').doc(userId).update({ status: 'active' });
+            await affProfileRef.update({ missNextReferral: false });
+            
+            // Add back to rotator
+            const planLevel = getPlanLevel(planName);
+            if (planLevel >= 1) {
+              const existingRotator = await db.collection('rotator')
+                .where('userId', '==', userId)
+                .where('level', '==', planLevel)
+                .get();
+              if (existingRotator.empty) {
+                await db.collection('rotator').add({
+                  userId,
+                  level: planLevel,
+                  referralCount: 0,
+                  createdAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+              }
+            }
+
+            console.log(`Automatically paid fee for user ${userId} from balance and reactivated.`);
           } else {
             // Create Invoice
             await db.collection('invoices').add({
@@ -4139,25 +4169,38 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 
               // Referrer gets commission (70% or 75% if > 10 referrals)
               const referralCount = referrerProfile?.totalReferralsCount || 0;
-              console.log('Referral count:', referralCount);
-              const commissionRate = referralCount >= 10 ? 75 : 70;
-              const commission = price * (commissionRate / 100);
-              console.log('Referrer commission:', commission, 'Rate:', commissionRate);
-
-              await db.collection('affiliateProfiles').doc(referrerUid).update({
-                totalEarningsAud: FieldValue.increment(commission)
-              });
-
-              await db.collection('affiliateProfiles').doc(referrerUid).collection('referrals').doc(userUid).set({
-                status: 'Paid',
-                lastCommission: commission,
-                lastCommissionAt: new Date().toISOString()
-              }, { merge: true });
+              const missNextReferral = referrerProfile?.missNextReferral || false;
               
-              // Increment totalReferralsCount
-              await db.collection('affiliateProfiles').doc(referrerUid).update({
-                totalReferralsCount: FieldValue.increment(1)
-              });
+              if (missNextReferral) {
+                console.log(`Referrer ${referrerUid} missed this referral due to inactivity.`);
+                // Reset flag
+                await db.collection('affiliateProfiles').doc(referrerUid).update({ missNextReferral: false });
+                // Route to admin
+                if (adminUid) {
+                  await db.collection('affiliateProfiles').doc(adminUid).update({
+                    totalEarningsAud: FieldValue.increment(price)
+                  });
+                }
+              } else {
+                const commissionRate = referralCount >= 10 ? 75 : 70;
+                const commission = price * (commissionRate / 100);
+                console.log('Referrer commission:', commission, 'Rate:', commissionRate);
+
+                await db.collection('affiliateProfiles').doc(referrerUid).update({
+                  totalEarningsAud: FieldValue.increment(commission)
+                });
+
+                await db.collection('affiliateProfiles').doc(referrerUid).collection('referrals').doc(userUid).set({
+                  status: 'Paid',
+                  lastCommission: commission,
+                  lastCommissionAt: new Date().toISOString()
+                }, { merge: true });
+                
+                // Increment totalReferralsCount
+                await db.collection('affiliateProfiles').doc(referrerUid).update({
+                  totalReferralsCount: FieldValue.increment(1)
+                });
+              }
             }
           } else {
             console.log('Referrer profile not found');
