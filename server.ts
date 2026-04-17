@@ -647,6 +647,8 @@ async function startServer() {
   console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
   console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
   console.log('GEMINI_API_KEY exists:', !!process.env.GEMINI_API_KEY);
+  console.log('GOOGLE_CLIENT_ID exists:', !!process.env.GOOGLE_CLIENT_ID);
+  console.log('GOOGLE_CLIENT_SECRET exists:', !!process.env.GOOGLE_CLIENT_SECRET);
   console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
 
@@ -1967,7 +1969,7 @@ app.get('/auth/blogger', (req, res) => {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
-    'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+    'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/blogger/callback'
   );
   const url = oauth2Client.generateAuthUrl({
     access_type: 'offline',
@@ -1981,7 +1983,7 @@ app.get('/auth/blogger/callback', async (req, res) => {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
-    'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+    'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/blogger/callback'
   );
   try {
     const { tokens } = await oauth2Client.getToken(code as string);

@@ -12,7 +12,7 @@ export const publishToBlogger = async (title: string, content: string) => {
         const oauth2Client = new google.auth.OAuth2(
             process.env.GOOGLE_CLIENT_ID,
             process.env.GOOGLE_CLIENT_SECRET,
-            'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+            'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/blogger/callback'
         );
         oauth2Client.setCredentials(tokens);
         
