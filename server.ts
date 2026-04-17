@@ -21,6 +21,14 @@ console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
 import FormData from 'form-data';
 import cron from 'node-cron';
+import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
+
+// Run daily at 8:00 AM
+cron.schedule('0 8 * * *', () => {
+  generateAndSaveDailyContent();
+}, {
+  timezone: "UTC"
+});
 
 const secretClient = new SecretManagerServiceClient();
 
@@ -1920,6 +1928,36 @@ app.get('/auth/aweber', (req, res) => {
   
   const authUrl = `https://auth.aweber.com/oauth2/authorize?client_id=${process.env.AWEBER_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`;
   res.json({ url: authUrl });
+});
+
+app.post('/api/admin/broadcast', async (req, res) => {
+  const { subject, html, templateId, templateData, adminEmail } = req.body;
+  
+  if (adminEmail !== process.env.ADMIN_EMAIL) {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const leadsSnapshot = await admin.firestore().collection('leads').get();
+    const leads = leadsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+    
+    console.log(`Broadcasting email to ${leads.length} leads...`);
+    
+    for (const lead of leads) {
+      if (lead.email) {
+        try {
+          await sendEmail(lead.email, subject, html, templateId, templateData);
+        } catch(err) {
+          console.error(`Failed to broadcast to ${lead.email}:`, err);
+        }
+      }
+    }
+    
+    res.json({ success: true, count: leads.length });
+  } catch (err: any) {
+    console.error('Broadcast error:', err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get('/auth/aweber/callback', async (req, res) => {

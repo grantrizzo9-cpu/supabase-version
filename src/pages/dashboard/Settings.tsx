@@ -525,6 +525,51 @@ export default function Settings() {
                   </button>
                 </div>
               </div>
+              <div className="mt-8 pt-8 border-t border-zinc-100">
+                <h3 className="text-lg font-bold text-zinc-900 mb-4">Broadcast Email</h3>
+                <div className="space-y-4">
+                  <input
+                    type="text"
+                    id="broadcast-subject"
+                    placeholder="Subject"
+                    className="w-full px-4 py-3 rounded-lg border border-zinc-200 focus:outline-none focus:border-red-500"
+                    onChange={(e) => (document.getElementById('broadcast-subject') as HTMLInputElement).value = e.target.value}
+                  />
+                  <textarea
+                    id="broadcast-html"
+                    placeholder="HTML Content"
+                    className="w-full px-4 py-3 rounded-lg border border-zinc-200 focus:outline-none focus:border-red-500"
+                    rows={5}
+                    onChange={(e) => (document.getElementById('broadcast-html') as HTMLTextAreaElement).value = e.target.value}
+                  />
+                  <button
+                    onClick={async () => {
+                      const subject = (document.getElementById('broadcast-subject') as HTMLInputElement).value;
+                      const html = (document.getElementById('broadcast-html') as HTMLTextAreaElement).value;
+                      const adminEmail = "{ADMIN_EMAIL_PLACEHOLDER}"; // This needs to be the actual admin email, which is available in Settings context somehow?
+                      
+                      try {
+                        const response = await fetch('/api/admin/broadcast', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ subject, html, adminEmail: auth.currentUser?.email })
+                        });
+                        if (response.ok) {
+                          alert('Broadcast sent!');
+                        } else {
+                          alert('Failed to send broadcast');
+                        }
+                      } catch (err) {
+                        console.error('Broadcast failed:', err);
+                        alert('Broadcast failed');
+                      }
+                    }}
+                    className="px-4 py-2 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors"
+                  >
+                    Send Broadcast
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

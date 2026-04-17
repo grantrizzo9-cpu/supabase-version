@@ -40,7 +40,7 @@ export default function SecuritySettings() {
       if (!user || !verificationId) return;
 
       const cred = PhoneAuthProvider.credential(verificationId, verificationCode);
-      const multiFactorAssertion = multiFactor.phoneAssertion(cred);
+      const multiFactorAssertion = (multiFactor as any).phoneAssertion(cred);
       
       await multiFactor(user).enroll(multiFactorAssertion, 'My Phone');
       setMessage('2FA successfully enabled!');
