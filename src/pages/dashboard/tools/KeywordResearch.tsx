@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { keywordResearch, generateText } from '../../../services/aiService';
-import { Loader2, Search, TrendingUp, Save, Wand2 } from 'lucide-react';
+import { Loader2, Search, TrendingUp, Save, Wand2, Upload } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import Papa from 'papaparse';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
 import { trackInteraction } from '../../../services/interactionTracker';
 import { checkQuota, incrementUsage } from '../../../services/usageService';
@@ -19,8 +20,15 @@ export default function KeywordResearch() {
   const [improving, setImproving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [quotaError, setQuotaError] = useState('');
+  const [improveError, setImproveError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const suggestions = ["Digital Marketing", "Sustainable Fashion", "Remote Work Tools", "Healthy Recipes"];
+  const suggestions = [
+    "Bitcoin affiliate programs for high ticket",
+    "Monetize crypto community telegram",
+    "Best bitcoin referral for traders",
+    "Passive income with crypto tools"
+  ];
 
   const handleSearch = async () => {
     if (!topic) return;
@@ -52,6 +60,7 @@ export default function KeywordResearch() {
   const handleImprove = async () => {
     if (!topic) return;
     setImproving(true);
+    setImproveError('');
     await trackInteraction('improve_keyword_topic', { topic });
     try {
       const improvedTopic = await generateText(`Improve this keyword research topic to be more specific and targeted: "${topic}"`);
@@ -60,6 +69,7 @@ export default function KeywordResearch() {
       }
     } catch (err) {
       console.error(err);
+      setImproveError('Failed to improve the topic. Please try again.');
     } finally {
       setImproving(false);
     }
@@ -68,6 +78,27 @@ export default function KeywordResearch() {
   const handleSave = async () => {
     await trackInteraction('save_keywords', { topic });
     setIsModalOpen(true);
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          // Map CSV headers to expected tool format (e.g., Keyword, Intent, Competition, Volume)
+          const formattedData = results.data.map((row: any) => ({
+            keyword: row.Keyword || row.keyword || '',
+            searchIntent: row.Intent || row.intent || 'Unknown',
+            competition: row.Competition || row.competition || 'Medium',
+            searchVolume: row.Volume || row.volume || 'N/A'
+          }));
+          setResults(formattedData);
+          setTopic('Imported Keywords');
+        }
+      });
+    }
   };
 
   return (
@@ -118,6 +149,20 @@ export default function KeywordResearch() {
           Analyze Keywords
         </button>
         <button
+          onClick={() => fileInputRef.current?.click()}
+          className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium flex items-center gap-2"
+        >
+          <Upload className="w-4 h-4" />
+          Import CSV
+        </button>
+        <input 
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileUpload}
+          accept=".csv"
+          className="hidden"
+        />
+        <button
           onClick={() => { setHistory([]); setResults([]); }}
           disabled={(history.length === 0 && results.length === 0) || loading}
           className="px-4 py-4 bg-zinc-100 text-zinc-600 rounded-xl hover:bg-zinc-200 transition-all text-sm font-medium disabled:opacity-50"
@@ -126,9 +171,9 @@ export default function KeywordResearch() {
         </button>
       </div>
 
-      {quotaError && (
+      {(quotaError || improveError) && (
         <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-600 text-sm rounded-xl">
-          {quotaError}
+          {quotaError || improveError}
         </div>
       )}
 

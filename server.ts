@@ -646,6 +646,7 @@ async function startServer() {
   console.log('--- Server Startup Environment Check ---');
   console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
   console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
+  console.log('GEMINI_API_KEY exists:', !!process.env.GEMINI_API_KEY);
   console.log('----------------------------------------');
   const PORT = parseInt(process.env.PORT || '3000', 10);
 

@@ -48,7 +48,7 @@ export const generateAndSaveDailyContent = async () => {
         ];
         const topic = topics[Math.floor(Math.random() * topics.length)];
         
-        const content = await generateBlog(topic);
+        const content = await generateBlog(topic, undefined, [], true);
         
         // Save to Firestore draft
         const db = admin.firestore();

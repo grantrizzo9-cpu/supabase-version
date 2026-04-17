@@ -153,27 +153,26 @@ export const generateText = async (
   apiKey?: string,
   creditCost: number = 1,
   tools?: any[],
-  maxOutputTokens?: number
+  maxOutputTokens?: number,
+  bypassAuth: boolean = false
 ) => {
-  if (!auth.currentUser) throw new Error('User not authenticated');
-  const userId = auth.currentUser.uid;
+  if (!bypassAuth && !auth.currentUser) throw new Error('User not authenticated');
   
-  const userDoc = await getDoc(doc(db, 'users', userId));
-  const userData = userDoc.data();
-  const isAdmin = userData?.isAdmin === true || auth.currentUser.email === "admin@rizzosai.com";
+  const userId = auth.currentUser?.uid;
+  const isAdmin = userId ? (await getDoc(doc(db, 'users', userId))).data()?.isAdmin === true || auth.currentUser?.email === "admin@rizzosai.com" : true;
 
-  if (!isAdmin) {
-    const currentCredits = await checkCredits(userId);
+  if (!bypassAuth && !isAdmin) {
+    const currentCredits = await checkCredits(userId!);
     if (currentCredits < creditCost) {
       throw new Error('Insufficient credits. Please purchase more credits to continue generating content.');
     }
-    await deductCredits(userId, creditCost);
+    await deductCredits(userId!, creditCost);
   }
 
   let userApiKey = apiKey;
 
-  if (auth.currentUser) {
-    const secretsDoc = await getDoc(doc(db, 'user_secrets', auth.currentUser.uid));
+  if (userId) {
+    const secretsDoc = await getDoc(doc(db, 'user_secrets', userId));
     const apiKeys = secretsDoc.exists() ? secretsDoc.data() : {};
     
     if (apiKeys.google) {
@@ -181,7 +180,11 @@ export const generateText = async (
     }
   }
 
-  const ai = new GoogleGenAI({ apiKey: userApiKey || process.env.GEMINI_API_KEY || '' });
+  const apiKeyToUse = userApiKey || process.env.GEMINI_API_KEY;
+  if (!apiKeyToUse) {
+    throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
+  }
+  const ai = new GoogleGenAI({ apiKey: apiKeyToUse });
   
   // Format history for Gemini
   const contents = history.length > 0 
@@ -202,7 +205,7 @@ export const generateText = async (
   return response.text;
 };
 
-export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = []) => {
+export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = [], bypassAuth: boolean = false) => {
   const affiliateInstruction = affiliateLink 
     ? `\n\nCRITICAL: Naturally embed this affiliate link: ${affiliateLink} at least twice in the article (e.g., in a call-to-action or as a helpful resource).`
     : "";
@@ -214,13 +217,23 @@ export const generateBlog = async (topic: string, affiliateLink?: string, histor
     undefined,
     history,
     undefined,
-    0.2
+    0.2,
+    undefined,
+    undefined,
+    bypassAuth
   );
 };
 
 export const keywordResearch = async (topic: string, history: any[] = []) => {
   const text = await generateText(
-    `Perform keyword research for the topic: ${topic}. Focus on finding a mix of high-volume keywords and specific, long-tail keywords to help with ranking. Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated).`,
+    `Perform creative keyword research for the topic: ${topic}. 
+Focus on:
+1. Long-tail 'buying' keywords with high intent.
+2. Semantic variations and synonyms (e.g., how people speak about this topic differently).
+3. 'Problem-solving' phrases that people actually type into Google.
+4. Niche-specific jargon or slang used within crypto/Bitcoin communities.
+
+Return a JSON array of objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated - Average Monthly search volume).`,
     "You are an SEO expert for Rizzos AI. Your goal is to find keywords that users can then use in the Rizzos Blog Generator and Website Builder.",
     "application/json",
     {
@@ -231,7 +244,7 @@ export const keywordResearch = async (topic: string, history: any[] = []) => {
           keyword: { type: Type.STRING },
           searchIntent: { type: Type.STRING },
           competition: { type: Type.STRING },
-          searchVolume: { type: Type.STRING }
+          searchVolume: { type: Type.STRING, description: "Average monthly search volume on Google" }
         },
         required: ["keyword", "searchIntent", "competition", "searchVolume"]
       }
@@ -335,7 +348,11 @@ CRITICAL LINK INSTRUCTION: Naturally embed the dynamic placeholder [DYNAMIC_AFFI
 Return ONLY valid JSON.`;
 
   if (modelId === 'gemini') {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
+    }
+    const ai = new GoogleGenAI({ apiKey: apiKey });
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: prompt,
@@ -422,7 +439,11 @@ export const generateImage = async (prompt: string) => {
 };
 
 const generateImageWithGemini = async (prompt: string) => {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
+  }
+  const ai = new GoogleGenAI({ apiKey: apiKey });
   const response = await ai.models.generateContent({
     model: 'gemini-3.1-flash-image-preview',
     contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
