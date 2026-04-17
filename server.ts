@@ -24,8 +24,8 @@ import FormData from 'form-data';
 import cron from 'node-cron';
 import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
 
-// Run daily at 8:00 AM
-cron.schedule('0 8 * * *', () => {
+// Run every 12 hours
+cron.schedule('0 */12 * * *', () => {
   generateAndSaveDailyContent();
 }, {
   timezone: "UTC"

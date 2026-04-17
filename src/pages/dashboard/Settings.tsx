@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft, BookOpen, ShieldCheck, MailPlus } from 'lucide-react';
+import { Settings as SettingsIcon, Mail, User, Shield, CreditCard, Save, CheckCircle2, Cpu, Coins, AlertCircle, Zap, ArrowLeft, BookOpen, ShieldCheck, MailPlus, Newspaper } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { validateBitcoinAddress } from '../../utils/bitcoinValidator';
 import { ADMIN_EMAILS } from '../../constants';
@@ -489,6 +489,80 @@ export default function Settings() {
             <div className="p-8 rounded-3xl bg-white border border-zinc-100 shadow-sm space-y-6">
               <h3 className="text-xl font-bold border-b border-zinc-100 pb-4 text-zinc-900">Integrations</h3>
               
+              <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-3 bg-white rounded-xl shadow-sm">
+                      <Newspaper className="w-6 h-6 text-orange-500" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-zinc-900">Blogger</h4>
+                      <p className="text-xs text-zinc-500">Connect to publish automated posts.</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch('/auth/blogger');
+                        const data = await response.json();
+                        const newWindow = window.open(data.url, 'BloggerAuth', 'width=600,height=800');
+                        
+                        window.addEventListener('message', function handler(event) {
+                          if (event.data.type === 'OAUTH_AUTH_SUCCESS') {
+                            window.removeEventListener('message', handler);
+                            if (newWindow) newWindow.close();
+                            alert('Blogger connected successfully!');
+                          }
+                        });
+                      } catch (err) {
+                        console.error('Failed to initiate Blogger OAuth:', err);
+                        alert('Failed to initiate Blogger connection.');
+                      }
+                    }}
+                    className="px-4 py-2 bg-orange-600 text-white text-xs font-bold rounded-lg hover:bg-orange-700 transition-colors"
+                  >
+                    Connect Blogger
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-3 bg-white rounded-xl shadow-sm">
+                      <Newspaper className="w-6 h-6 text-orange-500" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-zinc-900">Blogger</h4>
+                      <p className="text-xs text-zinc-500">Connect to publish automated posts.</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch('/auth/blogger');
+                        const data = await response.json();
+                        const newWindow = window.open(data.url, 'BloggerAuth', 'width=600,height=800');
+                        
+                        window.addEventListener('message', function handler(event) {
+                          if (event.data.type === 'OAUTH_AUTH_SUCCESS') {
+                            window.removeEventListener('message', handler);
+                            if (newWindow) newWindow.close();
+                            alert('Blogger connected successfully!');
+                          }
+                        });
+                      } catch (err) {
+                        console.error('Failed to initiate Blogger OAuth:', err);
+                        alert('Failed to initiate Blogger connection.');
+                      }
+                    }}
+                    className="px-4 py-2 bg-orange-600 text-white text-xs font-bold rounded-lg hover:bg-orange-700 transition-colors"
+                  >
+                    Connect Blogger
+                  </button>
+                </div>
+              </div>
+
               <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
