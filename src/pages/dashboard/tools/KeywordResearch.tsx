@@ -63,9 +63,26 @@ export default function KeywordResearch() {
     setImproveError('');
     await trackInteraction('improve_keyword_topic', { topic });
     try {
-      const improvedTopic = await generateText(`Improve this keyword research topic to be more specific and targeted: "${topic}"`);
-      if (improvedTopic) {
-        setTopic(improvedTopic.trim());
+      const prompt = `Based on the topic: "${topic}", provide a creative, expanded list of 4 highly unique, unsaturated long-tail keywords that focus on 'buying intent'.
+Avoid generic or saturated terms. Explore semantic intersections (e.g., combining affiliate programs + specialized web app creation tools).
+Focus on hidden opportunities and specific problems that new Bitcoin or crypto users face.
+Return a JSON array of 4 objects with keys: keyword, searchIntent, competition (Low/Medium/High), and searchVolume (estimated - Average Monthly search volume).`;
+      
+      const response = await generateText(prompt, "You are an SEO powerhouse. Return ONLY a valid JSON array.");
+      
+      if (!response) {
+        throw new Error("No response from AI");
+      }
+
+      // Strip any potential markdown formatting
+      const cleanedResponse = response.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
+      const data = JSON.parse(cleanedResponse);
+      
+      if (Array.isArray(data)) {
+        setResults(data);
+        setTopic(topic + ' (Expanded)');
+      } else {
+        throw new Error("Invalid format returned by AI");
       }
     } catch (err) {
       console.error(err);
