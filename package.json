@@ -38,6 +38,7 @@
     "form-data": "^4.0.5",
     "framer-motion": "^12.38.0",
     "google-auth-library": "^10.6.2",
+    "googleapis": "^171.4.0",
     "jsonrepair": "^3.13.3",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",

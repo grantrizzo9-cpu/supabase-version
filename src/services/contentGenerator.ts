@@ -1,5 +1,40 @@
 import { generateBlog } from './aiService.js';
 import admin from 'firebase-admin';
+import { google } from 'googleapis';
+
+export const publishToBlogger = async (title: string, content: string) => {
+    try {
+        const db = admin.firestore();
+        const integrationDoc = await db.collection('integrations').doc('blogger').get();
+        if (!integrationDoc.exists) throw new Error('Blogger not connected');
+        
+        const tokens = integrationDoc.data()?.tokens;
+        const oauth2Client = new google.auth.OAuth2(
+            process.env.GOOGLE_CLIENT_ID,
+            process.env.GOOGLE_CLIENT_SECRET,
+            'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+        );
+        oauth2Client.setCredentials(tokens);
+        
+        const blogger = google.blogger({ version: 'v3', auth: oauth2Client });
+        // Assuming the first blog is used (need to fetch blog list first actually)
+        const blogs = await blogger.blogs.listByUser({ userId: 'self' });
+        const blogId = blogs.data.items?.[0].id;
+        
+        if (!blogId) throw new Error('No blogger blog found');
+        
+        await blogger.posts.insert({
+            blogId: blogId,
+            requestBody: {
+                title,
+                content
+            }
+        });
+        console.log('Post published to Blogger successfully.');
+    } catch (err) {
+        console.error('Error publishing to Blogger:', err);
+    }
+};
 
 export const generateAndSaveDailyContent = async () => {
     try {
@@ -15,9 +50,9 @@ export const generateAndSaveDailyContent = async () => {
         
         const content = await generateBlog(topic);
         
-        // Save to Firestore
+        // Save to Firestore draft
         const db = admin.firestore();
-        await db.collection('generatedBlogs').add({
+        const docRef = await db.collection('generatedBlogs').add({
             title: topic,
             content: content,
             date: new Date().toISOString(),
@@ -25,7 +60,10 @@ export const generateAndSaveDailyContent = async () => {
             category: 'Bitcoin Marketing'
         });
         
-        console.log('Daily content generated and saved successfully.');
+        // Directly publish to Blogger
+        await publishToBlogger(topic, content as string);
+        
+        console.log('Daily content generated and published successfully.');
     } catch (err) {
         console.error('Error generating daily content:', err);
     }

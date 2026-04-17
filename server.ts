@@ -10,6 +10,7 @@ import admin from 'firebase-admin';
 import fs from 'fs';
 import crypto from 'crypto';
 import axios from 'axios';
+import { google } from 'googleapis';
 import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
@@ -1957,6 +1958,38 @@ app.post('/api/admin/broadcast', async (req, res) => {
   } catch (err: any) {
     console.error('Broadcast error:', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Blogger OAuth
+app.get('/auth/blogger', (req, res) => {
+  const oauth2Client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+  );
+  const url = oauth2Client.generateAuthUrl({
+    access_type: 'offline',
+    scope: ['https://www.googleapis.com/auth/blogger']
+  });
+  res.json({ url });
+});
+
+app.get('/auth/blogger/callback', async (req, res) => {
+  const { code } = req.query;
+  const oauth2Client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    'https://rizzos-ai-342562463719.us-west1.run.app/auth/blogger/callback'
+  );
+  try {
+    const { tokens } = await oauth2Client.getToken(code as string);
+    // Store tokens in Firestore for admin
+    await admin.firestore().collection('integrations').doc('blogger').set({ tokens });
+    res.send('Blogger connected successfully!');
+  } catch (err) {
+    console.error('Blogger OAuth error:', err);
+    res.status(500).send('Authentication failed');
   }
 });
 
