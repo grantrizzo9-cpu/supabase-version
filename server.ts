@@ -647,6 +647,10 @@ async function startServer() {
   console.log('AWEBER_CLIENT_ID exists:', !!process.env.AWEBER_CLIENT_ID);
   console.log('AWEBER_CLIENT_SECRET exists:', !!process.env.AWEBER_CLIENT_SECRET);
   console.log('GEMINI_API_KEY exists:', !!process.env.GEMINI_API_KEY);
+  // Hardcoded credentials to resolve OAuth configuration issue
+  process.env.GOOGLE_CLIENT_ID = '342562463719-9m3gusafr97svgbruf312l5cg7u5a965.apps.googleusercontent.com';
+  process.env.GOOGLE_CLIENT_SECRET = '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';
+
   console.log('GOOGLE_CLIENT_ID exists:', !!process.env.GOOGLE_CLIENT_ID);
   console.log('GOOGLE_CLIENT_SECRET exists:', !!process.env.GOOGLE_CLIENT_SECRET);
   console.log('----------------------------------------');
