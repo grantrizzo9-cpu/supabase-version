@@ -2049,14 +2049,13 @@ app.get('/auth/aweber/callback', async (req, res) => {
 app.post('/api/blogger/manual-post', async (req, res) => {
   try {
     const authHeader = req.headers.authorization || req.headers['authorization'];
-    console.log('--- FINAL AUTH DEBUG ---');
-    console.log('Received Authorization header:', authHeader);
     
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        console.error('Missing or invalid Authorization header format');
+    // Try to get token from header first, fallback to body
+    let token = authHeader ? authHeader.split('Bearer ')[1] : req.body.token;
+    
+    if (!token) {
         throw new Error('User not authenticated');
     }
-    const token = authHeader.split('Bearer ')[1];
     
     // Verify token
     try {
@@ -2089,11 +2088,10 @@ app.post('/api/blogger/manual-post', async (req, res) => {
   }
 });
 
-app.get('/api/blogger/drafts', async (req, res) => {
+app.post('/api/blogger/drafts', async (req, res) => {
   try {
-    const authHeader = req.headers.authorization || req.headers['authorization'] || req.headers['x-firebase-idtoken'];
-    if (!authHeader || !authHeader.startsWith('Bearer ')) throw new Error('User not authenticated');
-    const token = authHeader.split('Bearer ')[1];
+    const { token } = req.body;
+    if (!token) throw new Error('User not authenticated');
     await admin.auth().verifyIdToken(token);
 
     const db = getDbInstance();

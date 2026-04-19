@@ -190,9 +190,13 @@ export default function MainDashboard() {
     // Fetch blogger drafts
     (async () => {
       if (!auth.currentUser) return;
-      const token = await auth.currentUser.getIdToken();
+      const token = await auth.currentUser.getIdToken(true);
       fetch('/api/blogger/drafts', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ token: token })
       })
       .then(res => res.json())
       .then(data => {
@@ -281,10 +285,9 @@ export default function MainDashboard() {
       const response = await fetch('/api/blogger/manual-post', {
         method: 'POST',
         headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
+            'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ topic: bloggerTopic })
+        body: JSON.stringify({ topic: bloggerTopic, token: token })
       });
       console.log('Response status:', response.status);
       const data = await response.json();
