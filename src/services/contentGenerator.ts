@@ -2,7 +2,7 @@ import { generateBlog } from './aiService.js';
 import admin from 'firebase-admin';
 import { google } from 'googleapis';
 
-export const publishToBlogger = async (title: string, content: string) => {
+export const publishToBlogger = async (title: string, content: string, labels: string[] = []) => {
     try {
         const db = admin.firestore();
         const integrationDoc = await db.collection('integrations').doc('blogger').get();
@@ -27,10 +27,11 @@ export const publishToBlogger = async (title: string, content: string) => {
             blogId: blogId,
             requestBody: {
                 title,
-                content
+                content,
+                labels: labels.length > 0 ? labels : undefined
             }
         });
-        console.log('Post published to Blogger successfully.');
+        console.log('Post published to Blogger successfully with labels:', labels);
         return true;
     } catch (err) {
         console.error('Error publishing to Blogger:', err);

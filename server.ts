@@ -25,7 +25,7 @@ import cron from 'node-cron';
 import { getFirestore } from 'firebase-admin/firestore';
 import firebaseConfig from './firebase-applet-config.json';
 import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
-import { generateBlog } from './src/services/aiService.js';
+import { generateBlog, generateHeading } from './src/services/aiService.js';
 import { publishToBlogger } from './src/services/contentGenerator.js';
 
 // Firestore Database Helper
@@ -2083,18 +2083,28 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     
     // Generate content
     console.log('Generating blog content with GEMINI_API_KEY prefix:', process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 5) : 'MISSING');
-    const content = await generateBlog(topic, undefined, [], true, explicitApiKey);
+    const fullContent = await generateBlog(topic, undefined, [], true, explicitApiKey);
     
+    // Extract Tags from the end of the content
+    let finalContent = fullContent;
+    let tags: string[] = [];
+    const tagMatch = fullContent.match(/TAGS:\s*(.*)$/im);
+    if (tagMatch) {
+      tags = tagMatch[1].split(',').map(t => t.trim()).filter(t => t.length > 0);
+      finalContent = fullContent.replace(/TAGS:\s*.*$/im, '').trim();
+    }
+
     // Save as draft in Firestore
     const docRef = await db.collection('generatedBlogs').add({
         title: topic,
-        content: content,
+        content: finalContent,
+        tags: tags,
         date: new Date().toISOString(),
         status: 'draft',
         category: 'Bitcoin Marketing'
     });
     
-    res.json({ success: true, draftId: docRef.id, content });
+    res.json({ success: true, draftId: docRef.id, content: finalContent, tags });
   } catch (err: any) {
     console.error('Manual blog post error:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -2121,6 +2131,27 @@ app.post('/api/blogger/drafts', async (req, res) => {
   }
 });
 
+app.post('/api/blogger/suggest-heading', async (req, res) => {
+  try {
+    const { token } = req.body;
+    if (!token) throw new Error('User not authenticated');
+    const decodedToken = await admin.auth().verifyIdToken(token);
+
+    const db = getDbInstance();
+    const secretsDoc = await db.collection('user_secrets').doc(decodedToken.uid).get();
+    let explicitApiKey;
+    if (secretsDoc.exists) {
+       explicitApiKey = secretsDoc.data()?.google;
+    }
+
+    const heading = await generateHeading([], true, explicitApiKey);
+    res.json({ success: true, heading });
+  } catch (err: any) {
+    console.error('Suggest heading error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.post('/api/blogger/publish', async (req, res) => {
   try {
     const { token, draftId } = req.body;
@@ -2134,14 +2165,15 @@ app.post('/api/blogger/publish', async (req, res) => {
     const draft = draftDoc.data();
     if (!draft) throw new Error('Draft data is empty');
 
-    // Extract title and content
+    // Extract title, content, and tags
     const title = draft.title;
     const content = draft.content;
+    const tags = draft.tags || [];
 
-    console.log(`Publishing draft ${draftId} to Blogger: ${title}`);
+    console.log(`Publishing draft ${draftId} to Blogger: ${title} with tags: ${tags.join(', ')}`);
     
     // Call the service to publish
-    await publishToBlogger(title, content);
+    await publishToBlogger(title, content, tags);
     
     // Update draft status
     await db.collection('generatedBlogs').doc(draftId).update({

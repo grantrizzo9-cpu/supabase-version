@@ -219,18 +219,35 @@ export const generateBlog = async (topic: string, affiliateLink?: string, histor
     `Generate a full, highly SEO-optimized blog article about: ${topic}. 
     
     CRITICAL SEO INSTRUCTIONS:
-    1. USE LONG-TAIL KEYWORDS: Integrate 5-7 highly specific, unsaturated, long-tail 'buying' and 'problem-solving' search phrases relevant to this topic throughout the article naturally.
-    2. MULTI-SEARCH ENGINE OPTIMIZATION: Structure content for Google, Bing/Live, Yahoo, and DuckDuckGo by focusing on semantic search, conversational human language, and clear, structured headings (H1, H2, H3).
-    3. E-E-A-T PRINCIPLES: Write with authority, depth, and helpfulness to signal quality to all search engine algorithms.
-    4. STRUCTURE: Title with main keyword, punchy introduction, bulleted lists for readability, informative body paragraphs, and a clear call-to-action conclusion.
+    1. TARGET NICHES: Focus heavily on the "Crypto Affiliate", "Bitcoin Marketing", and "Make Money From Home" niches.
+    2. LONG-TAIL KEYWORDS: Integrate 7-10 highly specific, low-competition, long-tail 'buying' and 'how-to' phrases. Examples: "best bitcoin affiliate programs for beginners 2026", "how to earn passive crypto income from home", "top crypto affiliate marketing strategies for small blogs".
+    3. MULTI-SEARCH ENGINE OPTIMIZATION: Fully optimize for Google, Bing, Yahoo, and DuckDuckGo. Use semantic indexing and conversational human language.
+    4. E-E-A-T & AUTHORITY: Write as a recognized expert in the Bitcoin and affiliate marketing space. Use data-driven insights and clear structural hierarchy (H1, H2, H3).
+    5. CALL TO ACTION: End with a powerful conclusion that compels the reader to take action.
+    6. BLOGGER TAGS: At the very end of your response, on a new line, include exactly: "TAGS: tag1, tag2, tag3" using 5-8 relevant SEO tags for these niches.
     
     ${affiliateInstruction}`,
-    "You are an elite SEO expert and content strategist. Your mission is to generate content that dominates search engine rankings across Google, Bing, Yahoo, and beyond by perfectly satisfying search intent with structured, high-value, long-tail keyword-rich content.",
+    "You are an elite SEO strategist specializing in the Crypto and Work-From-Home industries. Your mission is to generate content that captures high-intent traffic by dominating long-tail search results across all major search engines.",
     undefined,
     undefined,
     history,
     explicitApiKey,
     0.2,
+    undefined,
+    undefined,
+    bypassAuth
+  );
+};
+
+export const generateHeading = async (history: any[] = [], bypassAuth: boolean = false, explicitApiKey?: string) => {
+  return generateText(
+    "Generate 1 extremely catchy, viral-style blog post heading (H1) related to Bitcoin marketing, earning passive income online, or digital entrepreneurship. It should be a single line under 70 characters.",
+    "You are a viral headline expert. You know how to create headings that get clicks and rank high on search engines. Use psychological triggers like curiosity, urgency, or extreme benefit.",
+    undefined,
+    undefined,
+    history,
+    explicitApiKey,
+    0.8, // High temperature for variety
     undefined,
     undefined,
     bypassAuth

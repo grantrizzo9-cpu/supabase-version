@@ -47,6 +47,7 @@ export default function MainDashboard() {
   const [drafts, setDrafts] = useState<any[]>([]);
   const [previewDraft, setPreviewDraft] = useState<any>(null);
   const [isPublishingDraft, setIsPublishingDraft] = useState(false);
+  const [suggestingHeading, setSuggestingHeading] = useState(false);
 
   const [redirecting, setRedirecting] = useState(false);
 
@@ -277,6 +278,29 @@ export default function MainDashboard() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const fetchSuggestedHeading = async () => {
+    if (!auth.currentUser || suggestingHeading) return;
+    setSuggestingHeading(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/blogger/suggest-heading', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+      const data = await response.json();
+      if (data.success && data.heading) {
+        // Remove quotes if the AI added them
+        const cleanedHeading = data.heading.replace(/^["']|["']$/g, '').trim();
+        setBloggerTopic(cleanedHeading);
+      }
+    } catch (err) {
+      console.error('Error fetching heading:', err);
+    } finally {
+      setSuggestingHeading(false);
+    }
+  };
+
   const handleManualBloggerPublish = async () => {
     if (!bloggerTopic.trim() || publishing || !auth.currentUser) return;
     setPublishing(true);
@@ -314,7 +338,8 @@ export default function MainDashboard() {
         setPreviewDraft({
           id: data.draftId,
           title: savedTopic,
-          content: data.content
+          content: data.content,
+          tags: data.tags
         });
       } else {
         throw new Error(data.message || 'Failed to generate content');
@@ -475,6 +500,19 @@ export default function MainDashboard() {
                 <div className="markdown-body">
                   <ReactMarkdown>{previewDraft.content}</ReactMarkdown>
                 </div>
+                
+                {previewDraft.tags && previewDraft.tags.length > 0 && (
+                  <div className="mt-8 pt-8 border-t border-zinc-100">
+                    <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">SEO Tags (Blogger Labels)</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {previewDraft.tags.map((tag: string) => (
+                        <span key={tag} className="px-3 py-1 bg-zinc-100 text-zinc-600 text-[10px] font-bold rounded-lg uppercase tracking-wider border border-zinc-200">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="p-6 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-4">
@@ -671,21 +709,41 @@ export default function MainDashboard() {
               className="overflow-hidden"
             >
               <div className="mt-6 pt-6 border-t border-zinc-100 space-y-6">
-                <div className="flex gap-4">
-                  <input 
-                    type="text" 
-                    placeholder="Enter a topic for your blog post..." 
-                    value={bloggerTopic}
-                    onChange={(e) => setBloggerTopic(e.target.value)}
-                    className="flex-1 px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-sm focus:outline-none focus:border-orange-500"
-                  />
-                  <button 
-                    onClick={handleManualBloggerPublish}
-                    disabled={publishing || !bloggerTopic.trim()}
-                    className="px-6 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 transition-all flex items-center gap-2"
-                  >
-                    {publishing ? <Loader2 className="w-5 h-5 animate-spin"/> : 'Generate & Publish'}
-                  </button>
+                <div className="flex flex-col gap-4">
+                  <div className="flex gap-4">
+                    <div className="relative flex-1">
+                      <input 
+                        type="text" 
+                        placeholder="Enter a topic or fetch a viral heading..." 
+                        value={bloggerTopic}
+                        onChange={(e) => setBloggerTopic(e.target.value)}
+                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-sm focus:outline-none focus:border-orange-500 pr-12"
+                      />
+                      <button
+                        onClick={fetchSuggestedHeading}
+                        disabled={suggestingHeading}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-orange-600 transition-colors"
+                        title="Get AI Heading Idea"
+                      >
+                        {suggestingHeading ? (
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                        ) : (
+                          <BrainCircuit className="w-5 h-5" />
+                        )}
+                      </button>
+                    </div>
+                    <button 
+                      onClick={handleManualBloggerPublish}
+                      disabled={publishing || !bloggerTopic.trim()}
+                      className="px-6 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 transition-all flex items-center gap-2"
+                    >
+                      {publishing ? <Loader2 className="w-5 h-5 animate-spin"/> : 'Generate & Publish'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse" />
+                    Pro Tip: Click the brain icon to fetch a viral-ready heading automatically
+                  </p>
                 </div>
                 
                 {drafts.length > 0 && (
