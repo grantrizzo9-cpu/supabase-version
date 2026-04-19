@@ -2048,10 +2048,14 @@ app.get('/auth/aweber/callback', async (req, res) => {
 
 app.post('/api/blogger/manual-post', async (req, res) => {
   try {
-    const authHeader = req.headers.authorization || req.headers['authorization'];
+    // Explicitly prioritize body token over headers
+    let token = req.body.token;
     
-    // Try to get token from header first, fallback to body
-    let token = authHeader ? authHeader.split('Bearer ')[1] : req.body.token;
+    // Fallback just in case
+    if (!token) {
+        const authHeader = req.headers.authorization || req.headers['authorization'];
+        token = authHeader ? authHeader.split('Bearer ')[1] : null;
+    }
     
     if (!token) {
         throw new Error('User not authenticated');
@@ -2061,7 +2065,8 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     try {
         await admin.auth().verifyIdToken(token);
     } catch (e) {
-        console.error('verifyIdToken failed:', e);
+        console.error('CRITICAL: verifyIdToken failed for token:', token);
+        console.error('Verification error details:', e);
         throw new Error('User not authenticated');
     }
 
@@ -2069,7 +2074,7 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     if (!topic) throw new Error('Topic is required');
     
     // Generate content
-    const content = await generateBlog(topic);
+    const content = await generateBlog(topic, undefined, [], true);
     
     // Save as draft in Firestore
     const db = getDbInstance();
