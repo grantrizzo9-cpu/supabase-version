@@ -22,7 +22,19 @@ console.log('SERVER STARTING - ESM MODE WITH EXTENSIONS');
 
 import FormData from 'form-data';
 import cron from 'node-cron';
+import { getFirestore } from 'firebase-admin/firestore';
+import firebaseConfig from './firebase-applet-config.json';
 import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
+import { generateBlog } from './src/services/aiService.js';
+import { publishToBlogger } from './src/services/contentGenerator.js';
+
+// Firestore Database Helper
+function getDbInstance() {
+    const app = admin.apps[0];
+    return firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+        ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+        : getFirestore(app);
+}
 
 // Run every 12 hours
 cron.schedule('0 */12 * * *', () => {
@@ -1990,13 +2002,14 @@ app.get('/auth/blogger/callback', async (req, res) => {
     'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/blogger/callback'
   );
   try {
+    console.log('Blogger exchange code:', !!code);
     const { tokens } = await oauth2Client.getToken(code as string);
     // Store tokens in Firestore for admin
-    await admin.firestore().collection('integrations').doc('blogger').set({ tokens });
+    await db.collection('integrations').doc('blogger').set({ tokens });
     res.send('Blogger connected successfully!');
   } catch (err) {
-    console.error('Blogger OAuth error:', err);
-    res.status(500).send('Authentication failed');
+    console.error('Blogger OAuth error details:', err);
+    res.status(500).send(`Authentication failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
   }
 });
 
@@ -2026,9 +2039,75 @@ app.get('/auth/aweber/callback', async (req, res) => {
     }
 
     res.send('<html><body><script>window.opener.postMessage({ type: "OAUTH_AUTH_SUCCESS" }, "*"); window.close();</script><p>AWeber connected. This window should close.</p></body></html>');
+
   } catch (error: any) {
     console.error('AWeber OAuth Callback Error:', error.response?.data || error.message);
     res.status(500).send('Failed to connect AWeber');
+  }
+});
+
+app.post('/api/blogger/manual-post', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || req.headers['authorization'];
+    console.log('--- FINAL AUTH DEBUG ---');
+    console.log('Received Authorization header:', authHeader);
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        console.error('Missing or invalid Authorization header format');
+        throw new Error('User not authenticated');
+    }
+    const token = authHeader.split('Bearer ')[1];
+    
+    // Verify token
+    try {
+        await admin.auth().verifyIdToken(token);
+    } catch (e) {
+        console.error('verifyIdToken failed:', e);
+        throw new Error('User not authenticated');
+    }
+
+    const { topic } = req.body;
+    if (!topic) throw new Error('Topic is required');
+    
+    // Generate content
+    const content = await generateBlog(topic);
+    
+    // Save as draft in Firestore
+    const db = getDbInstance();
+    const docRef = await db.collection('generatedBlogs').add({
+        title: topic,
+        content: content,
+        date: new Date().toISOString(),
+        status: 'draft',
+        category: 'Bitcoin Marketing'
+    });
+    
+    res.json({ success: true, draftId: docRef.id, content });
+  } catch (err: any) {
+    console.error('Manual blog post error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/blogger/drafts', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || req.headers['authorization'] || req.headers['x-firebase-idtoken'];
+    if (!authHeader || !authHeader.startsWith('Bearer ')) throw new Error('User not authenticated');
+    const token = authHeader.split('Bearer ')[1];
+    await admin.auth().verifyIdToken(token);
+
+    const db = getDbInstance();
+    const snapshot = await db.collection('generatedBlogs')
+      .where('status', '==', 'draft')
+      .orderBy('date', 'desc')
+      .limit(5)
+      .get();
+      
+    const drafts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    res.json({ success: true, drafts });
+  } catch (err: any) {
+    console.error('Fetch drafts error:', err);
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 

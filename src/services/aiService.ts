@@ -211,8 +211,16 @@ export const generateBlog = async (topic: string, affiliateLink?: string, histor
     : "";
 
   return generateText(
-    `Generate a full, SEO-optimized blog article about: ${topic}. Include a title, introduction, subheadings, and a conclusion.${affiliateInstruction}`,
-    "You are an expert blog writer for Rizzos AI. Your goal is to create high-value content that encourages users to leverage the Rizzos AI ecosystem for their marketing needs.",
+    `Generate a full, highly SEO-optimized blog article about: ${topic}. 
+    
+    CRITICAL SEO INSTRUCTIONS:
+    1. USE LONG-TAIL KEYWORDS: Integrate 5-7 highly specific, unsaturated, long-tail 'buying' and 'problem-solving' search phrases relevant to this topic throughout the article naturally.
+    2. MULTI-SEARCH ENGINE OPTIMIZATION: Structure content for Google, Bing/Live, Yahoo, and DuckDuckGo by focusing on semantic search, conversational human language, and clear, structured headings (H1, H2, H3).
+    3. E-E-A-T PRINCIPLES: Write with authority, depth, and helpfulness to signal quality to all search engine algorithms.
+    4. STRUCTURE: Title with main keyword, punchy introduction, bulleted lists for readability, informative body paragraphs, and a clear call-to-action conclusion.
+    
+    ${affiliateInstruction}`,
+    "You are an elite SEO expert and content strategist. Your mission is to generate content that dominates search engine rankings across Google, Bing, Yahoo, and beyond by perfectly satisfying search intent with structured, high-value, long-tail keyword-rich content.",
     undefined,
     undefined,
     history,

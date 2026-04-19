@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
-import { motion } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star, Newspaper } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -40,6 +40,10 @@ export default function MainDashboard() {
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [bitcoinAffiliateLink, setBitcoinAffiliateLink] = useState('https://www.binance.com/register?ref=HC57EWWV');
   const [pendingPlan, setPendingPlan] = useState<any>(null);
+  const [showManualBlogger, setShowManualBlogger] = useState(false);
+  const [bloggerTopic, setBloggerTopic] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [drafts, setDrafts] = useState<any[]>([]);
 
   const [redirecting, setRedirecting] = useState(false);
 
@@ -183,6 +187,22 @@ export default function MainDashboard() {
       })
       .catch(err => console.error('Error fetching public settings:', err));
 
+    // Fetch blogger drafts
+    (async () => {
+      if (!auth.currentUser) return;
+      const token = await auth.currentUser.getIdToken();
+      fetch('/api/blogger/drafts', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          setDrafts(data.drafts);
+        }
+      })
+      .catch(err => console.error('Error fetching drafts:', err));
+    })();
+
     return () => {
       unsubscribeUser();
       unsubscribeAffiliate();
@@ -248,6 +268,47 @@ export default function MainDashboard() {
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleManualBloggerPublish = async () => {
+    if (!bloggerTopic.trim() || publishing || !auth.currentUser) return;
+    setPublishing(true);
+    try {
+      const token = await auth.currentUser.getIdToken(true);
+      console.log('--- FRONTEND DEBUG AUTH ---');
+      console.log('Sending Token:', token);
+      
+      const response = await fetch('/api/blogger/manual-post', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ topic: bloggerTopic })
+      });
+      console.log('Response status:', response.status);
+      const data = await response.json();
+      console.log('Response data:', data);
+      if (data.success) {
+        alert('Content Generated! Check your drafts below to review and publish: \n\n' + data.content.substring(0, 200) + '...');
+        setBloggerTopic('');
+        setShowManualBlogger(false);
+        // Refresh drafts
+        const refreshedToken = await auth.currentUser.getIdToken();
+        fetch('/api/blogger/drafts', {
+            headers: { 'Authorization': `Bearer ${refreshedToken}` }
+        })
+          .then(res => res.json())
+          .then(data => { if (data.success) setDrafts(data.drafts); });
+      } else {
+        throw new Error(data.message || 'Failed to generate content');
+      }
+    } catch (err) {
+      console.error('Manual generate error:', err);
+      alert('Failed to generate: ' + err);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const [syncing, setSyncing] = useState(false);
@@ -454,6 +515,71 @@ export default function MainDashboard() {
             </div>
           </div>
         )}
+      </section>
+
+      {/* Manual Content Engine */}
+      <section className="bg-white rounded-3xl p-8 border border-zinc-200 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-orange-100 rounded-2xl flex items-center justify-center text-orange-600">
+              <Newspaper className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-zinc-900">Manual Content Engine</h3>
+              <p className="text-sm text-zinc-500">Generate and publish content on demand.</p>
+            </div>
+          </div>
+          <button 
+            onClick={() => setShowManualBlogger(!showManualBlogger)}
+            className="px-6 py-3 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all"
+          >
+            {showManualBlogger ? 'Close Tool' : 'Launch Tool'}
+          </button>
+        </div>
+        
+        <AnimatePresence>
+          {showManualBlogger && (
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-6 pt-6 border-t border-zinc-100 space-y-6">
+                <div className="flex gap-4">
+                  <input 
+                    type="text" 
+                    placeholder="Enter a topic for your blog post..." 
+                    value={bloggerTopic}
+                    onChange={(e) => setBloggerTopic(e.target.value)}
+                    className="flex-1 px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-sm focus:outline-none focus:border-orange-500"
+                  />
+                  <button 
+                    onClick={handleManualBloggerPublish}
+                    disabled={publishing || !bloggerTopic.trim()}
+                    className="px-6 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 transition-all flex items-center gap-2"
+                  >
+                    {publishing ? <Loader2 className="w-5 h-5 animate-spin"/> : 'Generate & Publish'}
+                  </button>
+                </div>
+                
+                {drafts.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Recent Drafts (AdSense Ready)</h4>
+                    <div className="space-y-3">
+                      {drafts.map(draft => (
+                        <div key={draft.id} className="p-4 bg-zinc-50 rounded-xl border border-zinc-100 flex items-center justify-between">
+                          <span className="text-sm font-medium text-zinc-900 truncate mr-4">{draft.title}</span>
+                          <button className="px-3 py-1.5 bg-orange-100 text-orange-700 text-xs font-bold rounded-lg hover:bg-orange-200 transition-all">Publish Now</button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* The Partnership Imperative */}
