@@ -31,8 +31,10 @@ export const publishToBlogger = async (title: string, content: string) => {
             }
         });
         console.log('Post published to Blogger successfully.');
+        return true;
     } catch (err) {
         console.error('Error publishing to Blogger:', err);
+        throw err; // Rethrow to let the API know it failed
     }
 };
 

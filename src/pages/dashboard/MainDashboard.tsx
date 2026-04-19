@@ -296,6 +296,7 @@ export default function MainDashboard() {
       const data = await response.json();
       console.log('Response data:', data);
       if (data.success) {
+        const savedTopic = bloggerTopic;
         setBloggerTopic('');
         setShowManualBlogger(false);
         // Refresh drafts
@@ -309,9 +310,10 @@ export default function MainDashboard() {
           .then(data => { if (data.success) setDrafts(data.drafts); });
         
         // Open preview automatically for the new draft
+        console.log('Setting previewDraft with content length:', data.content?.length);
         setPreviewDraft({
           id: data.draftId,
-          title: bloggerTopic,
+          title: savedTopic,
           content: data.content
         });
       } else {
@@ -326,17 +328,25 @@ export default function MainDashboard() {
   };
 
   const confirmPublishDraft = async () => {
-    if (!previewDraft || !auth.currentUser || isPublishingDraft) return;
+    console.log('confirmPublishDraft triggered');
+    if (!previewDraft || !auth.currentUser || isPublishingDraft) {
+      console.log('confirmPublishDraft blocked:', { hasPreview: !!previewDraft, hasAuth: !!auth.currentUser, isPublishing: isPublishingDraft });
+      return;
+    }
     setIsPublishingDraft(true);
     try {
+      console.log('Fetching token for publish...');
       const token = await auth.currentUser.getIdToken(true);
+      console.log('Sending publish request for draft:', previewDraft.id);
       const response = await fetch('/api/blogger/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, draftId: previewDraft.id })
       });
 
+      console.log('Publish response status:', response.status);
       const data = await response.json();
+      console.log('Publish response data:', data);
       if (data.success) {
         alert('Successfully published to Blogger!');
         setPreviewDraft(null);
