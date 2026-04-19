@@ -2074,6 +2074,7 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     if (!topic) throw new Error('Topic is required');
     
     // Generate content
+    console.log('Generating blog content with GEMINI_API_KEY prefix:', process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 5) : 'MISSING');
     const content = await generateBlog(topic, undefined, [], true);
     
     // Save as draft in Firestore
@@ -2102,8 +2103,7 @@ app.post('/api/blogger/drafts', async (req, res) => {
     const db = getDbInstance();
     const snapshot = await db.collection('generatedBlogs')
       .where('status', '==', 'draft')
-      .orderBy('date', 'desc')
-      .limit(5)
+      .limit(10)
       .get();
       
     const drafts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));

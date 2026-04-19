@@ -299,7 +299,9 @@ export default function MainDashboard() {
         // Refresh drafts
         const refreshedToken = await auth.currentUser.getIdToken();
         fetch('/api/blogger/drafts', {
-            headers: { 'Authorization': `Bearer ${refreshedToken}` }
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: refreshedToken })
         })
           .then(res => res.json())
           .then(data => { if (data.success) setDrafts(data.drafts); });
