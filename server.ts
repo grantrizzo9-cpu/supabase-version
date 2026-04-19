@@ -2062,8 +2062,9 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     }
     
     // Verify token
+    let decodedToken;
     try {
-        await admin.auth().verifyIdToken(token);
+        decodedToken = await admin.auth().verifyIdToken(token);
     } catch (e) {
         console.error('CRITICAL: verifyIdToken failed for token:', token);
         console.error('Verification error details:', e);
@@ -2073,12 +2074,22 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     const { topic } = req.body;
     if (!topic) throw new Error('Topic is required');
     
+    // Fetch user's custom API key if they have one configured
+    const db = getDbInstance();
+    const secretsDoc = await db.collection('user_secrets').doc(decodedToken.uid).get();
+    let explicitApiKey;
+    if (secretsDoc.exists) {
+       explicitApiKey = secretsDoc.data()?.google;
+       if (explicitApiKey) {
+           console.log('Using CUSTOM API key for user length:', explicitApiKey.length);
+       }
+    }
+    
     // Generate content
     console.log('Generating blog content with GEMINI_API_KEY prefix:', process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 5) : 'MISSING');
-    const content = await generateBlog(topic, undefined, [], true);
+    const content = await generateBlog(topic, undefined, [], true, explicitApiKey);
     
     // Save as draft in Firestore
-    const db = getDbInstance();
     const docRef = await db.collection('generatedBlogs').add({
         title: topic,
         content: content,

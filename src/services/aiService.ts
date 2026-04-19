@@ -184,6 +184,11 @@ export const generateText = async (
   if (!apiKeyToUse) {
     throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
   }
+  
+  console.log('--- AI SDK INITIALIZATION ---');
+  console.log('Using API Key Source:', userApiKey ? 'USER_PROVIDED' : 'SYSTEM_DEFAULT');
+  console.log('Key Prefix:', apiKeyToUse.substring(0, 5));
+  
   const ai = new GoogleGenAI({ apiKey: apiKeyToUse });
   
   // Format history for Gemini
@@ -192,7 +197,7 @@ export const generateText = async (
     : prompt;
 
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash",
+    model: "gemini-flash-latest",
     contents: contents,
     config: {
       systemInstruction: systemInstruction,
@@ -205,7 +210,7 @@ export const generateText = async (
   return response.text;
 };
 
-export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = [], bypassAuth: boolean = false) => {
+export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = [], bypassAuth: boolean = false, explicitApiKey?: string) => {
   const affiliateInstruction = affiliateLink 
     ? `\n\nCRITICAL: Naturally embed this affiliate link: ${affiliateLink} at least twice in the article (e.g., in a call-to-action or as a helpful resource).`
     : "";
@@ -224,7 +229,7 @@ export const generateBlog = async (topic: string, affiliateLink?: string, histor
     undefined,
     undefined,
     history,
-    undefined,
+    explicitApiKey,
     0.2,
     undefined,
     undefined,
