@@ -156,7 +156,14 @@ export const generateText = async (
   maxOutputTokens?: number,
   bypassAuth: boolean = false
 ) => {
-  if (!bypassAuth && !auth.currentUser) throw new Error('User not authenticated');
+  console.log('--- generateText Entry ---');
+  console.log('bypassAuth:', bypassAuth);
+  console.log('auth.currentUser:', !!auth.currentUser);
+
+  if (!bypassAuth && !auth.currentUser) {
+    console.error('User not authenticated check failed. bypassAuth:', bypassAuth, 'currentUser:', !!auth.currentUser);
+    throw new Error('User not authenticated');
+  }
   
   const userId = auth.currentUser?.uid;
   const isAdmin = userId ? (await getDoc(doc(db, 'users', userId))).data()?.isAdmin === true || auth.currentUser?.email === "admin@rizzosai.com" : true;

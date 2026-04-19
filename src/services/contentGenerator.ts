@@ -1,14 +1,26 @@
 import { generateBlog } from './aiService.js';
-import admin from 'firebase-admin';
+import { getDbInstance, admin } from '../lib/firebaseAdmin.js';
 import { google } from 'googleapis';
 
 export const publishToBlogger = async (title: string, content: string, labels: string[] = []) => {
+    console.log('--- publishToBlogger START ---');
     try {
-        const db = admin.firestore();
+        const db = getDbInstance();
+        console.log('Using Firestore Database ID:', db.databaseId);
+        
         const integrationDoc = await db.collection('integrations').doc('blogger').get();
-        if (!integrationDoc.exists) throw new Error('Blogger not connected');
+        console.log('Blogger Integration Doc Exists:', integrationDoc.exists);
+        
+        if (!integrationDoc.exists) {
+            console.error('Blogger integration doc not found in collection "integrations" with doc ID "blogger"');
+            throw new Error('Blogger not connected');
+        }
         
         const tokens = integrationDoc.data()?.tokens;
+        if (!tokens) {
+            console.error('Tokens missing in integration doc');
+            throw new Error('Blogger tokens missing');
+        }
         const oauth2Client = new google.auth.OAuth2(
             process.env.GOOGLE_CLIENT_ID,
             process.env.GOOGLE_CLIENT_SECRET,
@@ -54,7 +66,7 @@ export const generateAndSaveDailyContent = async () => {
         const content = await generateBlog(topic, undefined, [], true);
         
         // Save to Firestore draft
-        const db = admin.firestore();
+        const db = getDbInstance();
         const docRef = await db.collection('generatedBlogs').add({
             title: topic,
             content: content,

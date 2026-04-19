@@ -1,3 +1,6 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import AWeber from 'aweber';
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 import * as run from '@google-cloud/run';
@@ -5,14 +8,6 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
-import admin from 'firebase-admin';
-import fs from 'fs';
-import crypto from 'crypto';
-import axios from 'axios';
-import { google } from 'googleapis';
-import JSZip from 'jszip';
-import PDFDocument from 'pdfkit';
 import xml2js from 'xml2js';
 import { encrypt, decrypt } from './src/lib/encryption.js';
 import { generateFollowUpEmails } from './src/services/aiSalesAgent.js';
@@ -27,13 +22,20 @@ import firebaseConfig from './firebase-applet-config.json';
 import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
 import { generateBlog, generateHeading } from './src/services/aiService.js';
 import { publishToBlogger } from './src/services/contentGenerator.js';
+import { getDbInstance, admin, getServiceAccount } from './src/lib/firebaseAdmin.js';
+import { google } from 'googleapis';
+import fs from 'fs';
+import crypto from 'crypto';
+import axios from 'axios';
+import JSZip from 'jszip';
+import PDFDocument from 'pdfkit';
 
-// Firestore Database Helper
-function getDbInstance() {
-    const app = admin.apps[0];
-    return firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
-        ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-        : getFirestore(app);
+let db: any;
+try {
+  db = getDbInstance();
+  console.log('Firebase Admin Database Instance obtained.');
+} catch (err) {
+  console.error('Failed to initialize shared db instance:', err);
 }
 
 // Run every 12 hours
@@ -247,8 +249,6 @@ async function callNamecheap(command: string, params: any, config?: { apiKey?: s
   return response.data;
 }
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -256,51 +256,16 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
 
 // Initialize Firebase Admin
-let db: any = null;
-const serviceAccountPath = path.join(process.cwd(), 'serviceAccountKey.json');
-let serviceAccount: any = null;
-
-if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-  try {
-    const key = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.trim();
-    if (key.startsWith('{')) {
-      serviceAccount = JSON.parse(key);
-    } else if (key.startsWith('AIza')) {
-      console.warn('FIREBASE_SERVICE_ACCOUNT_KEY appears to be an API Key, not a Service Account JSON. Admin features will be limited.');
-    } else {
-      console.warn('FIREBASE_SERVICE_ACCOUNT_KEY does not appear to be valid JSON. Admin features will be limited.');
-    }
-  } catch (err) {
-    console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err);
-  }
-} else {
-  try {
-    // Try to load from file if it exists
-    if (fs.existsSync(serviceAccountPath)) {
-      const fileContent = fs.readFileSync(serviceAccountPath, 'utf8');
-      serviceAccount = JSON.parse(fileContent);
-      console.log('Loaded service account from serviceAccountKey.json');
-    }
-  } catch (err) {
-    console.error('Failed to load service account from file:', err);
-  }
+try {
+  const sharedDb = getDbInstance();
+  if (!db) db = sharedDb;
+  console.log('Firebase Admin initialized successfully from shared utility.');
+} catch (err) {
+  console.error('Failed to initialize Firebase Admin from shared utility:', err);
 }
 
-if (serviceAccount) {
-  try {
-    if (!admin.apps.length) {
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: firebaseConfig.projectId,
-      });
-    }
-    db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
-      ? getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId)
-      : getFirestore(admin.app());
-    console.log('Firebase Admin initialized successfully.');
-
-    // Scheduled Payments Cron Job
-    // Weekly Flash Sale Automation (Mondays at 9 AM)
+// Scheduled Payments Cron Job
+// Weekly Flash Sale Automation (Mondays at 9 AM)
     cron.schedule('0 9 * * 1', async () => {
       console.log('Running weekly flash sale campaign...');
       const expiresAt = new Date();
@@ -452,12 +417,6 @@ if (serviceAccount) {
         console.error('Scheduled payments error:', err);
       }
     });
-  } catch (err) {
-    console.error('Failed to initialize Firebase Admin:', err);
-  }
-} else {
-  console.warn('Firebase service account credentials not found. Admin features (like the campaign worker) will be disabled.');
-}
 
 if (db) {
   db.settings({ preferRest: true });
@@ -2153,13 +2112,17 @@ app.post('/api/blogger/suggest-heading', async (req, res) => {
 });
 
 app.post('/api/blogger/publish', async (req, res) => {
+  console.log('--- /api/blogger/publish Entry ---');
   try {
     const { token, draftId } = req.body;
     if (!token) throw new Error('User not authenticated');
+    console.log('Verifying token...');
     await admin.auth().verifyIdToken(token);
 
     const db = getDbInstance();
+    console.log('Fetching draftId:', draftId, 'from DB:', db.databaseId);
     const draftDoc = await db.collection('generatedBlogs').doc(draftId).get();
+    console.log('Draft exists:', draftDoc.exists);
     if (!draftDoc.exists) throw new Error('Draft not found');
     
     const draft = draftDoc.data();
@@ -3755,6 +3718,8 @@ app.post('/api/blogger/publish', async (req, res) => {
     }
 
     const projectId = firebaseConfig.projectId;
+    const serviceAccount = getServiceAccount();
+    if (!serviceAccount) return res.status(500).json({ error: 'Service account not configured' });
     const credential = admin.credential.cert(serviceAccount);
     const token = await credential.getAccessToken();
 
@@ -4595,13 +4560,18 @@ app.post('/api/blogger/publish', async (req, res) => {
 
   // Background worker to process campaigns
   async function processCampaigns() {
+    console.log('--- Campaign Worker: START ---');
     if (!db) {
-      console.log('Campaign worker skipped: Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY.');
+      console.log('Campaign worker skipped: Admin features disabled. Missing FIREBASE_SERVICE_ACCOUNT_KEY or failed initialization.');
       return;
     }
-    console.log(`Running campaign worker for project: ${firebaseConfig.projectId}, database: ${firebaseConfig.firestoreDatabaseId || '(default)'}`);
+    
     try {
-      const leadsSnapshot = await db.collection('leads').get();
+      console.log(`Campaign worker targeting Firestore. Database ID: ${db.databaseId}`);
+      const leadsRef = db.collection('leads');
+      console.log('Fetching leads snapshot...');
+      const leadsSnapshot = await leadsRef.get();
+      console.log(`Found ${leadsSnapshot.size} leads.`);
       const now = new Date();
 
       for (const leadDoc of leadsSnapshot.docs) {
@@ -4689,8 +4659,9 @@ app.post('/api/blogger/publish', async (req, res) => {
       }
 
       // 1. Create Firebase Hosting Site
-      // Note: This requires the Firebase Hosting API to be enabled and the service account to have permissions.
       // We will use the Firebase Admin SDK to interact with the Hosting API.
+      const serviceAccount = getServiceAccount();
+      if (!serviceAccount) throw new Error('Service account not configured for Hosting API');
       const projectId = firebaseConfig.projectId;
       const hostingApiUrl = `https://firebasehosting.googleapis.com/v1beta1/projects/${projectId}/sites`;
       
