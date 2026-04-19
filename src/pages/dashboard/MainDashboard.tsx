@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -44,6 +45,8 @@ export default function MainDashboard() {
   const [bloggerTopic, setBloggerTopic] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [drafts, setDrafts] = useState<any[]>([]);
+  const [previewDraft, setPreviewDraft] = useState<any>(null);
+  const [isPublishingDraft, setIsPublishingDraft] = useState(false);
 
   const [redirecting, setRedirecting] = useState(false);
 
@@ -293,7 +296,6 @@ export default function MainDashboard() {
       const data = await response.json();
       console.log('Response data:', data);
       if (data.success) {
-        alert('Content Generated! Check your drafts below to review and publish: \n\n' + data.content.substring(0, 200) + '...');
         setBloggerTopic('');
         setShowManualBlogger(false);
         // Refresh drafts
@@ -305,6 +307,13 @@ export default function MainDashboard() {
         })
           .then(res => res.json())
           .then(data => { if (data.success) setDrafts(data.drafts); });
+        
+        // Open preview automatically for the new draft
+        setPreviewDraft({
+          id: data.draftId,
+          title: bloggerTopic,
+          content: data.content
+        });
       } else {
         throw new Error(data.message || 'Failed to generate content');
       }
@@ -313,6 +322,41 @@ export default function MainDashboard() {
       alert('Failed to generate: ' + err);
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const confirmPublishDraft = async () => {
+    if (!previewDraft || !auth.currentUser || isPublishingDraft) return;
+    setIsPublishingDraft(true);
+    try {
+      const token = await auth.currentUser.getIdToken(true);
+      const response = await fetch('/api/blogger/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, draftId: previewDraft.id })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        alert('Successfully published to Blogger!');
+        setPreviewDraft(null);
+        // Refresh drafts list
+        const refreshedToken = await auth.currentUser.getIdToken();
+        fetch('/api/blogger/drafts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: refreshedToken })
+        })
+          .then(res => res.json())
+          .then(data => { if (data.success) setDrafts(data.drafts); });
+      } else {
+        throw new Error(data.message || 'Failed to publish');
+      }
+    } catch (err) {
+      console.error('Publish error:', err);
+      alert('Failed to publish: ' + err);
+    } finally {
+      setIsPublishingDraft(false);
     }
   };
 
@@ -386,6 +430,72 @@ export default function MainDashboard() {
           <div className="w-6 h-6 border-2 border-zinc-700 border-t-red-600 rounded-full animate-spin ml-4" />
         </motion.div>
       )}
+
+      {/* Blog Draft Preview Modal */}
+      <AnimatePresence>
+        {previewDraft && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-10">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setPreviewDraft(null)}
+              className="absolute inset-0 bg-zinc-900/60 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-4xl max-h-full bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+            >
+              <div className="p-6 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
+                <div>
+                  <h3 className="text-xl font-bold text-zinc-900">Preview: {previewDraft.title}</h3>
+                  <p className="text-xs text-zinc-500 mt-1">Review the content before pushing to Blogger</p>
+                </div>
+                <button 
+                  onClick={() => setPreviewDraft(null)}
+                  className="p-2 hover:bg-zinc-100 rounded-full transition-colors"
+                >
+                  <Plus className="w-5 h-5 rotate-45 text-zinc-400" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 md:p-12 prose prose-zinc prose-orange max-w-none">
+                <div className="markdown-body">
+                  <ReactMarkdown>{previewDraft.content}</ReactMarkdown>
+                </div>
+              </div>
+
+              <div className="p-6 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-4">
+                <button 
+                  onClick={() => setPreviewDraft(null)}
+                  className="px-6 py-2.5 text-sm font-bold text-zinc-600 hover:text-zinc-900 transition-colors"
+                >
+                  Close
+                </button>
+                <button 
+                  onClick={confirmPublishDraft}
+                  disabled={isPublishingDraft}
+                  className="px-8 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2"
+                >
+                  {isPublishingDraft ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Publishing...
+                    </>
+                  ) : (
+                    <>
+                      <Rocket className="w-5 h-5" />
+                      Confirm & Publish to Blogger
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
       {userData?.plan === 'Free' && (
         <div className="absolute inset-0 z-40 backdrop-blur-[2px] bg-white/30 flex items-center justify-center p-6">
           <motion.div 
@@ -575,7 +685,12 @@ export default function MainDashboard() {
                       {drafts.map(draft => (
                         <div key={draft.id} className="p-4 bg-zinc-50 rounded-xl border border-zinc-100 flex items-center justify-between">
                           <span className="text-sm font-medium text-zinc-900 truncate mr-4">{draft.title}</span>
-                          <button className="px-3 py-1.5 bg-orange-100 text-orange-700 text-xs font-bold rounded-lg hover:bg-orange-200 transition-all">Publish Now</button>
+                          <button 
+                            onClick={() => setPreviewDraft(draft)}
+                            className="px-3 py-1.5 bg-orange-100 text-orange-700 text-xs font-bold rounded-lg hover:bg-orange-200 transition-all text-nowrap"
+                          >
+                            Review & Publish
+                          </button>
                         </div>
                       ))}
                     </div>

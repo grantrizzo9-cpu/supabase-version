@@ -252,11 +252,7 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load Firebase Config
-const firebaseConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
-const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
-
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import { applicationDefault } from 'firebase-admin/app';
 
 // Initialize Firebase Admin
@@ -2125,6 +2121,41 @@ app.post('/api/blogger/drafts', async (req, res) => {
   }
 });
 
+app.post('/api/blogger/publish', async (req, res) => {
+  try {
+    const { token, draftId } = req.body;
+    if (!token) throw new Error('User not authenticated');
+    await admin.auth().verifyIdToken(token);
+
+    const db = getDbInstance();
+    const draftDoc = await db.collection('generatedBlogs').doc(draftId).get();
+    if (!draftDoc.exists) throw new Error('Draft not found');
+    
+    const draft = draftDoc.data();
+    if (!draft) throw new Error('Draft data is empty');
+
+    // Extract title and content
+    const title = draft.title;
+    const content = draft.content;
+
+    console.log(`Publishing draft ${draftId} to Blogger: ${title}`);
+    
+    // Call the service to publish
+    await publishToBlogger(title, content);
+    
+    // Update draft status
+    await db.collection('generatedBlogs').doc(draftId).update({
+      status: 'published',
+      publishedAt: new Date().toISOString()
+    });
+
+    res.json({ success: true, message: 'Published successfully!' });
+  } catch (err: any) {
+    console.error('Publish error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
   app.use('/admin871', async (req, res, next) => {
     let clientIp = (req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || '').split(',')[0].trim();
     if (clientIp.startsWith('[') && clientIp.includes(']')) {
@@ -2920,13 +2951,17 @@ app.post('/api/blogger/drafts', async (req, res) => {
       'Content-Type': 'application/json'
     };
 
-    if (email) {
+    const trimmedToken = token.trim();
+    // Global API keys are exactly 37-character hex strings.
+    const isGlobalKey = /^[a-f0-9]{37}$/i.test(trimmedToken);
+
+    if (email && isGlobalKey) {
       // Global API Key
-      headers['X-Auth-Email'] = email;
-      headers['X-Auth-Key'] = token;
+      headers['X-Auth-Email'] = email.trim();
+      headers['X-Auth-Key'] = trimmedToken;
     } else {
       // API Token
-      headers['Authorization'] = `Bearer ${token}`;
+      headers['Authorization'] = `Bearer ${trimmedToken}`;
     }
 
     try {
@@ -2944,7 +2979,10 @@ app.post('/api/blogger/drafts', async (req, res) => {
         const errorMsg = cfErrors.length > 0 ? cfErrors.map((e: any) => e.message).join(', ') : err.message;
         
         if (err.response.status === 401 || err.response.status === 403) {
-          throw new Error(`Cloudflare Authentication Error: ${errorMsg}. Please check your API Token and ensure it has "Zone.DNS: Edit" permissions.`);
+          throw new Error(`Cloudflare Authentication Error: ${errorMsg}. Please ensure your API Token has "Zone.DNS: Edit" permissions.`);
+        }
+        if (err.response.status === 400 && errorMsg.includes('Authentication failed')) {
+           throw new Error(`Cloudflare API Error: Authentication failed (400). We used ${isGlobalKey ? 'Global Key' : 'API Token'} mode. If this is incorrect, try removing the Cloudflare Email setting.`);
         }
         throw new Error(`Cloudflare API Error (${err.response.status}): ${errorMsg}`);
       }
@@ -2969,13 +3007,16 @@ app.post('/api/blogger/drafts', async (req, res) => {
       'Content-Type': 'application/json'
     };
 
-    if (email) {
+    const trimmedToken = token.trim();
+    const isGlobalKey = /^[a-f0-9]{37}$/i.test(trimmedToken);
+
+    if (email && isGlobalKey) {
       // Global API Key
-      headers['X-Auth-Email'] = email;
-      headers['X-Auth-Key'] = token;
+      headers['X-Auth-Email'] = email.trim();
+      headers['X-Auth-Key'] = trimmedToken;
     } else {
       // API Token
-      headers['Authorization'] = `Bearer ${token}`;
+      headers['Authorization'] = `Bearer ${trimmedToken}`;
     }
 
     try {
@@ -2989,6 +3030,9 @@ app.post('/api/blogger/drafts', async (req, res) => {
     } catch (err: any) {
       if (err.response) {
         console.error('Cloudflare API Error:', JSON.stringify(err.response.data, null, 2));
+        const cfErrors = err.response.data?.errors || [];
+        const errorMsg = cfErrors.length > 0 ? cfErrors.map((e: any) => e.message).join(', ') : err.message;
+        throw new Error(`Cloudflare Pages API Error (${err.response.status}): ${errorMsg}`);
       }
       throw err;
     }
