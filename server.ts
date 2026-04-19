@@ -1898,7 +1898,7 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
 // --- AWeber OAuth Integration ---
 app.get('/auth/aweber', (req, res) => {
   // Force the production URL for the AWeber redirect URI
-  const redirectUri = 'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/callback';
+  const redirectUri = 'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/aweber/callback';
   const scope = 'account.read subscriber.read subscriber.write';
   
   const authUrl = `https://auth.aweber.com/oauth2/authorize?client_id=${process.env.AWEBER_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`;
@@ -1944,6 +1944,7 @@ app.get('/auth/blogger', (req, res) => {
   );
   const url = oauth2Client.generateAuthUrl({
     access_type: 'offline',
+    prompt: 'consent',
     scope: ['https://www.googleapis.com/auth/blogger']
   });
   res.json({ url });
@@ -1961,7 +1962,22 @@ app.get('/auth/blogger/callback', async (req, res) => {
     const { tokens } = await oauth2Client.getToken(code as string);
     // Store tokens in Firestore for admin
     await db.collection('integrations').doc('blogger').set({ tokens });
-    res.send('Blogger connected successfully!');
+    
+    res.send(`
+      <html>
+        <body>
+          <script>
+            if (window.opener) {
+              window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', service: 'blogger' }, '*');
+            }
+            document.body.innerHTML = '<h1>Blogger connected successfully! You can close this window now.</h1>';
+            setTimeout(() => window.close(), 2000);
+          </script>
+          <h1>Blogger connected successfully!</h1>
+          <p>This window will close automatically.</p>
+        </body>
+      </html>
+    `);
   } catch (err) {
     console.error('Blogger OAuth error details:', err);
     res.status(500).send(`Authentication failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
@@ -1970,7 +1986,7 @@ app.get('/auth/blogger/callback', async (req, res) => {
 
 app.get('/auth/aweber/callback', async (req, res) => {
   const { code } = req.query;
-  const redirectUri = 'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/callback';
+  const redirectUri = 'https://ais-dev-vhqr6equhq3pjufxpjkacu-199934523367.asia-east1.run.app/auth/aweber/callback';
 
   try {
     const response = await axios.post('https://auth.aweber.com/oauth2/token', new URLSearchParams({

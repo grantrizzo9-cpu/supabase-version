@@ -21,6 +21,12 @@ export const publishToBlogger = async (title: string, content: string, labels: s
             console.error('Tokens missing in integration doc');
             throw new Error('Blogger tokens missing');
         }
+        
+        if (!tokens.refresh_token) {
+            console.warn('Blogger refresh token is missing. User needs to reconnect.');
+            throw new Error('Blogger session expired or refresh token missing. Please go to Settings and RECONNECT Blogger integration to fix this.');
+        }
+
         const oauth2Client = new google.auth.OAuth2(
             process.env.GOOGLE_CLIENT_ID,
             process.env.GOOGLE_CLIENT_SECRET,
