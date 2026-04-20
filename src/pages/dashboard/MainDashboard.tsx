@@ -713,42 +713,62 @@ export default function MainDashboard() {
               className="overflow-hidden"
             >
               <div className="mt-6 pt-6 border-t border-zinc-100 space-y-6">
-                <div className="flex flex-col gap-4">
-                  <div className="flex gap-4">
+                  <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
                     <div className="relative flex-1">
                       <input 
                         type="text" 
                         placeholder="Enter a topic or fetch a viral heading..." 
                         value={bloggerTopic}
                         onChange={(e) => setBloggerTopic(e.target.value)}
-                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-100 rounded-xl text-sm focus:outline-none focus:border-orange-500 pr-12"
+                        className="w-full pl-4 pr-12 py-4 bg-zinc-50 border border-zinc-100 rounded-2xl text-base focus:outline-none focus:border-orange-500 transition-all shadow-inner"
                       />
                       <button
                         onClick={fetchSuggestedHeading}
                         disabled={suggestingHeading}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-orange-600 transition-colors"
-                        title="Get AI Heading Idea"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 text-zinc-400 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all"
+                        title="Fetch AI Heading Idea"
                       >
                         {suggestingHeading ? (
                           <Loader2 className="w-5 h-5 animate-spin" />
                         ) : (
-                          <BrainCircuit className="w-5 h-5" />
+                          <BrainCircuit className="w-6 h-6 border-zinc-400" />
                         )}
                       </button>
                     </div>
-                    <button 
-                      onClick={handleManualBloggerPublish}
-                      disabled={publishing || !bloggerTopic.trim()}
-                      className="px-6 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 transition-all flex items-center gap-2"
-                    >
-                      {publishing ? <Loader2 className="w-5 h-5 animate-spin"/> : 'Generate & Publish'}
-                    </button>
+
+                    <div className="flex gap-3">
+                      <button 
+                        onClick={fetchSuggestedHeading}
+                        disabled={suggestingHeading || publishing}
+                        className="flex-1 sm:flex-none px-6 py-4 bg-white border-2 border-orange-100 text-orange-600 font-bold rounded-2xl hover:bg-orange-50 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                      >
+                        {suggestingHeading ? <RefreshCw className="w-5 h-5 animate-spin"/> : <RefreshCw className="w-5 h-5" />}
+                        <span>Fetch Idea</span>
+                      </button>
+
+                      <button 
+                        onClick={handleManualBloggerPublish}
+                        disabled={publishing || !bloggerTopic.trim()}
+                        className="flex-[2] sm:flex-none px-8 py-4 bg-orange-600 text-white font-bold rounded-2xl hover:bg-orange-700 disabled:opacity-50 shadow-lg shadow-orange-500/20 transition-all flex items-center justify-center gap-3"
+                      >
+                        {publishing ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <span>Generating...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="w-5 h-5" />
+                            <span>Generate & Publish</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse" />
                     Pro Tip: Click the brain icon to fetch a viral-ready heading automatically
                   </p>
-                </div>
                 
                 {drafts.length > 0 && (
                   <div>
