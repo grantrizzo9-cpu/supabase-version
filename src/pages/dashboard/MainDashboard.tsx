@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star, Newspaper } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star, Newspaper, X, Send } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { handleFirestoreError, OperationType } from '../../utils/firestoreErrorHandler';
@@ -481,60 +481,64 @@ export default function MainDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl max-h-full bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+              className="relative w-full max-w-4xl max-h-full bg-white rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
             >
-              <div className="p-6 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
+              <div className="p-8 border-b border-zinc-100 flex items-start justify-between">
                 <div>
-                  <h3 className="text-xl font-bold text-zinc-900">Preview: {previewDraft.title}</h3>
-                  <p className="text-xs text-zinc-500 mt-1">Review the content before pushing to Blogger</p>
+                  <h3 className="text-base font-bold text-zinc-900 leading-tight">Preview: {previewDraft.title}</h3>
+                  <p className="text-xs text-zinc-400 mt-1">Review the content before pushing to Blogger</p>
                 </div>
                 <button 
                   onClick={() => setPreviewDraft(null)}
-                  className="p-2 hover:bg-zinc-100 rounded-full transition-colors"
+                  className="p-1.5 hover:bg-zinc-50 rounded-full transition-colors group"
                 >
-                  <Plus className="w-5 h-5 rotate-45 text-zinc-400" />
+                  <X className="w-5 h-5 text-zinc-300 group-hover:text-zinc-600" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-8 md:p-12 prose prose-zinc prose-orange max-w-none">
-                <div className="markdown-body">
+              <div className="flex-1 overflow-y-auto p-10 md:p-14 custom-scrollbar">
+                <div className="markdown-body max-w-none">
                   <ReactMarkdown>{previewDraft.content}</ReactMarkdown>
                 </div>
                 
-                {previewDraft.tags && previewDraft.tags.length > 0 && (
-                  <div className="mt-8 pt-8 border-t border-zinc-100">
-                    <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">SEO Tags (Blogger Labels)</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {previewDraft.tags.map((tag: string) => (
-                        <span key={tag} className="px-3 py-1 bg-zinc-100 text-zinc-600 text-[10px] font-bold rounded-lg uppercase tracking-wider border border-zinc-200">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <div className="mt-8 pt-8 border-t border-zinc-100">
+                  {previewDraft.tags && previewDraft.tags.length > 0 ? (
+                    <>
+                      <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">SEO Tags (Blogger Labels)</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {previewDraft.tags.map((tag: string) => (
+                          <span key={tag} className="px-3 py-1 bg-zinc-50 text-zinc-500 text-[10px] font-bold rounded-lg uppercase tracking-wider border border-zinc-100">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="h-px w-full bg-zinc-100" />
+                  )}
+                </div>
               </div>
 
-              <div className="p-6 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-4">
+              <div className="p-8 border-t border-zinc-100 flex items-center justify-end gap-6 bg-white">
                 <button 
                   onClick={() => setPreviewDraft(null)}
-                  className="px-6 py-2.5 text-sm font-bold text-zinc-600 hover:text-zinc-900 transition-colors"
+                  className="text-sm font-bold text-zinc-500 hover:text-zinc-900 transition-colors"
                 >
                   Close
                 </button>
                 <button 
                   onClick={confirmPublishDraft}
                   disabled={isPublishingDraft}
-                  className="px-8 py-3 bg-orange-600 text-white font-bold rounded-xl hover:bg-orange-700 disabled:opacity-50 shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2"
+                  className="px-10 py-4 bg-[#f0500a] text-white font-bold rounded-xl hover:bg-[#d64608] disabled:opacity-50 shadow-xl shadow-orange-500/20 transition-all flex items-center gap-3 active:scale-[0.98]"
                 >
                   {isPublishingDraft ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <Loader2 className="w-6 h-6 animate-spin" />
                       Publishing...
                     </>
                   ) : (
                     <>
-                      <Rocket className="w-5 h-5" />
+                      <Send className="w-6 h-6" />
                       Confirm & Publish to Blogger
                     </>
                   )}

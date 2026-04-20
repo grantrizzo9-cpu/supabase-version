@@ -1,6 +1,7 @@
 import { generateBlog } from './aiService.js';
 import { getDbInstance, admin } from '../lib/firebaseAdmin.js';
 import { google } from 'googleapis';
+import { marked } from 'marked';
 
 export const publishToBlogger = async (title: string, content: string, labels: string[] = []) => {
     console.log('--- publishToBlogger START ---');
@@ -41,15 +42,18 @@ export const publishToBlogger = async (title: string, content: string, labels: s
         
         if (!blogId) throw new Error('No blogger blog found');
         
+        // Convert Markdown to HTML for Blogger
+        const htmlContent = await marked.parse(content);
+        
         await blogger.posts.insert({
             blogId: blogId,
             requestBody: {
                 title,
-                content,
+                content: htmlContent,
                 labels: labels.length > 0 ? labels : undefined
             }
         });
-        console.log('Post published to Blogger successfully with labels:', labels);
+        console.log('Post published to Blogger successfully as HTML with labels:', labels);
         return true;
     } catch (err) {
         console.error('Error publishing to Blogger:', err);
