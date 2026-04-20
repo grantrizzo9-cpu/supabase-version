@@ -2045,9 +2045,13 @@ app.post('/api/blogger/manual-post', async (req, res) => {
     const { topic } = req.body;
     if (!topic) throw new Error('Topic is required');
     
-    // Fetch user's custom API key if they have one configured
+    // Fetch user's custom API key and affiliate link
     const db = getDbInstance();
-    const secretsDoc = await db.collection('user_secrets').doc(decodedToken.uid).get();
+    const [secretsDoc, userDoc] = await Promise.all([
+        db.collection('user_secrets').doc(decodedToken.uid).get(),
+        db.collection('users').doc(decodedToken.uid).get()
+    ]);
+
     let explicitApiKey;
     if (secretsDoc.exists) {
        explicitApiKey = secretsDoc.data()?.google;
@@ -2055,10 +2059,12 @@ app.post('/api/blogger/manual-post', async (req, res) => {
            console.log('Using CUSTOM API key for user length:', explicitApiKey.length);
        }
     }
+
+    let affiliateLink = userDoc.data()?.defaultAffiliateLink || `https://rizzosai.com/?ref=${userDoc.data()?.username || 'admin'}`;
     
     // Generate content
     console.log('Generating blog content with GEMINI_API_KEY prefix:', process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 5) : 'MISSING');
-    const fullContent = await generateBlog(topic, undefined, [], true, explicitApiKey);
+    const fullContent = await generateBlog(topic, affiliateLink, [], true, explicitApiKey);
     
     // Extract Tags from the end of the content
     let finalContent = fullContent;

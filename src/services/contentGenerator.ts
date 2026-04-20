@@ -64,6 +64,18 @@ export const publishToBlogger = async (title: string, content: string, labels: s
 export const generateAndSaveDailyContent = async () => {
     try {
         console.log('Starting daily AI content generation...');
+        const db = getDbInstance();
+        
+        // Fetch admin user data for affiliate link
+        const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
+        const adminUid = adminUsernameDoc.data()?.uid;
+        let affiliateLink = 'https://rizzosai.com';
+        
+        if (adminUid) {
+            const adminDoc = await db.collection('users').doc(adminUid).get();
+            affiliateLink = adminDoc.data()?.defaultAffiliateLink || `https://rizzosai.com/?ref=admin`;
+        }
+
         // Topics for Bitcoin affiliate marketing
         const topics = [
             'How to start Bitcoin affiliate marketing',
@@ -73,22 +85,45 @@ export const generateAndSaveDailyContent = async () => {
         ];
         const topic = topics[Math.floor(Math.random() * topics.length)];
         
-        const content = await generateBlog(topic, undefined, [], true);
+        const fullContent = await generateBlog(topic, affiliateLink, [], true);
         
+        // Extract Tags
+        let finalContent = fullContent;
+        let tags: string[] = [];
+        const tagMatch = fullContent.match(/TAGS:\s*(.*)$/im);
+        if (tagMatch) {
+            tags = tagMatch[1].split(',').map(t => t.trim()).filter(t => t.length > 0);
+            finalContent = fullContent.replace(/TAGS:\s*.*$/im, '').trim();
+        }
+
+        // Try to extract a catchy title
+        let catchyTitle = topic;
+        const h1Match = finalContent.match(/^#\s+(.*)$/m);
+        if (h1Match) {
+            catchyTitle = h1Match[1].trim();
+            finalContent = finalContent.replace(/^#\s+.*$/m, '').trim();
+        } else {
+            const lines = finalContent.split('\n');
+            if (lines[0] && lines[0].length < 100 && !lines[0].includes('.') && lines[0].trim().length > 5) {
+                catchyTitle = lines[0].trim();
+                finalContent = lines.slice(1).join('\n').trim();
+            }
+        }
+
         // Save to Firestore draft
-        const db = getDbInstance();
         const docRef = await db.collection('generatedBlogs').add({
-            title: topic,
-            content: content,
+            title: catchyTitle,
+            content: finalContent,
+            tags: tags,
             date: new Date().toISOString(),
             status: 'draft',
             category: 'Bitcoin Marketing'
         });
         
         // Directly publish to Blogger
-        await publishToBlogger(topic, content as string);
+        await publishToBlogger(catchyTitle, finalContent, tags);
         
-        console.log('Daily content generated and published successfully.');
+        console.log('Daily content generated and published successfully with affiliate link:', affiliateLink);
     } catch (err) {
         console.error('Error generating daily content:', err);
     }

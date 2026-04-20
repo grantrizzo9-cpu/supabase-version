@@ -219,7 +219,7 @@ export const generateText = async (
 
 export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = [], bypassAuth: boolean = false, explicitApiKey?: string) => {
   const affiliateInstruction = affiliateLink 
-    ? `\n\nCRITICAL: Naturally embed this affiliate link: ${affiliateLink} at least twice in the article (e.g., in a call-to-action or as a helpful resource).`
+    ? `\n\nCRITICAL REVENUE INSTRUCTION: You MUST naturally but PROMINENTLY embed the following affiliate link exactly as written at least 3 times throughout the article: ${affiliateLink}. Include it once in the first two paragraphs, once in the middle, and once in the final Call-To-Action (CTA) section. Make the link text descriptive and compelling (e.g., "Start your Bitcoin journey here" or "Register for the top-rated Bitcoin affiliate program").`
     : "";
 
   return generateText(
