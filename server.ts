@@ -2069,9 +2069,25 @@ app.post('/api/blogger/manual-post', async (req, res) => {
       finalContent = fullContent.replace(/TAGS:\s*.*$/im, '').trim();
     }
 
+    // Try to extract a catchy title from the first H1 or first line
+    let catchyTitle = topic;
+    const h1Match = finalContent.match(/^#\s+(.*)$/m);
+    if (h1Match) {
+        catchyTitle = h1Match[1].trim();
+        // Remove the H1 from the body since it will be used as the Blogger Post Title
+        finalContent = finalContent.replace(/^#\s+.*$/m, '').trim();
+    } else {
+        // Fallback: check if the first line looks like a title (no punctuation at end)
+        const lines = finalContent.split('\n');
+        if (lines[0] && lines[0].length < 100 && !lines[0].includes('.') && lines[0].trim().length > 5) {
+            catchyTitle = lines[0].trim();
+            finalContent = lines.slice(1).join('\n').trim();
+        }
+    }
+
     // Save as draft in Firestore
     const docRef = await db.collection('generatedBlogs').add({
-        title: topic,
+        title: catchyTitle,
         content: finalContent,
         tags: tags,
         date: new Date().toISOString(),
