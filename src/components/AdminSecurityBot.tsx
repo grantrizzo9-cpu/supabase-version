@@ -39,7 +39,8 @@ export default function AdminSecurityBot() {
     if (!question.trim()) return;
     setLoading(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      const apiKey = process.env.GEMINI_API_KEY || '';
+      const ai = new GoogleGenAI({ apiKey });
       const logsText = logs.map(l => ({
         time: l.timestamp?.toDate().toISOString(),
         ip: l.ip,
@@ -49,7 +50,7 @@ export default function AdminSecurityBot() {
       }));
 
       const response = await ai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-1.5-flash",
         contents: `You are a Senior Security Analyst for RizzoSAI. Analyze these recent admin access logs and answer the user's question.
         
         Context:

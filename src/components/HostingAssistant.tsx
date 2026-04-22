@@ -83,7 +83,8 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
     setIsLoading(true);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+      const apiKey = process.env.GEMINI_API_KEY || '';
+      const ai = new GoogleGenAI({ apiKey });
       
       const contents: any[] = [];
       if (currentImage) {
@@ -101,7 +102,7 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
       }
 
       const response = await ai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-1.5-pro",
         contents: { parts: contents },
         config: {
           systemInstruction: `You are Rizzo's AI Hosting Assistant. 

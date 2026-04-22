@@ -138,8 +138,8 @@ export default function ChatBot() {
           setIsLoading(false);
         }
       } else {
-        // Normal Chat (or conversational admin request)
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+        const apiKey = process.env.GEMINI_API_KEY || '';
+        const ai = new GoogleGenAI({ apiKey });
         
         const contents: any[] = [];
         if (currentImage) {
@@ -157,7 +157,7 @@ export default function ChatBot() {
         }
 
         const response = await ai.models.generateContent({
-          model: "gemini-3.1-pro-preview",
+          model: "gemini-1.5-pro",
           contents: { parts: contents },
           config: {
             maxOutputTokens: 2048,

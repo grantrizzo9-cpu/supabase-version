@@ -23,8 +23,6 @@ export default function BlogGenerator() {
   const [username, setUsername] = useState<string>('');
   const [referrer, setReferrer] = useState<string>('');
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-
   useEffect(() => {
     const fetchUserData = async () => {
       if (auth.currentUser?.uid) {
@@ -85,10 +83,16 @@ export default function BlogGenerator() {
   };
 
   const fetchTrends = async () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error('GEMINI_API_KEY is missing');
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey });
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-1.5-flash",
         contents: "What are the top 3 trending blog topics for a Bitcoin affiliate program right now? Provide a title for each.",
         config: {
           tools: [{ googleSearch: {} }],

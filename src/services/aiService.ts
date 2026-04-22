@@ -203,18 +203,47 @@ export const generateText = async (
     ? [...history, { role: 'user', parts: [{ text: prompt }] }]
     : prompt;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest",
-    contents: contents,
-    config: {
-      systemInstruction: systemInstruction,
-      ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
-      ...(responseSchema ? { responseSchema: responseSchema } : {}),
-      tools: tools,
-      ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-1.5-flash",
+      contents: contents,
+      config: {
+        systemInstruction: systemInstruction,
+        ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
+        ...(responseSchema ? { responseSchema: responseSchema } : {}),
+        tools: tools,
+        ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
+      }
+    });
+    return response.text;
+  } catch (err: any) {
+    const errorMessage = err.message || "";
+    // Check for broad range of permission/auth errors
+    const isAuthError = errorMessage.includes("403") || 
+                       errorMessage.includes("401") || 
+                       errorMessage.includes("PERMISSION_DENIED") || 
+                       errorMessage.includes("API_KEY_INVALID") ||
+                       errorMessage.includes("project has been denied access");
+
+    if (userApiKey && process.env.GEMINI_API_KEY && isAuthError) {
+      console.warn('--- FALLBACK TRIGGERED ---');
+      console.warn('User API key failed with auth/permission error. Retrying with SYSTEM_DEFAULT key...');
+      const systemAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const fallbackResponse = await systemAi.models.generateContent({
+        model: "gemini-1.5-flash",
+        contents: contents,
+        config: {
+          systemInstruction: systemInstruction,
+          ...(responseMimeType ? { responseMimeType: responseMimeType as any } : {}),
+          ...(responseSchema ? { responseSchema: responseSchema } : {}),
+          tools: tools,
+          ...(maxOutputTokens ? { maxOutputTokens: maxOutputTokens } : {})
+        }
+      });
+      return fallbackResponse.text;
     }
-  });
-  return response.text;
+    throw err;
+  }
 };
 
 export const generateBlog = async (topic: string, affiliateLink?: string, history: any[] = [], bypassAuth: boolean = false, explicitApiKey?: string) => {
@@ -397,7 +426,7 @@ Return ONLY valid JSON.`;
     }
     const ai = new GoogleGenAI({ apiKey: apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-1.5-flash",
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -436,7 +465,7 @@ export const generateImage = async (prompt: string) => {
   if (modelId === 'gemini') {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
+      model: 'gemini-1.5-flash',
       contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
       config: {
         imageConfig: { aspectRatio: "1:1", imageSize: "1K" },

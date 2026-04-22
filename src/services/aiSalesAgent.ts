@@ -24,7 +24,7 @@ export async function generateFollowUpEmails(websiteContent: string, niche: stri
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-1.5-pro",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
