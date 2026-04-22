@@ -85,7 +85,7 @@ export default function VideoGenerator() {
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-1.5-flash",
+        model: "gemini-3-flash-preview",
         contents: "What are the top 3 trending video topics for a Bitcoin affiliate program right now? Provide a brief description for each.",
         config: {
           tools: [{ googleSearch: {} }],

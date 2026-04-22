@@ -64,7 +64,7 @@ export default function VideoGenerator({ defaultPrompt }: { defaultPrompt?: stri
       
       console.log('VideoGenerator: Calling generateVideos');
       let operation = await ai.models.generateVideos({
-        model: 'veo-2.0-generate-preview',
+        model: 'veo-3.1-lite-generate-preview',
         prompt: prompt,
         config: {
           numberOfVideos: 1,

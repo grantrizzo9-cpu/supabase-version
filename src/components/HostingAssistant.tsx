@@ -102,7 +102,7 @@ export default function HostingAssistant({ isOpen, onClose }: HostingAssistantPr
       }
 
       const response = await ai.models.generateContent({
-        model: "gemini-1.5-pro",
+        model: "gemini-3.1-pro-preview",
         contents: { parts: contents },
         config: {
           systemInstruction: `You are Rizzo's AI Hosting Assistant. 

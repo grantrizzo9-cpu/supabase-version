@@ -50,7 +50,7 @@ export default function AdminSecurityBot() {
       }));
 
       const response = await ai.models.generateContent({
-        model: "gemini-1.5-flash",
+        model: "gemini-3.1-pro-preview",
         contents: `You are a Senior Security Analyst for RizzoSAI. Analyze these recent admin access logs and answer the user's question.
         
         Context:
