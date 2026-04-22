@@ -187,16 +187,22 @@ export const generateText = async (
     }
   }
 
-  const apiKeyToUse = userApiKey || process.env.GEMINI_API_KEY;
-  if (!apiKeyToUse) {
-    throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
+  const isPlaceholder = (k: string | undefined) => !k || k === "MY_GEMINI_API_KEY" || k.includes("YOUR_API_KEY");
+  
+  let apiKeyToUse = userApiKey;
+  if (isPlaceholder(apiKeyToUse)) {
+    apiKeyToUse = process.env.GEMINI_API_KEY;
+  }
+
+  if (isPlaceholder(apiKeyToUse)) {
+    throw new Error('GEMINI_API_KEY is missing or invalid. Please check your environment configuration in the Secrets panel.');
   }
   
   console.log('--- AI SDK INITIALIZATION ---');
-  console.log('Using API Key Source:', userApiKey ? 'USER_PROVIDED' : 'SYSTEM_DEFAULT');
-  console.log('Key Prefix:', apiKeyToUse.substring(0, 5));
+  console.log('Using API Key Source:', apiKeyToUse === userApiKey ? 'USER_PROVIDED' : 'SYSTEM_DEFAULT');
+  console.log('Key Prefix:', apiKeyToUse!.substring(0, 5));
   
-  const ai = new GoogleGenAI({ apiKey: apiKeyToUse });
+  const ai = new GoogleGenAI({ apiKey: apiKeyToUse! });
   
   // Format history for Gemini
   const contents = history.length > 0 
@@ -218,17 +224,25 @@ export const generateText = async (
     return response.text;
   } catch (err: any) {
     const errorMessage = err.message || "";
+    const errorBody = err.response?.data?.error?.message || "";
+    
     // Check for broad range of permission/auth errors
     const isAuthError = errorMessage.includes("403") || 
                        errorMessage.includes("401") || 
+                       errorMessage.includes("400") ||
                        errorMessage.includes("PERMISSION_DENIED") || 
                        errorMessage.includes("API_KEY_INVALID") ||
-                       errorMessage.includes("project has been denied access");
+                       errorMessage.includes("not valid") ||
+                       errorMessage.includes("project has been denied access") ||
+                       errorBody.includes("API key not valid");
 
-    if (userApiKey && process.env.GEMINI_API_KEY && isAuthError) {
+    // If the key we used failed and we have a potential alternative, try it
+    const canTryBackup = apiKeyToUse === userApiKey && !isPlaceholder(process.env.GEMINI_API_KEY) && process.env.GEMINI_API_KEY !== userApiKey;
+
+    if (canTryBackup && isAuthError) {
       console.warn('--- FALLBACK TRIGGERED ---');
-      console.warn('User API key failed with auth/permission error. Retrying with SYSTEM_DEFAULT key...');
-      const systemAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      console.warn('Current API key failed with auth/permission error. Retrying with SYSTEM_DEFAULT key...');
+      const systemAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
       const fallbackResponse = await systemAi.models.generateContent({
         model: "gemini-1.5-flash",
         contents: contents,

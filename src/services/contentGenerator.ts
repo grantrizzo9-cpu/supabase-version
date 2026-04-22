@@ -66,14 +66,31 @@ export const generateAndSaveDailyContent = async () => {
         console.log('Starting daily AI content generation...');
         const db = getDbInstance();
         
-        // Fetch admin user data for affiliate link
+        // Fetch admin user data for affiliate link and API key fallback
+        let adminUid: string | undefined;
         const adminUsernameDoc = await db.collection('usernames').doc('admin').get();
-        const adminUid = adminUsernameDoc.data()?.uid;
+        if (adminUsernameDoc.exists) {
+            adminUid = adminUsernameDoc.data()?.uid;
+        } else {
+            // Check by email
+            const adminUserQuery = await db.collection('users').where('email', '==', 'admin@rizzosai.com').limit(1).get();
+            if (!adminUserQuery.empty) {
+                adminUid = adminUserQuery.docs[0].id;
+            }
+        }
+
         let affiliateLink = 'https://rizzosai.com';
+        let adminApiKey: string | undefined;
         
         if (adminUid) {
             const adminDoc = await db.collection('users').doc(adminUid).get();
-            affiliateLink = adminDoc.data()?.defaultAffiliateLink || `https://rizzosai.com/?ref=admin`;
+            affiliateLink = adminDoc?.data()?.defaultAffiliateLink || `https://rizzosai.com/?ref=admin`;
+            
+            // Fetch admin secret key as fallback
+            const secretsDoc = await db.collection('user_secrets').doc(adminUid).get();
+            if (secretsDoc.exists) {
+                adminApiKey = secretsDoc.data()?.google;
+            }
         }
 
         // Topics for Bitcoin affiliate marketing
@@ -85,7 +102,7 @@ export const generateAndSaveDailyContent = async () => {
         ];
         const topic = topics[Math.floor(Math.random() * topics.length)];
         
-        const fullContent = await generateBlog(topic, affiliateLink, [], true);
+        const fullContent = await generateBlog(topic, affiliateLink, [], true, adminApiKey);
         
         // Extract Tags
         let finalContent = fullContent;

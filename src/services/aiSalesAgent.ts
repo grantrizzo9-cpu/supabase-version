@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
+import { Type, ThinkingLevel } from "@google/genai";
+import { generateText } from "./aiService.js";
 
 interface Email {
   subject: string;
@@ -6,12 +7,6 @@ interface Email {
 }
 
 export async function generateFollowUpEmails(websiteContent: string, niche: string, affiliateLink: string): Promise<Email[]> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
-  }
-  const ai = new GoogleGenAI({ apiKey });
-
   const prompt = `
     Analyze the following website content for a niche: ${niche}.
     Website Content: ${websiteContent}
@@ -23,32 +18,32 @@ export async function generateFollowUpEmails(websiteContent: string, niche: stri
   `;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-pro",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        maxOutputTokens: 4096, // Increased for email generation
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              subject: { type: Type.STRING },
-              body: { type: Type.STRING }
-            },
-            required: ["subject", "body"]
-          }
+    const responseText = await generateText(
+      prompt,
+      "You are an expert sales copywriter specialized in conversion-driven email sequences.",
+      "application/json",
+      {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            subject: { type: Type.STRING },
+            body: { type: Type.STRING }
+          },
+          required: ["subject", "body"]
         }
-      }
-    });
+      },
+      [],
+      undefined,
+      1, // creditCost
+      undefined,
+      4096, // maxOutputTokens
+      true // bypassAuth
+    );
 
-    return JSON.parse(response.text || "[]");
+    return JSON.parse(responseText || "[]");
   } catch (error: any) {
-    if (error?.message?.includes('API_KEY_INVALID') || error?.message?.includes('expired')) {
-      throw new Error('Your Gemini API key is invalid or expired. Please update it in the App Settings (Gear Icon > Secrets).');
-    }
+    console.error('Error generating follow-up emails:', error);
     throw error;
   }
 }
