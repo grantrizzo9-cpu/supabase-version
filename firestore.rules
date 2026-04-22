@@ -250,6 +250,17 @@ service cloud.firestore {
       allow write: if false; // Only server-side should write invoices
     }
 
+    // Generated Blogs (Content Engine)
+    match /generatedBlogs/{blogId} {
+      allow read: if true; // Publicly readable for the site
+      allow write: if isSuperAdmin(); // ONLY super admin can write from UI, but Admin SDK bypasses this
+    }
+
+    // Integrations (Blogger, etc.)
+    match /integrations/{integrationId} {
+      allow read, write: if isSuperAdmin(); // ONLY super admin can access integration tokens
+    }
+
     // STRICT MASTER SETTINGS - ONLY rentapog@gmail.com
     match /settings/platform {
       allow read, write: if isAuthenticated() && request.auth.token.email == "rentapog@gmail.com";

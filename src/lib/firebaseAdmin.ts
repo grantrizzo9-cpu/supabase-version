@@ -43,14 +43,19 @@ export function getDbInstance() {
 
     const serviceAccount = getServiceAccount();
     let credential = serviceAccount ? admin.credential.cert(serviceAccount) : admin.credential.applicationDefault();
-    let projectId = serviceAccount?.project_id || firebaseConfig.projectId;
+    let projectId = serviceAccount?.project_id || process.env.GOOGLE_CLOUD_PROJECT || firebaseConfig.projectId;
+
+    console.log('--- Firebase Admin: Attempting initialization ---');
+    console.log('Credential Type:', serviceAccount ? 'Service Account Key' : 'Application Default');
+    console.log('Target Project ID:', projectId);
+    console.log('Target Database ID:', firebaseConfig.firestoreDatabaseId || '(default)');
 
     const app = admin.initializeApp({
         credential,
         projectId: projectId
     });
     
-    console.log('--- Firebase Admin: INITIALIZED with Project:', projectId, 'Database:', firebaseConfig.firestoreDatabaseId || '(default)', '---');
+    console.log('--- Firebase Admin: INITIALIZED successfully ---');
     
     return firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
         ? getFirestore(app, firebaseConfig.firestoreDatabaseId)

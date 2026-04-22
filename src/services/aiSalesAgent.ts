@@ -1,13 +1,17 @@
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-
-export interface Email {
+interface Email {
   subject: string;
   body: string;
 }
 
 export async function generateFollowUpEmails(websiteContent: string, niche: string, affiliateLink: string): Promise<Email[]> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is missing. Please check your environment configuration.');
+  }
+  const ai = new GoogleGenAI({ apiKey });
+
   const prompt = `
     Analyze the following website content for a niche: ${niche}.
     Website Content: ${websiteContent}

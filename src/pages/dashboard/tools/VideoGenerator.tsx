@@ -21,7 +21,7 @@ export default function VideoGenerator() {
   const [plan, setPlan] = useState<string | null>(null);
   const [quotaError, setQuotaError] = useState('');
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  // const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }); // Moved inside fetchTrends
 
   useEffect(() => {
     const fetchPlan = async () => {
@@ -76,6 +76,12 @@ export default function VideoGenerator() {
   };
 
   const fetchTrends = async () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error('GEMINI_API_KEY is missing');
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey });
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({

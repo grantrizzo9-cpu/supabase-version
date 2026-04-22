@@ -11,7 +11,7 @@ export default function ImageGenerator() {
   const [improving, setImproving] = useState(false);
   const [fetchingTrends, setFetchingTrends] = useState(false);
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  // const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }); // Moved inside fetchTrends
 
   const handleGenerateImage = async () => {
     if (!prompt) return;
@@ -47,6 +47,12 @@ export default function ImageGenerator() {
   };
 
   const fetchTrends = async () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error('GEMINI_API_KEY is missing');
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey });
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({

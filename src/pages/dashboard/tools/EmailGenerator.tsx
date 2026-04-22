@@ -40,7 +40,7 @@ export default function EmailGenerator() {
     }
   }, [transcript]);
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  // const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }); // Moved inside fetchTrends
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -126,6 +126,12 @@ export default function EmailGenerator() {
   };
 
   const fetchTrends = async () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error('GEMINI_API_KEY is missing');
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey });
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({

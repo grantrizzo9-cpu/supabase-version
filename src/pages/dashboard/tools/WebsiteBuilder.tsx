@@ -115,7 +115,7 @@ export default function WebsiteBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const editId = searchParams.get('edit');
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  // const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }); // Moved inside fetchTrends
 
   useEffect(() => {
     if (editId && websites.length > 0) {
@@ -162,6 +162,12 @@ export default function WebsiteBuilder() {
   };
 
   const fetchTrends = async () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      setError("AI service unavailable: Missing API key.");
+      return;
+    }
+    const ai = new GoogleGenAI({ apiKey });
     setFetchingTrends(true);
     setError(null);
     try {
