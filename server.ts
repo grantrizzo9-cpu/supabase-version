@@ -994,27 +994,6 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const referrerData = affDoc?.exists ? affDoc.data() : null;
       const paidReferralCount = referrerData?.paidReferralsCount || 0;
 
-      // 2nd-Sale Pass-Up Rule
-      if (actualReferrerId && actualReferrerId !== adminUid && paidReferralCount === 1) {
-        // Pass up to the admin
-        const sponsorUid = adminUid;
-        
-        actualReferrerId = sponsorUid;
-        isPassUp = true;
-        
-        // Add passed-up user to rotator
-        const referrerUserDoc = await db.collection('users').doc(actualReferrerId).get();
-        const referrerUsername = referrerUserDoc.data()?.username || 'unknown';
-        
-        await db.collection('rotator').add({
-          userId: userId,
-          level: currentPlanLevel,
-          referralCount: 0,
-          passedUpFrom: referrerUsername,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-      }
-
       if (!actualReferrerId) {
         actualReferrerId = adminUid;
       }
@@ -1042,12 +1021,15 @@ app.post('/api/btcpay/create-invoice', async (req, res) => {
       const referrerLevel = referrerUserDoc.data()?.level || 0;
       
       // Tiered Commission Rates
+      const referralCount = referrerData?.totalReferralsCount || 0;
+      
+      // New 70/80 Tiered System
+      affiliateRate = referralCount >= 12 ? 0.80 : 0.70;
+      
+      // Preserve Franchise/Elite special rates if they are higher
       if (referrerLevel >= 6) affiliateRate = (100 - dynamicAdminCut) / 100; // Franchise (Dynamic)
-      else if (referrerLevel === 5) affiliateRate = 0.85; // Elite
-      else if (referrerLevel === 4) affiliateRate = 0.80; // Diamond
-      else if (referrerLevel === 3) affiliateRate = 0.775; // Pro
-      else if (referrerLevel === 2) affiliateRate = 0.75; // Basic
-      else affiliateRate = 0.70;                          // Starter
+      else if (referrerLevel === 5) affiliateRate = Math.max(affiliateRate, 0.85); // Elite
+      else if (referrerLevel === 4) affiliateRate = Math.max(affiliateRate, 0.80); // Diamond (redundant but safe)
     }
 
     const adminRate = 1 - affiliateRate;
@@ -4430,7 +4412,7 @@ app.post('/api/blogger/publish', async (req, res) => {
                 });
               }
 
-              // Referrer gets commission (70% or 75% if > 10 referrals)
+              // Referrer gets commission (70% or 80% if >= 12 referrals)
               const referralCount = referrerProfile?.totalReferralsCount || 0;
               const missNextReferral = referrerProfile?.missNextReferral || false;
               
@@ -4445,7 +4427,7 @@ app.post('/api/blogger/publish', async (req, res) => {
                   });
                 }
               } else {
-                const commissionRate = referralCount >= 10 ? 75 : 70;
+                const commissionRate = referralCount >= 12 ? 80 : 70;
                 const commission = price * (commissionRate / 100);
                 console.log('Referrer commission:', commission, 'Rate:', commissionRate);
 
@@ -4495,7 +4477,7 @@ app.post('/api/blogger/publish', async (req, res) => {
         <p>Hi ${name},</p>
         <p>Welcome to Rizzosai! You've taken the first step toward building your online empire.</p>
         <p><strong>Want to start profiting immediately?</strong></p>
-        <p>Our affiliate program is one of the easiest ways to start earning. You get a <strong>70% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
+        <p>Our affiliate program is one of the easiest ways to start earning. You get up to <strong>80% recurring commission</strong> for every user you refer who signs up for a paid plan.</p>
         <p><strong>Here is your guide to profiting:</strong></p>
         <ul>
           <li><strong>Step 1:</strong> Get your unique affiliate link: <a href="https://rizzosai.com/${username}">https://rizzosai.com/${username}</a></li>
@@ -4533,7 +4515,7 @@ app.post('/api/blogger/publish', async (req, res) => {
       content: (name: string, leadId: string, affiliateSiteUrl: string, pricingUrl: string, username: string) => `
         <p>Hi ${name},</p>
         <p>Did you know you can earn with Rizzosai without even building a site?</p>
-        <p>Our affiliate program pays a <strong>70% recurring commission</strong>. That means if you refer someone, you get paid every single month they stay with us.</p>
+        <p>Our affiliate program pays up to <strong>80% recurring commission</strong>. That means if you refer someone, you get paid every single month they stay with us.</p>
         <p><a href="${affiliateSiteUrl}/affiliates">Join the Affiliate Program for free.</a></p>
       `
     },

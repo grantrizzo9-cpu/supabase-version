@@ -142,7 +142,7 @@ export const blogPosts: BlogPost[] = [
 
       ### Phase 4: The Empire ($7,000 - $10,000+)
       At this level, you are running a real business.
-      1. **Leverage Rizzo AI's Affiliate Program:** Start referring other marketers to Rizzo AI. With our 70-75% recurring commissions, this can quickly become a massive secondary income stream.
+      1. **Leverage Rizzo AI's Affiliate Program:** Start referring other marketers to Rizzo AI. With our 70-80% recurring commissions, this can quickly become a massive secondary income stream.
       2. **Automation Audit:** Automate everything possible. Your infrastructure should be running on autopilot.
       3. **High-Ticket Offers:** Integrate high-ticket coaching or software offers into your funnels.
 
@@ -165,7 +165,7 @@ export const blogPosts: BlogPost[] = [
       ### The Math of Freedom
       Imagine you refer a customer to a product that pays a $50 one-time commission. To make $5,000 a month, you need to find 100 new customers every single month. If you stop for a week, your income stops.
 
-      Now imagine you refer a customer to Rizzo AI. Our plans start at $47/mo, and we pay up to 75% recurring commission. That's ~$35 per month, every month, for as long as that customer stays. To make $5,000 a month, you need ~143 total customers. But here's the difference: once you hit that number, you don't need to find 143 *new* ones next month. You just need to keep the ones you have.
+      Now imagine you refer a customer to Rizzo AI. Our plans start at $47/mo, and we pay up to 80% recurring commission. That's ~$37 per month, every month, for as long as that customer stays. To make $5,000 a month, you need ~135 total customers. But here's the difference: once you hit that number, you don't need to find 135 *new* ones next month. You just need to keep the ones you have.
 
       ### Stability in an Unstable World
       Markets fluctuate. Ad costs go up. Algorithms change. If your income is based on one-time sales, a bad week can be devastating. But recurring revenue provides a "floor" for your income. It gives you the breathing room to test new strategies, take vacations, or weather a market downturn.
@@ -265,7 +265,7 @@ export const blogPosts: BlogPost[] = [
       When you join Rizzo AI, you're not just buying software; you're joining a community of like-minded entrepreneurs. Our "Marketing Guides" and "Masterclasses" are updated weekly with the latest strategies that are working *right now* in the affiliate space.
 
       ### A Partnership Model
-      We don't just want you as a customer; we want you as a partner. Our 70-75% recurring affiliate commission is one of the highest in the SaaS world. We succeed when you succeed, whether that's through the sites you build or the people you refer to the platform.
+      We don't just want you as a customer; we want you as a partner. Our 70-80% recurring affiliate commission is one of the highest in the SaaS world. We succeed when you succeed, whether that's through the sites you build or the people you refer to the platform.
 
       ### Future-Proof Technology
       The world of AI is moving fast. At Rizzo AI, we are constantly updating our models and our infrastructure to ensure our users always have the "unfair advantage." When you build on Rizzo AI, you are building on the cutting edge.
@@ -323,7 +323,7 @@ export const blogPosts: BlogPost[] = [
       Some of the highest-converting content on the web is "Product A vs. Product B" or "Top 10 Tools for X." Use the Rizzos AI Content to create deep, objective reviews that highlight the Rizzo AI advantage. When you show people *why* we are better than the competition, the sale becomes easy.
 
       ### 5. Leveraging the "Diamond" Tier
-      If you have more than 10 referrals, you qualify for our 75% commission tier. This 5% jump might seem small, but at scale, it adds thousands of dollars to your bottom line. Focus your efforts on hitting that 10-referral milestone as quickly as possible to unlock your maximum earning potential.
+      If you have more than 12 referrals, you qualify for our 80% commission tier. This 10% jump might seem small, but at scale, it adds thousands of dollars to your bottom line. Focus your efforts on hitting that 12-referral milestone as quickly as possible to unlock your maximum earning potential.
 
       Advanced affiliate marketing is a game of inches. By optimizing every part of your funnel and leveraging the full power of the Rizzo AI ecosystem, you can pull ahead of the competition and build a truly elite business.
     `

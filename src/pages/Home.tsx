@@ -349,7 +349,10 @@ export default function Home() {
           <div className="p-8 bg-white rounded-3xl border border-zinc-100 shadow-sm">
             <h3 className="text-xl font-bold mb-4 text-emerald-600">Join in the First Month: Activate Profit Mode</h3>
             <p className="text-zinc-600 leading-relaxed mb-4">
-              Join within the first month of our launch and automatically enter "Profit Mode." Once the system gets you your first 3 referrers at the level you choose, you'll see how many people simply cannot say no to this offer.
+              Join within the first month of our launch and automatically enter "Profit Mode." Once the system gets you your first 2 referrers at the level you choose, you'll see how many people simply cannot say no to this offer.
+            </p>
+            <p className="text-zinc-600 leading-relaxed mb-4">
+              <strong>Bonus:</strong> You don't get charged for the system helping you get your first referrer. It's on us to prove the concept to you.
             </p>
             <p className="text-zinc-600 leading-relaxed">
               <strong>Bitcoin is not scary!</strong> If you can read, you can follow our simple steps. <Link to="/crypto-guide" className="text-red-600 font-bold hover:underline">Read our guide here</Link> to learn how to get started. You'll need a verified account on an exchange like CoinSpot to withdraw your Bitcoin from your wallet.
@@ -369,12 +372,11 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-6">Our Commission Structure</h2>
           <div className="p-8 bg-blue-50 border border-blue-100 rounded-3xl inline-block text-left">
-            <h3 className="text-lg font-bold text-blue-900 mb-2">Fair Compensation Plan</h3>
-            <p className="text-sm text-blue-700 leading-relaxed">
-              We offer up to 90% commissions daily. To ensure sustainability and fairness for all, 
-              the system automatically routes every 2nd paid referral commission to the master node. 
-              This unique structure allows us to pay out significantly higher commissions than any 
-              other platform while ensuring the long-term stability of the ecosystem.
+            <h3 className="text-lg font-bold text-blue-900 mb-2">Generous Partner Program</h3>
+            <p className="text-sm text-blue-700 leading-relaxed text-center">
+              Now even simpler: No more pass-up rules. You keep your second referral and everything after. 
+              We pay out 70% recurring commission on your first 12 referrals, and it automatically jumps 
+              to 80% for everything after that. True high-ticket rewards for your performance.
             </p>
           </div>
         </div>

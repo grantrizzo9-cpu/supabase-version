@@ -14,10 +14,13 @@ import {
   Calendar,
   FileText,
   Image as ImageIcon,
-  Video
+  Video,
+  Download,
+  Monitor
 } from 'lucide-react';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
+import VideoPlayer from '../components/VideoPlayer';
 import { useAffiliateLink } from '../hooks/useAffiliateLink';
 
 export default function Affiliates() {
@@ -29,8 +32,8 @@ export default function Affiliates() {
   return (
     <div className="min-h-screen bg-white text-zinc-900 font-sans selection:bg-red-500/30">
       <SEO 
-        title="Affiliate Program - Earn Up to 75% Recurring Commission"
-        description="Join the Rizzosai Affiliate Program and earn industry-leading 70-75% recurring commissions. Promote high-performance hosting and AI tools to your audience."
+        title="Affiliate Program - Earn Up to 80% Recurring Commission"
+        description="Join the Rizzosai Affiliate Program and earn industry-leading 70-80% recurring commissions. Promote high-performance hosting and AI tools to your audience."
         keywords="affiliate program, recurring commission, earn money online, Rizzosai affiliate, high-paying affiliate program"
       />
       {/* Navigation */}
@@ -92,10 +95,10 @@ export default function Affiliates() {
                   <div className="p-3 rounded-2xl bg-red-500/10 text-red-600">
                     <TrendingUp className="w-6 h-6" />
                   </div>
-                  <h3 className="text-2xl font-bold">70% to 75% Recurring Commission</h3>
+                  <h3 className="text-2xl font-bold">70% to 80% Recurring Commission</h3>
                 </div>
                 <p className="text-zinc-600 leading-relaxed">
-                  Start at 70% recurring commission on every payment. Once you reach 10 active referrals, your commission automatically jumps to 75% for life. No caps, no limits.
+                  Start at 70% recurring commission on every payment. Once you reach 12 active referrals, your commission automatically jumps to 80% for life. No caps, no limits.
                 </p>
               </div>
             </div>
@@ -104,7 +107,7 @@ export default function Affiliates() {
               <div className="relative grid grid-cols-2 gap-4">
                 <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm mt-8">
                   <DollarSign className="w-8 h-8 text-red-600 mb-4" />
-                  <div className="text-3xl font-bold mb-1">75%</div>
+                  <div className="text-3xl font-bold mb-1">80%</div>
                   <div className="text-sm text-zinc-500 uppercase tracking-wider font-bold">Max Commission</div>
                 </div>
                 <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
@@ -182,6 +185,72 @@ export default function Affiliates() {
         </div>
       </section>
 
+      {/* Training & Universal Access Section */}
+      <section className="py-24 px-6 border-t border-zinc-100 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">Universal Training & Access</h2>
+            <p className="text-zinc-500 text-lg max-w-2xl mx-auto">
+              Our training videos and platform are optimized for every device—iPhone, Android, Pixel, and Desktop. Learn and earn from anywhere in the world.
+            </p>
+          </div>
+          <div className="max-w-4xl mx-auto">
+            <VideoPlayer url="https://www.youtube.com/watch?v=ysz5S6PUM-U" />
+            <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              {['iPhone', 'Android', 'Pixel', 'Desktop'].map((device) => (
+                <div key={device} className="p-4 rounded-2xl bg-zinc-50 border border-zinc-100 font-bold text-zinc-500 text-sm">
+                  {device} Compatible
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Software Download Section */}
+      <section className="py-24 px-6 bg-zinc-900 text-white overflow-hidden relative">
+        <div className="absolute top-0 right-0 w-1/2 h-full bg-red-600/10 blur-[120px] rounded-full" />
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white text-sm font-bold mb-6">
+                <Monitor className="w-4 h-4" /> Open Software
+              </div>
+              <h2 className="text-4xl md:text-5xl font-bold mb-8 leading-tight">
+                The Rizzos <br />Content Studio Software
+              </h2>
+              <p className="text-zinc-400 text-lg mb-8 leading-relaxed">
+                Download our basic content studio software for free to start your first niche site. Want the full power of AI-automation and enterprise hosting? Upgrade to a subscription on our site to unlock the Master Content Suite.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <button className="px-8 py-4 bg-white text-zinc-900 font-bold rounded-2xl hover:bg-zinc-100 transition-all flex items-center justify-center gap-2">
+                  <Download className="w-5 h-5" /> Download Free Version
+                </button>
+                <Link to={pricingLink} className="px-8 py-4 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition-all flex items-center justify-center gap-2">
+                  Upgrade to Pro Subscription
+                </Link>
+              </div>
+            </div>
+            <div className="p-10 rounded-[40px] bg-white/5 border border-white/10 backdrop-blur-md">
+              <h3 className="text-2xl font-bold mb-6">Why Upgrade?</h3>
+              <ul className="space-y-4">
+                {[
+                  "Cloud-Sync: Manage your software from any device",
+                  "AI Turbo: 10x faster content generation speeds",
+                  "Automated Indexing: One-click Google submittal",
+                  "Priority Support: Direct access to our tech team"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-red-500 shrink-0" />
+                    <span className="text-zinc-300 font-medium">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Payouts & Resources Section */}
       <section className="py-24 px-6 bg-zinc-50 border-y border-zinc-100">
         <div className="max-w-7xl mx-auto">
@@ -244,6 +313,44 @@ export default function Affiliates() {
         </div>
       </section>
 
+      {/* Key Benefits & Transparency */}
+      <section className="py-24 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-6 text-blue-600">
+                <Users className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Guaranteed Start</h3>
+              <p className="text-zinc-600 leading-relaxed mb-4">
+                Struggling to find your first lead? Our automated rotator system is designed to help new partners get their first 2 referrals directly from our platform traffic. 
+              </p>
+              <p className="text-zinc-600 leading-relaxed font-bold">
+                Bonus: You don't get charged for the system helping you get your first referrer.
+              </p>
+            </div>
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-zinc-900/10 rounded-2xl flex items-center justify-center mb-6 text-zinc-900">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Transparent Fees</h3>
+              <p className="text-zinc-600 leading-relaxed">
+                To maintain our world-class AI infrastructure and provide high-speed hosting, we require a small, one-time admin fee for program participation. No hidden costs or surprises.
+              </p>
+            </div>
+            <div className="p-8 rounded-3xl bg-white border border-zinc-100 hover:border-red-500/30 transition-all group shadow-sm">
+              <div className="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center mb-6 text-emerald-600">
+                <Target className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold mb-4">Free Google Traffic</h3>
+              <p className="text-zinc-600 leading-relaxed">
+                Learn how to index your sites on Google for free. Note: This is not "magic software"—SEO takes time and effort. You set it up once, and we show you how to build lasting authority.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Product Value Section */}
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto">
@@ -297,7 +404,7 @@ export default function Affiliates() {
             <div className="text-center">
               <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-8">3</div>
               <h3 className="text-xl font-bold mb-4">Earn Recurring Revenue</h3>
-              <p className="text-zinc-400">Earn up to 75% commission every month for every customer who signs up for a plan through your link.</p>
+              <p className="text-zinc-400">Earn up to 80% commission every month for every customer who signs up for a plan through your link.</p>
             </div>
           </div>
         </div>
@@ -328,6 +435,18 @@ export default function Affiliates() {
           <p>
             Rizzosai is a professional SaaS (Software as a Service) platform. We strictly prohibit spam, deceptive marketing, or any practices that violate our Terms of Service. All affiliate activities must comply with local laws and regulations.
           </p>
+          <p className="mt-4 font-medium text-zinc-500">
+            * The "first 2 referrals" assistance is provided through our internal traffic rotator and is subject to current platform demand. SEO and Google indexing results are not instantaneous and require adherence to our provided training guides.
+          </p>
+          <div className="mt-8 pt-8 border-t border-zinc-200">
+            <h4 className="text-zinc-500 font-bold mb-4 uppercase tracking-widest">Recommended Traffic Sources (Bitcoin Community):</h4>
+            <div className="flex flex-wrap justify-center gap-4 text-zinc-400 font-medium italic underline underline-offset-4">
+              <a href="https://bitcointalk.org" target="_blank" rel="noopener noreferrer">Bitcointalk Forum</a>
+              <a href="https://forum.bitcoin.com" target="_blank" rel="noopener noreferrer">Bitcoin.com Forum</a>
+              <a href="https://www.reddit.com/r/Bitcoin" target="_blank" rel="noopener noreferrer">r/Bitcoin Ads</a>
+              <a href="https://cryptopanic.com" target="_blank" rel="noopener noreferrer">CryptoPanic</a>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -444,7 +444,7 @@ export default function MainDashboard() {
   const stats = [
     { name: 'Total Earnings', value: `$${affiliateData?.totalEarningsAud || 0}`, icon: DollarSign, color: 'text-red-600' },
     { name: 'Active Referrals', value: referralCount || affiliateData?.activeReferralsCount || 0, icon: Users, color: 'text-blue-600' },
-    { name: 'Commission Rate', value: `${affiliateData?.commissionRate || 70}%`, icon: TrendingUp, color: 'text-purple-600' },
+    { name: 'Commission Rate', value: `${referralCount >= 12 ? 80 : 70}%`, icon: TrendingUp, color: 'text-purple-600' },
   ];
 
   return (
@@ -1124,11 +1124,6 @@ export default function MainDashboard() {
           <div className="text-sm text-zinc-600 mb-4">
             You are referral #{referralCount + 1}
           </div>
-          {secondReferralPassedUp && (
-            <div className="text-xs font-bold text-red-600 bg-red-100 p-2 rounded-lg">
-              Your second referral has been passed up!
-            </div>
-          )}
         </motion.div>
         
         {/* Bitcoin Affiliate Card */}

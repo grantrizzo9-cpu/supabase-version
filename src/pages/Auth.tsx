@@ -220,20 +220,7 @@ export default function Auth() {
             if (usernameDoc.exists()) {
               const referrerUid = usernameDoc.data().uid;
               
-              // Pass-up rule: If referrer has passUpRuleActive and it's the 2nd referral, pass up to rentapog
-              let finalReferrerUid = referrerUid;
-              const referrerProfileDoc = await getDoc(doc(db, 'affiliateProfiles', referrerUid));
-              
-              if (referrerProfileDoc.exists() && referrerProfileDoc.data().passUpRuleActive) {
-                const referralsCount = referrerProfileDoc.data().totalReferralsCount || 0;
-                if ((referralsCount + 1) % 2 === 0) {
-                    const adminUsernameDoc = await getDoc(doc(db, 'usernames', 'rentapog'));
-                    if (adminUsernameDoc.exists()) {
-                        finalReferrerUid = adminUsernameDoc.data().uid;
-                        console.log("Auth: Referral passed up to rentapog");
-                    }
-                }
-              }
+              const finalReferrerUid = referrerUid;
 
               // Add to referrals subcollection
               await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid, 'referrals', user.uid), {
@@ -332,20 +319,7 @@ export default function Auth() {
             if (usernameDoc.exists()) {
               const referrerUid = usernameDoc.data().uid;
               
-              // Pass-up rule: If referrer has passUpRuleActive and it's the 2nd referral, pass up to rentapog
-              let finalReferrerUid = referrerUid;
-              const referrerProfileDoc = await getDoc(doc(db, 'affiliateProfiles', referrerUid));
-              
-              if (referrerProfileDoc.exists() && referrerProfileDoc.data().passUpRuleActive) {
-                const referralsCount = referrerProfileDoc.data().totalReferralsCount || 0;
-                if ((referralsCount + 1) % 2 === 0) {
-                    const adminUsernameDoc = await getDoc(doc(db, 'usernames', 'rentapog'));
-                    if (adminUsernameDoc.exists()) {
-                        finalReferrerUid = adminUsernameDoc.data().uid;
-                        console.log("Auth: Google Referral passed up to rentapog");
-                    }
-                }
-              }
+              const finalReferrerUid = referrerUid;
 
               await setDoc(doc(db, 'affiliateProfiles', finalReferrerUid, 'referrals', user.uid), {
                 referredUid: user.uid,

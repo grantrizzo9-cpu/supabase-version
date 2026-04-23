@@ -305,7 +305,7 @@ export default function Referrals() {
   };
 
   const referralCount = referrals.length;
-  const commissionRate = referralCount >= 10 ? 75 : 70;
+  const commissionRate = referralCount >= 12 ? 80 : 70;
 
   // Admin specific earnings calculation
   const adminPlatformEarnings = userData?.totalEarningsAud || 0; // This needs to be the 30% cut
@@ -377,7 +377,7 @@ export default function Referrals() {
         <div className="p-6 rounded-3xl bg-white border border-zinc-100 shadow-sm">
           <div className="text-zinc-400 text-sm mb-2">Commission Rate</div>
           <div className="text-2xl font-bold mb-1 text-zinc-900">{commissionRate}%</div>
-          <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">Next Tier: 75% at 10 Sales</div>
+          <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest">Next Tier: 80% at 12 Sales</div>
         </div>
         <div className="p-6 rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-600/20 relative overflow-hidden group">
           <div className="relative z-10">
@@ -478,20 +478,6 @@ export default function Referrals() {
           </div>
         </div>
 
-        <div className="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-blue-900 uppercase tracking-widest mb-1">2nd-Sale Pass-Up Rule</p>
-              <p className="text-[11px] text-blue-700 leading-relaxed">
-                To keep the platform growing, your **2nd paid referral** commission is passed up to the admin. 
-                You keep up to 90% of the commissions for all other sales, depending on your plan tier (70% - 90%).
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Referrals Table */}
