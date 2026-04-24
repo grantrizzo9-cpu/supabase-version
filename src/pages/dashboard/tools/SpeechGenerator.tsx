@@ -21,7 +21,7 @@ export default function SpeechGenerator() {
         const apiKey = process.env.GEMINI_API_KEY || '';
         const ai = new GoogleGenAI({ apiKey });
         const response = await ai.models.generateContent({
-          model: "gemini-3.1-flash-tts-preview",
+          model: "gemini-flash-latest",
           contents: [{ parts: [{ text: text }] }],
           config: {
             responseModalities: [Modality.AUDIO],

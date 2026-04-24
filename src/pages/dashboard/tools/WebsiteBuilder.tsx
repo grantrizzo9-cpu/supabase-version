@@ -184,7 +184,7 @@ export default function WebsiteBuilder() {
       Provide a catchy title, a compelling description that emphasizes these points, and 3 relevant keywords.`;
 
       const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-flash-latest",
         contents: prompt,
         config: {
           responseMimeType: "application/json",

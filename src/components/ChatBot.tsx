@@ -157,7 +157,7 @@ export default function ChatBot() {
         }
 
         const response = await ai.models.generateContent({
-          model: "gemini-3.1-pro-preview",
+          model: "gemini-flash-latest",
           contents: { parts: contents },
           config: {
             maxOutputTokens: 2048,

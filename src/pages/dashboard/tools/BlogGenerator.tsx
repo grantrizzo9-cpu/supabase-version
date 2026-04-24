@@ -92,7 +92,7 @@ export default function BlogGenerator() {
     setFetchingTrends(true);
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-flash-latest",
         contents: "What are the top 3 trending blog topics for a Bitcoin affiliate program right now? Provide a title for each.",
         config: {
           tools: [{ googleSearch: {} }],

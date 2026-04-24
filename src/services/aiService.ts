@@ -166,7 +166,9 @@ export const generateText = async (
   }
   
   const userId = auth.currentUser?.uid;
-  const isAdmin = userId ? (await getDoc(doc(db, 'users', userId))).data()?.isAdmin === true || auth.currentUser?.email === "admin@rizzosai.com" : true;
+  const isAdmin = userId ? (await getDoc(doc(db, 'users', userId))).data()?.isAdmin === true || 
+                  auth.currentUser?.email === "admin@rizzosai.com" || 
+                  auth.currentUser?.email === "rentapog@gmail.com" : true;
 
   if (!bypassAuth && !isAdmin) {
     const currentCredits = await checkCredits(userId!);
@@ -211,7 +213,7 @@ export const generateText = async (
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-flash-latest",
       contents: contents,
       config: {
         systemInstruction: systemInstruction,
@@ -244,7 +246,7 @@ export const generateText = async (
       console.warn('Current API key failed with auth/permission error. Retrying with SYSTEM_DEFAULT key...');
       const systemAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
       const fallbackResponse = await systemAi.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-flash-latest",
         contents: contents,
         config: {
           systemInstruction: systemInstruction,
@@ -440,7 +442,7 @@ Return ONLY valid JSON.`;
     }
     const ai = new GoogleGenAI({ apiKey: apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-flash-latest",
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -479,7 +481,7 @@ export const generateImage = async (prompt: string) => {
   if (modelId === 'gemini') {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
+      model: 'gemini-2.5-flash-image',
       contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
       config: {
         imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
