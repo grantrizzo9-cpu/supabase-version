@@ -211,7 +211,7 @@ export const generateText = async (
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-1.5-flash",
       contents: contents,
       config: {
         systemInstruction: systemInstruction,
@@ -244,7 +244,7 @@ export const generateText = async (
       console.warn('Current API key failed with auth/permission error. Retrying with SYSTEM_DEFAULT key...');
       const systemAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
       const fallbackResponse = await systemAi.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-1.5-flash",
         contents: contents,
         config: {
           systemInstruction: systemInstruction,
@@ -440,7 +440,7 @@ Return ONLY valid JSON.`;
     }
     const ai = new GoogleGenAI({ apiKey: apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-1.5-flash",
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -479,7 +479,7 @@ export const generateImage = async (prompt: string) => {
   if (modelId === 'gemini') {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
+      model: 'gemini-1.5-flash',
       contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
       config: {
         imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
@@ -531,7 +531,7 @@ const generateImageWithGemini = async (prompt: string) => {
   }
   const ai = new GoogleGenAI({ apiKey: apiKey });
   const response = await ai.models.generateContent({
-    model: 'gemini-3.1-flash-image-preview',
+    model: 'gemini-1.5-flash',
     contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
     config: {
       imageConfig: { aspectRatio: "1:1", imageSize: "1K" },

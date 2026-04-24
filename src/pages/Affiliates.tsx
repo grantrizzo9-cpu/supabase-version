@@ -562,19 +562,6 @@ export default function Affiliates() {
             </div>
           </div>
         </div>
-          <p className="mt-4 font-medium text-zinc-500">
-            * The "first 2 referrals" assistance is provided through our internal traffic rotator and is subject to current platform demand. SEO and Google indexing results are not instantaneous and require adherence to our provided training guides.
-          </p>
-          <div className="mt-8 pt-8 border-t border-zinc-200">
-            <h4 className="text-zinc-500 font-bold mb-4 uppercase tracking-widest">Recommended Traffic Sources (Bitcoin Community):</h4>
-            <div className="flex flex-wrap justify-center gap-4 text-zinc-400 font-medium italic underline underline-offset-4">
-              <a href="https://bitcointalk.org" target="_blank" rel="noopener noreferrer">Bitcointalk Forum</a>
-              <a href="https://forum.bitcoin.com" target="_blank" rel="noopener noreferrer">Bitcoin.com Forum</a>
-              <a href="https://www.reddit.com/r/Bitcoin" target="_blank" rel="noopener noreferrer">r/Bitcoin Ads</a>
-              <a href="https://cryptopanic.com" target="_blank" rel="noopener noreferrer">CryptoPanic</a>
-            </div>
-          </div>
-        </div>
       </section>
 
       <Footer />

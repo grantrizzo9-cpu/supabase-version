@@ -296,6 +296,7 @@ export default function MainDashboard() {
       }
     } catch (err) {
       console.error('Error fetching heading:', err);
+      alert('Failed to fetch heading idea. Please try again.');
     } finally {
       setSuggestingHeading(false);
     }
