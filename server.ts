@@ -20,7 +20,7 @@ import cron from 'node-cron';
 import { getFirestore } from 'firebase-admin/firestore';
 import firebaseConfig from './firebase-applet-config.json';
 import { generateAndSaveDailyContent } from './src/services/contentGenerator.js';
-import { generateBlog, generateHeading } from './src/services/aiService.js';
+import { generateBlog, generateHeading } from './src/services/serverAiService.js';
 import { publishToBlogger } from './src/services/contentGenerator.js';
 import { getDbInstance, admin, getServiceAccount } from './src/lib/firebaseAdmin.js';
 import { google } from 'googleapis';
@@ -631,6 +631,7 @@ async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production';
   const distPath = path.join(process.cwd(), 'dist');
   const distExists = fs.existsSync(distPath);
+  console.log(`Startup check: isProduction=${isProduction}, distExists=${distExists}, path=${distPath}`);
 
   let vite: any;
   if (!isProduction || !distExists) {
@@ -5206,8 +5207,11 @@ This app is designed to run on Cloud Run or any Node.js environment.
   }
 
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`Starting listen on port ${PORT}...`);
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`--- SERVER SUCCESSFULLY LISTENING ON PORT ${PORT} ---`);
+    console.log(`Environment: ${process.env.NODE_ENV}`);
+    console.log(`Dist directory exists: ${fs.existsSync(path.join(process.cwd(), 'dist'))}`);
     
     // Log public IP for Namecheap whitelisting in the background
     fetch('https://api.ipify.org')
@@ -5215,6 +5219,30 @@ This app is designed to run on Cloud Run or any Node.js environment.
       .then(ip => console.log('--- YOUR PUBLIC IP IS: ---', ip))
       .catch(() => console.error('Could not fetch public IP for Namecheap whitelisting'));
   });
+
+  server.on('error', (err: any) => {
+    console.error('SERVER LISTEN ERROR:', err);
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Port ${PORT} is already in use.`);
+    }
+  });
+
+  // Handle process signals
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM signal received: closing HTTP server');
+    server.close(() => {
+      console.log('HTTP server closed');
+    });
+  });
 }
 
-startServer();
+// Global unhandled rejection handler
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+// Start the server with error catching
+console.log('--- EXECUTING startServer() ---');
+startServer().catch(err => {
+  console.error('FAILED TO START SERVER (startServer rejected):', err);
+});

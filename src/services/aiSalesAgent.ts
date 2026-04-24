@@ -1,5 +1,5 @@
 import { Type, ThinkingLevel } from "@google/genai";
-import { generateText } from "./aiService.js";
+import { generateText } from "./serverAiService.js";
 
 interface Email {
   subject: string;

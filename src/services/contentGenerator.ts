@@ -1,4 +1,4 @@
-import { generateBlog } from './aiService.js';
+import { generateBlog } from './serverAiService.js';
 import { getDbInstance, admin } from '../lib/firebaseAdmin.js';
 import { google } from 'googleapis';
 import { marked } from 'marked';

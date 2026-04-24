@@ -240,6 +240,13 @@ export const generateText = async (
 
     // If the key we used failed and we have a potential alternative, try it
     const canTryBackup = apiKeyToUse === userApiKey && !isPlaceholder(process.env.GEMINI_API_KEY) && process.env.GEMINI_API_KEY !== userApiKey;
+    
+    const isQuotaError = errorMessage.includes("429") || errorMessage.includes("RESOURCE_EXHAUSTED");
+
+    if (isQuotaError) {
+      console.error("GEMINI API QUOTA EXCEEDED: You have likely reached the free tier limit. Please add your own API key in Settings to continue.");
+      throw new Error("Gemini API quota exceeded. Please provide your own API key in the app Settings or wait for the quota to reset (usually 1 minute for free tier).");
+    }
 
     if (canTryBackup && isAuthError) {
       console.warn('--- FALLBACK TRIGGERED ---');
@@ -533,7 +540,7 @@ const generateImageWithGemini = async (prompt: string) => {
   }
   const ai = new GoogleGenAI({ apiKey: apiKey });
   const response = await ai.models.generateContent({
-    model: 'gemini-3.1-flash-image-preview',
+    model: 'gemini-1.5-flash',
     contents: { parts: [{ text: `Generate an image representing: ${prompt}` }] },
     config: {
       imageConfig: { aspectRatio: "1:1", imageSize: "1K" },
