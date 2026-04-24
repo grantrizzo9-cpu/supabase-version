@@ -43,6 +43,7 @@
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.546.0",
+    "marked": "^18.0.2",
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.2",
     "papaparse": "^5.5.3",

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { auth, db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, orderBy, limit } from 'firebase/firestore';
+import { generateBlog, generateHeading } from '../../services/aiService';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, Users, DollarSign, Zap, ArrowUpRight, Search, FolderOpen, CheckCircle2, User, Copy, Target, BrainCircuit, Smartphone, Plus, Trash2, Calendar, Loader2, Download, Rocket, Lock, RefreshCw, Coins, Globe, Star, Newspaper, X, Send } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
@@ -282,21 +283,16 @@ export default function MainDashboard() {
     if (!auth.currentUser || suggestingHeading) return;
     setSuggestingHeading(true);
     try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/blogger/suggest-heading', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token })
-      });
-      const data = await response.json();
-      if (data.success && data.heading) {
+      // Generate heading directly on client (recommended)
+      const heading = await generateHeading();
+      if (heading) {
         // Remove quotes if the AI added them
-        const cleanedHeading = data.heading.replace(/^["']|["']$/g, '').trim();
+        const cleanedHeading = heading.replace(/^["']|["']$/g, '').trim();
         setBloggerTopic(cleanedHeading);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching heading:', err);
-      alert('Failed to fetch heading idea. Please try again.');
+      alert('Failed to fetch heading idea. ' + (err.message || 'Please try again.'));
     } finally {
       setSuggestingHeading(false);
     }
@@ -306,48 +302,63 @@ export default function MainDashboard() {
     if (!bloggerTopic.trim() || publishing || !auth.currentUser) return;
     setPublishing(true);
     try {
-      const token = await auth.currentUser.getIdToken(true);
-      console.log('--- FRONTEND DEBUG AUTH ---');
-      console.log('Sending Token:', token);
+      console.log('--- STARTING CLIENT-SIDE BLOG GENERATION ---');
       
-      const response = await fetch('/api/blogger/manual-post', {
-        method: 'POST',
-        headers: { 
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ topic: bloggerTopic, token: token })
-      });
-      console.log('Response status:', response.status);
-      const data = await response.json();
-      console.log('Response data:', data);
-      if (data.success) {
-        const savedTopic = bloggerTopic;
-        setBloggerTopic('');
-        setShowManualBlogger(false);
-        // Refresh drafts
-        const refreshedToken = await auth.currentUser.getIdToken();
-        fetch('/api/blogger/drafts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: refreshedToken })
-        })
-          .then(res => res.json())
-          .then(data => { if (data.success) setDrafts(data.drafts); });
-        
-        // Open preview automatically for the new draft
-        console.log('Setting previewDraft with content length:', data.content?.length);
-        setPreviewDraft({
-          id: data.draftId,
-          title: savedTopic,
-          content: data.content,
-          tags: data.tags
-        });
-      } else {
-        throw new Error(data.message || 'Failed to generate content');
+      const affiliateLink = affiliateData?.defaultAffiliateLink || `https://rizzosai.com/?ref=${userData?.username || 'admin'}`;
+      
+      // Generate content directly on client (recommended)
+      const fullContent = await generateBlog(bloggerTopic, affiliateLink);
+      
+      if (!fullContent) throw new Error('No content generated');
+
+      // Extract Tags from the end of the content
+      let finalContent = fullContent;
+      let tags: string[] = [];
+      const tagMatch = fullContent.match(/TAGS:\s*(.*)$/im);
+      if (tagMatch) {
+        tags = tagMatch[1].split(',').map(t => t.trim()).filter(t => t.length > 0);
+        finalContent = fullContent.replace(/TAGS:\s*.*$/im, '').trim();
       }
-    } catch (err) {
+
+      // Extract catchy title
+      let catchyTitle = bloggerTopic;
+      const h1Match = finalContent.match(/^#\s+(.*)$/m);
+      if (h1Match) {
+          catchyTitle = h1Match[1].trim();
+          finalContent = finalContent.replace(/^#\s+.*$/m, '').trim();
+      }
+
+      // Save to Firestore draft collection
+      const docRef = await addDoc(collection(db, 'generatedBlogs'), {
+        title: catchyTitle,
+        content: finalContent,
+        tags: tags,
+        date: new Date().toISOString(),
+        status: 'draft',
+        category: 'Bitcoin Marketing',
+        uid: auth.currentUser.uid // Tracking user ownership
+      });
+
+      const savedTopic = bloggerTopic;
+      setBloggerTopic('');
+      setShowManualBlogger(false);
+      
+      // Refresh local drafts list
+      const snapshot = await getDocs(query(collection(db, 'generatedBlogs'), where('status', '==', 'draft'), limit(10)));
+      const refreshedDrafts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setDrafts(refreshedDrafts);
+
+      // Open preview automatically
+      setPreviewDraft({
+        id: docRef.id,
+        title: catchyTitle,
+        content: finalContent,
+        tags: tags
+      });
+
+    } catch (err: any) {
       console.error('Manual generate error:', err);
-      alert('Failed to generate: ' + err);
+      alert('Failed to generate: ' + (err.message || err));
     } finally {
       setPublishing(false);
     }
