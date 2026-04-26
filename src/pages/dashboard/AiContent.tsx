@@ -19,7 +19,8 @@ import {
   Download,
   Lock,
   Bot,
-  Sparkles
+  Sparkles,
+  Share2
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
 import SocialPostGenerator from './tools/SocialPostGenerator';
