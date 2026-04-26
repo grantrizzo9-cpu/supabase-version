@@ -354,13 +354,50 @@ Return a JSON array of objects with keys: keyword, searchIntent, competition (Lo
 export const generateAdCopy = async (productDetails: string, history: any[] = []) => {
   return generateText(
     `Generate ad copy for: ${productDetails}. Include headlines, body text, and hashtags for Facebook, Instagram, and Google Ads.`,
-    "You are a direct response copywriter for Rizzos AI. Your goal is to create high-converting ads that lead users to use Rizzos AI landing pages.",
+    "You are a direct response copywriter for Rizzos AI. Your goal is to create high-converting ads that lead users to use Rizzos AI landing pages. CRITICAL: Ensure all copy complies with Meta (Facebook/Instagram) and Google advertising policies. Avoid unrealistic income promises, misleading claims, or 'get rich quick' language. Focus on education, tools, and legitimate affiliate opportunities.",
     undefined,
     undefined,
     history,
     undefined,
     0.1
   );
+};
+
+export const checkAdCompliance = async (adCopy: string) => {
+  const result = await generateText(
+    `Analyze the following advertisement copy for compliance with Meta (Facebook/Instagram) and Google advertising policies, specifically focusing on financial products and cryptocurrency:
+    
+    AD COPY:
+    ${adCopy}
+    
+    CHECKLIST:
+    1. Misleading Claims: Does it promise guaranteed returns or unrealistic profit?
+    2. Deceptive Practices: Is it clear what the product/service is?
+    3. Restricted Content: Does it use prohibited keywords or 'get rich quick' psychology?
+    4. Personal Attributes: Does it inappropriately target personal characteristics (e.g., 'Are you poor?')?
+    
+    Return a JSON object with:
+    - compliant: boolean
+    - issues: string[] (empty if compliant)
+    - suggestions: string[] (how to fix issues)
+    - riskLevel: 'Low' | 'Medium' | 'High'`,
+    "You are an expert advertising compliance officer. Your job is to strictly evaluate ad copy against major platform policies to prevent ad account bans.",
+    "application/json",
+    {
+      type: Type.OBJECT,
+      properties: {
+        compliant: { type: Type.BOOLEAN },
+        issues: { type: Type.ARRAY, items: { type: Type.STRING } },
+        suggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        riskLevel: { type: Type.STRING, enum: ['Low', 'Medium', 'High'] }
+      },
+      required: ["compliant", "issues", "suggestions", "riskLevel"]
+    },
+    [],
+    undefined,
+    0
+  );
+  return JSON.parse(result || '{}');
 };
 
 export const generateVideoScript = async (topic: string, history: any[] = []) => {

@@ -22,6 +22,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import BlogGenerator from './tools/BlogGenerator';
+import SocialPostGenerator from './tools/SocialPostGenerator';
 import KeywordResearch from './tools/KeywordResearch';
 import AdGenerator from './tools/AdGenerator';
 import WebsiteBuilder from './tools/WebsiteBuilder';
@@ -53,6 +54,7 @@ export default function AIContent() {
     { name: 'Rizzos Ghostwriter', path: '/dashboard/ai-content/code', icon: Code, desc: 'Full AI-powered IDE for your projects.', minPlan: 'Pro' },
     { name: 'Gemini Console', path: '/dashboard/ai-content/console', icon: Bot, desc: 'Direct Gemini interaction.', minPlan: 'Pro' },
     { name: 'Blog Generator', path: '/dashboard/ai-content/blog', icon: FileText, desc: 'Create SEO-optimized articles.', minPlan: 'Starter' },
+    { name: 'Social Post Generator', path: '/dashboard/ai-content/social', icon: Share2, desc: 'Generate high-converting social media posts.', minPlan: 'Starter' },
     { name: 'Keyword Research', path: '/dashboard/ai-content/keywords', icon: Search, desc: 'Analyze competition and intent.', minPlan: 'Starter' },
     { name: 'Ad Generator', path: '/dashboard/ai-content/ads', icon: Layout, desc: 'Generate high-converting ad copy.', minPlan: 'Starter' },
     { name: 'Website Builder', path: '/dashboard/ai-content/website', icon: Globe, desc: '1-click affiliate sites.', minPlan: 'Free' },
@@ -136,6 +138,7 @@ export default function AIContent() {
         ) : (
           <Routes>
             <Route path="blog" element={<BlogGenerator />} />
+            <Route path="social" element={<SocialPostGenerator />} />
             <Route path="keywords" element={<KeywordResearch />} />
             <Route path="ads" element={<AdGenerator />} />
             <Route path="website" element={<WebsiteBuilder />} />

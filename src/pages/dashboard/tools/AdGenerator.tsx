@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GoogleGenAI, Type } from "@google/genai";
-import { generateAdCopy, generateText } from '../../../services/aiService';
-import { Sparkles, Loader2, Copy, Check, Save, Wand2, TrendingUp } from 'lucide-react';
+import { generateAdCopy, generateText, checkAdCompliance } from '../../../services/aiService';
+import { Sparkles, Loader2, Copy, Check, Save, Wand2, TrendingUp, ShieldCheck, AlertTriangle, ShieldAlert } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import SaveToProjectModal from '../../../components/SaveToProjectModal';
 import { trackInteraction } from '../../../services/interactionTracker';
@@ -14,6 +14,8 @@ export default function AdGenerator() {
   const [loading, setLoading] = useState(false);
   const [improving, setImproving] = useState(false);
   const [fetchingTrends, setFetchingTrends] = useState(false);
+  const [checkingCompliance, setCheckingCompliance] = useState(false);
+  const [complianceResult, setComplianceResult] = useState<any>(null);
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [quotaError, setQuotaError] = useState('');
@@ -21,6 +23,7 @@ export default function AdGenerator() {
   const handleGenerate = async () => {
     if (!details) return;
     setQuotaError('');
+    setComplianceResult(null);
     
     const quota = await checkQuota('ads');
     if (!quota.allowed) {
@@ -44,6 +47,19 @@ export default function AdGenerator() {
       setQuotaError(err.message || 'Failed to generate ad copy. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCheckCompliance = async () => {
+    if (!result) return;
+    setCheckingCompliance(true);
+    try {
+      const check = await checkAdCompliance(result);
+      setComplianceResult(check);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCheckingCompliance(false);
     }
   };
 
@@ -170,6 +186,18 @@ export default function AdGenerator() {
             <h3 className="text-xl font-bold text-zinc-900">Ad Variations</h3>
             <div className="flex items-center gap-2">
               <button
+                onClick={handleCheckCompliance}
+                disabled={checkingCompliance || !result}
+                className={`flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors text-sm font-medium ${
+                  complianceResult 
+                    ? complianceResult.compliant ? 'bg-green-50 border-green-200 text-green-700' : 'bg-orange-50 border-orange-200 text-orange-700'
+                    : 'bg-zinc-50 border-zinc-100 text-zinc-900 hover:bg-zinc-100'
+                }`}
+              >
+                {checkingCompliance ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                {complianceResult ? (complianceResult.compliant ? 'Policy Compliant' : 'Policy Warning') : 'Check Policy'}
+              </button>
+              <button
                 onClick={() => setIsModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-2 bg-zinc-50 border border-zinc-100 rounded-lg hover:bg-zinc-100 transition-colors text-sm font-medium text-zinc-900"
               >
@@ -188,6 +216,41 @@ export default function AdGenerator() {
           <div className="prose max-w-none bg-zinc-50 border border-zinc-100 rounded-2xl p-8 text-zinc-900">
             <ReactMarkdown>{result}</ReactMarkdown>
           </div>
+
+          {complianceResult && !complianceResult.compliant && (
+            <div className="p-6 bg-orange-50 border border-orange-200 rounded-2xl space-y-4">
+              <div className="flex items-center gap-3 text-orange-700">
+                {complianceResult.riskLevel === 'High' ? <ShieldAlert className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
+                <h4 className="font-bold text-lg">Policy Compliance Report ({complianceResult.riskLevel} Risk)</h4>
+              </div>
+              
+              {complianceResult.issues.length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-bold text-sm text-zinc-700 uppercase tracking-wider">Identified Issues:</p>
+                  <ul className="list-disc list-inside text-sm text-zinc-600 space-y-1">
+                    {complianceResult.issues.map((issue: string, idx: number) => (
+                      <li key={idx}>{issue}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {complianceResult.suggestions.length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-bold text-sm text-zinc-700 uppercase tracking-wider">Recommended Fixes:</p>
+                  <ul className="list-disc list-inside text-sm text-zinc-600 space-y-1">
+                    {complianceResult.suggestions.map((suggestion: string, idx: number) => (
+                      <li key={idx}>{suggestion}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              <p className="text-xs text-orange-600 italic mt-4 font-medium">
+                Note: This is an AI-powered compliance check based on common Meta/Google policies. Always review official documentation before publishing.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
