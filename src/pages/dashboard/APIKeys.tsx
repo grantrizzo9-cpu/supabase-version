@@ -22,7 +22,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
 interface APIKeysProps {
-  user: User;
+  user: User | null;
 }
 
 interface UserKeys {
@@ -32,9 +32,10 @@ interface UserKeys {
   lightningNodeConfig?: string;
 }
 
-export default function APIKeys({ user }: APIKeysProps) {
+  if (!user) return <div className="p-4">User not found.</div>;
   const navigate = useNavigate();
   const [keys, setKeys] = useState<UserKeys>({});
+  export default APIKeys;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);

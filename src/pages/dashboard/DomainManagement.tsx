@@ -12,10 +12,10 @@ import HostingAssistant from '../../components/HostingAssistant';
 import { BASE_URL } from '../../constants';
 
 interface DomainManagementProps {
-  user: User;
+  user: User | null;
 }
 
-export default function DomainManagement({ user }: DomainManagementProps) {
+  if (!user) return <div className="p-4">User not found.</div>;
   const { hasPremiumPackage } = useOutletContext<{ hasPremiumPackage: boolean }>();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'buy' | 'connect'>('connect');

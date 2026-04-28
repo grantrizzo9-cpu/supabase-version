@@ -12,11 +12,11 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface RegistrarSettingsProps {
-  user: User;
+  user: User | null;
   isAdmin: boolean;
 }
 
-export default function RegistrarSettings({ user, isAdmin }: RegistrarSettingsProps) {
+  if (!user) return <div className="p-4">User not found.</div>;
   const { hasPremiumPackage } = useOutletContext<{ hasPremiumPackage: boolean }>();
   const navigate = useNavigate();
   const [settings, setSettings] = useState({

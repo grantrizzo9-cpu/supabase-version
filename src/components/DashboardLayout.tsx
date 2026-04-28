@@ -40,11 +40,11 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface DashboardLayoutProps {
-  user: User;
+  user: User | null;
   isAdmin: boolean;
 }
 
-export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps) {
+  if (!user) return <div className="p-4">User not found.</div>;
   console.log('CONNECTED');
   console.log('DashboardLayout: Rendering', { userUid: user?.uid });
   const location = useLocation();
@@ -61,43 +61,8 @@ export default function DashboardLayout({ user, isAdmin }: DashboardLayoutProps)
 
   useEffect(() => {
     if (!user) return;
-
-    console.log('DashboardLayout.tsx: Setting up user snapshot', user.uid);
-    const unsubscribe = onSnapshot(doc(db, 'users', user.uid), (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.data();
-        let currentPlan = data.plan || 'Free';
-
-        // Migration logic: Rename Business to Pro in the database so it's not "made up"
-        if (currentPlan === 'Business') {
-          console.log('DashboardLayout: Migrating Business plan to Pro');
-          updateDoc(doc(db, 'users', user.uid), { plan: 'Pro' }).catch(err => console.error('Migration error (users):', err));
-          updateDoc(doc(db, 'affiliateProfiles', user.uid), { plan: 'Pro' }).catch(err => console.error('Migration error (affiliate):', err));
-          currentPlan = 'Pro';
-        }
-
-        setUserPlan(currentPlan);
-        console.log('DashboardLayout: User plan set to', currentPlan);
-        setLoadingPlan(false);
-        
-        if (!data.hasCompletedOnboarding) {
-          setShowOnboarding(true);
-        } else {
-          setShowOnboarding(false);
-        }
-
-        // Safety check for username reservation
-        if (data.username) {
-          getDoc(doc(db, 'usernames', data.username.toLowerCase())).then(usernameDoc => {
-            if (!usernameDoc.exists()) {
-              setDoc(doc(db, 'usernames', data.username.toLowerCase()), { uid: user.uid });
-            }
-          });
-        }
-      } else {
-        // User document doesn't exist yet, default to Free and stop loading
-        console.warn('DashboardLayout: User document does not exist for UID:', user.uid);
-        setUserPlan('Free');
+    // ...existing code...
+    export default DashboardLayout;
         setLoadingPlan(false);
       }
     }, (error) => {

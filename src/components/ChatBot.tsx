@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+// import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { MessageSquare, X, Send, Loader2, Bot, User, Minimize2, Maximize2, Image as ImageIcon, Paperclip } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
@@ -138,17 +138,23 @@ export default function ChatBot() {
           setIsLoading(false);
         }
       } else {
-        const apiKey = process.env.GEMINI_API_KEY || '';
-        const ai = new GoogleGenAI({ apiKey });
-        
-        const contents: any[] = [];
-        if (currentImage) {
-          contents.push({
-            inlineData: {
-              data: currentImage.data,
-              mimeType: currentImage.mimeType
-            }
+        // Use Hugging Face Inference API for text
+        if (userMessage && !currentImage) {
+          const HF_MODEL = "HuggingFaceH4/zephyr-7b-beta"; // You can change to any available text model
+          const HF_API_URL = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
+          const payload = {
+            inputs: userMessage,
+            options: { wait_for_model: true }
+          };
+          const hfResponse = await fetch(HF_API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+              // Optionally add Authorization: `Bearer YOUR_HF_TOKEN` if you have one
+            },
+            body: JSON.stringify(payload)
           });
+<<<<<<< HEAD
         }
         if (userMessage) {
           contents.push({ text: userMessage });
@@ -162,15 +168,22 @@ export default function ChatBot() {
           config: {
             maxOutputTokens: 2048,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+=======
+          const data = await hfResponse.json();
+          let text = "";
+          if (Array.isArray(data) && data[0]?.generated_text) {
+            text = data[0].generated_text;
+          } else if (data.generated_text) {
+            text = data.generated_text;
+          } else if (data.error) {
+            text = `Hugging Face API error: ${data.error}`;
+          } else {
+            text = "No response from Hugging Face API.";
+>>>>>>> ba4070a (WIP: save local changes before pull)
           }
-        });
-        
-        const text = response.text;
-
-        if (text) {
           setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: text }]);
         } else {
-          throw new Error('No response from AI');
+          setMessages(prev => [...prev, { id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9), role: 'model', content: "Image and multimodal support is not available with Hugging Face free API in this demo." }]);
         }
       }
     } catch (error) {
@@ -346,7 +359,7 @@ export default function ChatBot() {
                     </button>
                   </div>
                   <p className="text-[10px] text-center text-zinc-400 mt-3 font-medium">
-                    Powered by Gemini 3.1 Pro
+                    Powered by Hugging Face Zephyr 7B
                   </p>
                 </div>
               </>
